@@ -87,6 +87,11 @@ DEFAULT = dict(
   # (OP) again: attack_ip=0 stock_cap=3 mun_target=3 heavy_barrage_e=0.
   attack_ip=1, attack_limit=3, ger_ip_1918=0, usa_ip_late=0,
   heavy_barrage_e=191801, heavy_barrage_g=0,               # §9.1 heavier barrages: Entente +1 max from Jan 1918 (0 = never)
+  # V2d: research from 1915. v2d=False plays Version 1.9 exactly.
+  v2d=False,
+  helmet_mp=1, helmet_every=2,                             # helmets: +helmet_mp Manpower in every helmet_every-th month
+  tech_cost={},                                            # optional cost overrides, e.g. {'mortar': 8}
+  trench_cap=2,                                            # most columns from trench-breaking (storm, mortar, flame, barrage above 2); 99 = no cap
 )
 # §19.9: which research lets a nation buy tanks.
 TANK_TECH = {'GBR': 'tanks', 'FRA': 'renault', 'GER': 'a7v'}
@@ -152,7 +157,15 @@ TECHS = {  # name: (nation, historical key or None, earliest key, cost)
  'depth':    ('GER', 191701, 191607, 8),
  'storm':    ('GER', 191801, 191707, 10),
  'a7v':      ('GER', None,   191801, 12),
+ # V2d: research from 1915 (RULES.md §19.5; dates in docs/HISTORY.md). Only with cfg v2d.
+ 'helmet_fra': ('FRA', 191509, 191504, 4),   # Adrian helmet
+ 'helmet_gbr': ('GBR', 191604, 191509, 4),   # Brodie helmet
+ 'helmet_ger': ('GER', 191602, 191511, 4),   # Stahlhelm
+ 'mortar':     ('ENT', 191604, 191509, 6),   # Stokes trench mortar
+ 'flame':      ('GER', 191507, 191502, 6),   # Flammenwerfer
 }
+V2D_TECHS = {'helmet_fra', 'helmet_gbr', 'helmet_ger', 'mortar', 'flame'}
+HELMET = {'FRA': 'helmet_fra', 'GBR': 'helmet_gbr', 'GER': 'helmet_ger'}
 # INDUSTRY: industrial cities (§19.3), box (lane-1, column) -> (nation it belongs to, IP lost if captured).
 # Lille (2,4) also gives France +1 IP when the Entente retakes it.
 INDUSTRY = {(6,0): ('FRA', 3), (0,0): ('GBR', 2), (5,0): ('FRA', 1),
@@ -222,9 +235,16 @@ class Game:
         if c == 'haig' and y >= 1916: op += 1
         if c == 'haig' and 191801 <= k <= 191804: rp = max(0, rp - 1)
         if c == 'hl': rp += 1
+        # V2d helmets: +helmet_mp Manpower in every helmet_every-th month (Feb, Apr, … with 2)
+        if self.cfg.get('v2d') and nat in HELMET and self.has(HELMET[nat]) and m % self.cfg['helmet_every'] == 0:
+            rp += self.cfg['helmet_mp']
         return op, mu, rp
+    def tcost(self, t): return self.cfg.get('tech_cost', {}).get(t, TECHS[t][3])
     def has(self, t):
+        if t in V2D_TECHS and not self.cfg.get('v2d'): return False
+        if t in self.cfg.get('v2d_off', ()): return False             # test: this tech never exists
         nat, hist, early, cost = TECHS[t]
+        hist = self.cfg.get('hist_override', {}).get(t, hist)    # test: a different historical date
         if t in self.tech: return True
         return (not self.cfg.get('economy')) and hist is not None and mkey(self.t) >= hist or (self.cfg.get('economy') and hist is not None and mkey(self.t) >= hist)
     def pp(self, nat, s):
@@ -257,8 +277,10 @@ class Game:
             need += 2 * self.pool[nat]
             opts = [t for t, (n, hist, early, cost) in TECHS.items()
                     if (n == nat or (n == 'ENT' and nat in ('FRA','GBR'))) and t not in self.tech
-                    and k >= early and not (hist and k >= hist)]
-            left = min((TECHS[t][3] - self.rprog.get(t, 0) for t in opts), default=0)
+                    and k >= early and not (hist and k >= hist)
+                    and (self.cfg.get('v2d') or t not in V2D_TECHS)
+                    and not (t in V2D_TECHS and self.cfg.get('v2d_free_only'))]   # test: only on their dates
+            left = min((self.tcost(t) - self.rprog.get(t, 0) for t in opts), default=0)
             if self.cfg.get('no_research'): left = 0
             cap = self.cfg.get('stock_cap', 6)
             if self.cfg.get('split'):
@@ -289,6 +311,7 @@ class Game:
                 extra = min(p, max(0, need - rp)); rp += extra; p -= extra
                 mun += p
             self.econ_rp[nat] = rp
+            M = self.stats.setdefault('mp', {}).setdefault(nat, {}); M[ym(self.t)[0]] = M.get(ym(self.t)[0], 0) + rp
             # IP the stockpile can't hold is thrown away (BALANCE.md "IP thrown away per year").
             w = self.stats.setdefault('waste', {}).setdefault(nat, {})
             w[ym(self.t)[0]] = w.get(ym(self.t)[0], 0) + max(0, mun - (cap - self.stock[nat]))
@@ -298,10 +321,11 @@ class Game:
             # research: pick cheapest available unfinished tech for this nation
             if res and opts:
                 if True:
-                    t = min(opts, key=lambda t: TECHS[t][3])
+                    t = min(opts, key=lambda t: self.tcost(t))
                     self.rprog[t] = self.rprog.get(t, 0) + res
-                    if self.rprog[t] >= TECHS[t][3]:
+                    if self.rprog[t] >= self.tcost(t):
                         self.tech.add(t)
+                        self.stats.setdefault('tech_at', {})[t] = mkey(self.t)
                         if t == 'tanks': self.add('GBR', 'tank', self.rear_box('E'))
                         if t == 'renault': self.add('FRA', 'tank', self.rear_box('E'))
                         if t == 'a7v': self.add('GER', 'tank', self.rear_box('G'))
@@ -422,7 +446,16 @@ class Game:
             green = sum(u['steps'] for u in att if u.get('green_until', 0) > k)
             if green * 2 > sum(u['steps'] for u in att): sh -= 1          # inexperienced troops
             if any(u.get('elite') for u in att): sh += 1                  # Dominion corps
-        if any(u['typ'] == 'storm' for u in att) and self.trench[box] > 0: sh += 1
+        # Trench-breaking: stormtroopers, and (V2d) mortars / flamethrowers against trench 2+
+        # and barrage munitions above 2 (the creeping and heavy barrages). At most trench_cap.
+        tb = 1 if any(u['typ'] == 'storm' for u in att) and self.trench[box] > 0 else 0
+        if self.cfg.get('v2d') and self.cfg.get('tw_mode', 'col') == 'col' and self.trench[box] >= self.cfg.get('tw_min', 2):
+            if side == 'E' and self.has('mortar'): tb += 1
+            if side == 'G' and self.has('flame'): tb += 1
+        sh += tb
+        if self.cfg.get('v2d'):
+            over = tb + max(0, mun - 2) - self.cfg['trench_cap']
+            if over > 0: sh -= over
         sh += gas
         return max(0, min(5, col + sh))
     def exp_outcome(self, col, box):
@@ -437,6 +470,10 @@ class Game:
             if r or d >= dsteps: pt += p
         if dsteps == 0: pt = 1
         return ea, ed, pt
+    def tw_saves(self, side, box):
+        """V2d test, tw_mode='loss': trench weapons save the attacker 1 step against trench 2+."""
+        if not self.cfg.get('v2d') or self.cfg.get('tw_mode', 'col') != 'loss' or self.trench[box] < self.cfg.get('tw_min', 2): return 0
+        return 1 if (side == 'E' and self.has('mortar')) or (side == 'G' and self.has('flame')) else 0
     def roll(self):
         s = self.rng.randint(1,6) + self.rng.randint(1,6)
         for i, (lo, hi) in enumerate(BANDS):
@@ -460,6 +497,7 @@ class Game:
             a, d, r = 0, 0, 1
         else:
             a, d, r = TABLE[col][self.roll()]
+            a = max(0, a - self.tw_saves(side, box))
             if dug and r: d += 1; r = 0
             if self.cfg.get('traits', True) and side == 'E' and (self.has('depth') if self.cfg.get('economy') else mkey(self.t) >= 191701) and self.trench[box] >= 2 and defs[0]['nat'] == 'GER':
                 a += 1
@@ -484,6 +522,7 @@ class Game:
                 for u in alive[:2]: u['box'] = box
                 prev = self.owner[box]; self.owner[box] = side; self.trench[box] = 0; took = True
                 self.stats['caps'][side] += 1
+                cy = self.stats.setdefault('caps_year', {}); cy[ym(self.t)[0]] = cy.get(ym(self.t)[0], 0) + 1
                 self.on_capture(box, prev, side)
         return took
 
@@ -622,6 +661,7 @@ class Game:
                         if self.cfg.get('spare_col') and mc <= 5 and self.stock.get(nat, 0) >= self.cfg['stock_cap'] - self.cfg.get('spare_col') + 1: mc -= 1
                         if col < min(mc,5) or sk['min_col'] > 5: continue
                         ea, ed, pt = self.exp_outcome(col, tb)
+                        if self.tw_saves(s, tb): ea = max(0.0, ea - 1)
                         val = VP.get(tb, 1) if VP.get(tb) else 1
                         # depth value: boxes deeper toward enemy rear
                         depth = (tb[1] - 2) if s == 'E' else (3 - tb[1])
