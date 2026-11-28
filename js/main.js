@@ -12,16 +12,17 @@ import { showPanel } from './ui/panel.js';
 import { battleCounts, bigBattles, scarLevel, shortMonth } from './engine/battles.js';
 import { applyDemo } from './ui/demo.js';
 import { armisticeScore } from './engine/systems/will.js';
+import { warForecast } from './engine/forecast.js';
 import { unseenTelegrams, markSeen, openQuestion } from './engine/telegrams.js';
 import { showTelegram, hideTelegram, showTelegramLog } from './ui/telegram.js';
 import { unitsIn, unitType, nationOf } from './engine/units.js';
-import { moveTargets, railTargets, phaseAllows, splitUnit, splitReason, mergeUnits, mergeReason } from './engine/moves.js';
+import { moveTargets, railTargets, phaseAllows, splitUnit, splitReason, mergeUnits, mergeReason, movableIn, groupTargets } from './engine/moves.js';
 import { beginGame, endPhase, phaseOf, submitBudget, answerEvent, answerCommander } from './engine/turn.js';
 import { onceShift, cardById, cardFacts, currentCard, unseenCardNews, markCardSeen, sackReason, sackCommander, successors, sideOfHolder } from './engine/commanders.js';
 import { showCardNews, showCardQuestion, hideCardScreen, commanderSection } from './ui/commander.js';
 import { oddsPreview, eligibleAttackers, barrageMax } from './engine/combat.js';
 import { frontBoxes } from './engine/ai.js';
-import { queueCheck, addOrder, cancelOrder, commitOrders, snapshot, attackBoard, stagingBox, ordersPhase } from './engine/orders.js';
+import { queueCheck, addOrder, cancelOrder, commitOrders, snapshot, attackBoard, stagingBox, ordersPhase, addGroupMove } from './engine/orders.js';
 import { createPlayback } from './ui/animate.js';
 import { ledger } from './engine/history.js';
 import { attackAdvice, bestAttacks, phaseGuide, phaseSummary, attackableBoxes, battleReport } from './engine/explain.js';
@@ -62,7 +63,9 @@ let zoom = null;
 let demoAttack = null;
 // What the player has picked: a territory, and maybe one of its units.
 let selectedBox = null;
-let selectedUnit = null;
+// The pieces selected (milestone 10h): tapping your territory selects every piece in it
+// that can still move; tapping a piece in the panel leaves it behind (or brings it back).
+let selectedUnits = [];
 // A message about the last order, if it wasn't allowed.
 let orderError = null;
 // The attack being set up on the order slip, or null: { target, units: [ids], munitions }
@@ -254,7 +257,27 @@ function boxInfo(boxId) {
     vp: box.vp,
     terrain: box.terrain.map((id) => terrainData.types.find((t) => t.id === id)),
     units: unitsIn(state, boxId).map((u) => unitInfo(u)),
-    selectedUnit,
+    selectedUnits,
+    group: groupInfo(boxId),
+  };
+}
+
+// What the panel says about the selected group: how many, a rail-move shortage, and
+// whether moving them all would leave the territory empty.
+function groupInfo(boxId) {
+  if (!selectedUnits.length) return null;
+  const g = groupTargets(groupPreview(), orderData(), selectedUnits);
+  const staying = unitsIn(state, boxId).filter((u) => !selectedUnits.includes(u.id) && !queuedMove(u.id));
+  const adj = g.railShort ? nationOf(data.engine, g.railShort.nation).adjective : '';
+  const short = !g.railShort ? null : g.railShort.left === 0 ? `no ${adj} rail moves left this month.`
+    : `${g.railShort.need} ${adj} pieces need ${g.railShort.need} rail moves; ${g.railShort.left} left.`;
+  return {
+    count: selectedUnits.length,
+    canGo: g.road.length + g.rail.length > 0,
+    railShort: short,
+    // only worth a warning where the enemy is next door
+    leavesEmpty: staying.length === 0 && data.boxesById[boxId].neighbours.some((n) => state.boxes[n].owner !== state.boxes[boxId].owner)
+      ? `Moving ${selectedUnits.length === 1 ? 'it' : 'them all'} leaves ${placeName(boxId)} empty: an empty territory is taken without a fight.` : null,
   };
 }
 
@@ -302,17 +325,19 @@ function mergeInfo(unit) {
 function splitSelected(unitId, steps) {
   try { state = splitUnit(state, orderData(), unitId, steps).state; } catch (err) { orderError = err.message; }
   persist();
-  selectedUnit = null;
   redraw();
-  selectUnit(unitId);
+  selectedUnits = [unitId];
+  refreshTargets();
+  refreshPanel();
 }
 // Merge another piece into the selected one.
 function mergeSelected(unitId, otherId) {
   try { state = mergeUnits(state, orderData(), unitId, otherId); } catch (err) { orderError = err.message; }
   persist();
-  selectedUnit = null;
   redraw();
-  selectUnit(unitId);
+  selectedUnits = [unitId];
+  refreshTargets();
+  refreshPanel();
 }
 
 // Short marks for what a unit has done this turn (the unit list and its piece).
@@ -359,14 +384,18 @@ function whyNoOrders(unit) {
 // Score (RULES.md §11), mutinies, and the result once it's over.
 function situation() {
   const score = armisticeScore(state, data.engine);
-  const lead = Math.abs(score) <= data.engine.victory.armistice.margin ? 'too close to call'
-    : score > 0 ? 'Germany ahead' : 'the Entente ahead';
+  // the raw score only decides the result in November 1918; until then the forecast
+  // (above it in the panel, and the barometer) says who is winning
+  const lead = state.over ? (Math.abs(score) <= data.engine.victory.armistice.margin ? 'a draw'
+    : score > 0 ? 'Germany ahead' : 'the Entente ahead') : 'it decides the result in November 1918';
   const notes = Object.entries(state.cannotAttack || {}).map(([n, why]) => `${nationOf(data.engine, n).name}: no attacks (${why})`);
   return {
     will: Object.entries(state.will).map(([n, w]) => [nationOf(data.engine, n).name, w]),
     score: `${score > 0 ? '+' : ''}${score.toFixed(1)} (${lead})`,
     notes,
     result: state.result ? state.result.reason : null,
+    // the war barometer's verdict (js/engine/forecast.js), e.g. "On course for an Entente victory. You are winning."
+    forecast: (() => { const f = warForecast(state, data.engine); return `${f.headline}.${f.you ? ` ${YOU_ARE[f.you]}.` : ''}`; })(),
   };
 }
 
@@ -506,12 +535,40 @@ function showTelegrams() {
   });
 }
 
-// The brass Nations button on the map shows the running Armistice Score (RULES.md
-// §11): one tap opens the Nations screen.
+// The brass Nations button on the map: one tap opens the Nations screen.
 function refreshNationsButton() {
   const score = armisticeScore(state, data.engine);
-  $('nations-score').textContent = `${score > 0 ? '+' : score < 0 ? '−' : '±'}${Math.abs(score).toFixed(1)}`;
+  // (the war barometer under the top bar says who is winning; the raw score here would
+  // contradict it early in the war, so the button just opens the Nations screen)
+  $('nations-score').textContent = '';
   $('btn-nations').setAttribute('aria-label', `Nations: Armistice Score ${score.toFixed(1)}. Open the Nations screen`);
+}
+
+// The war barometer (js/engine/forecast.js): where the war is heading, always on show
+// under the top bar. The needle sits at the forecast Armistice Score on a scale from
+// −40 (Entente, left) to +40 (Germany, right); the faint band is the likely range.
+const BARO_RANGE = 40;
+const baroAt = (score) => `${Math.max(0, Math.min(100, 50 + (score / BARO_RANGE) * 50))}%`;
+const YOU_ARE = { winning: 'You are winning', ahead: 'You are ahead', level: 'Level', behind: 'You are behind', losing: 'You are losing' };
+function refreshBarometer() {
+  const f = warForecast(state, data.engine);
+  const signed = (x) => `${x > 0 ? '+' : x < 0 ? '−' : '±'}${Math.abs(x).toFixed(1)}`;
+  $('baro-needle').style.left = baroAt(f.projected);
+  const lo = baroAt(Math.min(f.low, f.high)); const hi = baroAt(Math.max(f.low, f.high));
+  $('baro-range').style.left = lo;
+  $('baro-range').style.width = `calc(${hi} - ${lo})`;
+  $('baro-headline').textContent = f.headline;
+  const change = f.change === null ? '' : ` (${f.change >= 0 ? '▲' : '▼'} ${Math.abs(f.change).toFixed(1)} this month)`;
+  $('baro-detail').replaceChildren();
+  if (f.you) {
+    const you = document.createElement('span');
+    you.className = 'baro-you';
+    you.textContent = `${YOU_ARE[f.you]} · `;
+    $('baro-detail').appendChild(you);
+  }
+  $('baro-detail').appendChild(document.createTextNode(`Armistice Score ${signed(f.score)}${change}`));
+  $('btn-barometer').dataset.you = f.you || '';
+  $('btn-barometer').setAttribute('aria-label', `${f.headline}. ${f.you ? YOU_ARE[f.you] + '. ' : ''}Armistice Score ${f.score.toFixed(1)}. Open the Nations screen`);
 }
 
 // The Telegrams log in the ☰ menu: every telegram so far.
@@ -550,7 +607,7 @@ const placeName = (boxId) => boxName(data.map, data.boxesById[boxId]);
 // Show the panel for the selected territory (and unit).
 function refreshPanel() {
   showPanel(panelArea, selectedBox ? boxInfo(selectedBox) : null, data.terrainData, {
-    onUnit: selectUnit, log: state.log, error: orderError, situation: situation(),
+    onUnit: toggleUnit, log: state.log, error: orderError, situation: situation(),
     onSplit: splitSelected, onMerge: mergeSelected,
     slip: attack ? attackSlip() : null,
     onToggleUnit: toggleAttacker, onMunitions: changeMunitions, onCardShift: toggleCardShift, onConfirm: confirmAttack, onCancel: closeAttack,
@@ -561,11 +618,18 @@ function refreshPanel() {
   orderError = null;
 }
 
-// Tap a unit in the panel: show where it can move (brass) or go by rail (blue, dashed).
-function selectUnit(unitId) {
-  selectedUnit = selectedUnit === unitId ? null : unitId;
+// Tap a piece in the panel: leave it behind (deselect it), or bring it back into the
+// group. The map then shows where the group can go together.
+function toggleUnit(unitId) {
+  selectedUnits = selectedUnits.includes(unitId) ? selectedUnits.filter((id) => id !== unitId) : [...selectedUnits, unitId];
   refreshTargets();
   refreshPanel();
+}
+// The board a new order for the selected group would find: after every queued order
+// except the group's own moves (new move orders for them replace the old ones).
+function groupPreview(ids = selectedUnits) {
+  const others = (state.orders || []).filter((o) => !(o.kind === 'move' && ids.includes(o.unit)));
+  return queueCheck(state, orderData(), others).state;
 }
 
 // Can the player give attack orders now: in their attack phase, or in one orders
@@ -587,9 +651,10 @@ function humanPhase() {
 // blue); otherwise, in your attack phase, the enemy territories you can attack.
 function refreshTargets() {
   if (!mapView) return;
-  if (selectedUnit) {
-    const pv = previewFor(selectedUnit);
-    mapView.showTargets(moveTargets(pv, orderData(), selectedUnit), railTargets(pv, orderData(), selectedUnit), unitAttackTargets(selectedUnit));
+  if (selectedUnits.length) {
+    const g = groupTargets(groupPreview(), orderData(), selectedUnits);
+    const attacks = [...new Set(selectedUnits.flatMap((id) => unitAttackTargets(id)))];
+    mapView.showTargets(g.road, g.rail, attacks);
     return;
   }
   const phase = humanPhase();
@@ -666,28 +731,28 @@ function tapBox(boxId) {
   if (playback && playback.isPlaying()) { playback.tap(); return; }   // a tap skips the animation
   selectedOrder = null;
   if (isAttackTarget(boxId)) {
-    if (selectedUnit) stepUpFor(selectedUnit, boxId);
+    for (const id of selectedUnits) stepUpFor(id, boxId);
     selectBox(boxId);
     openAttack(boxId);
     refreshPanel();
     return;
   }
   if (attack) closeAttack();
-  if (selectedUnit) {
-    const pv = previewFor(selectedUnit);
-    if (moveTargets(pv, orderData(), selectedUnit).includes(boxId) || railTargets(pv, orderData(), selectedUnit).includes(boxId)) {
-      // Orders, then commit: the move is queued as a dashed arrow, not made yet.
+  if (selectedUnits.length) {
+    const g = groupTargets(groupPreview(), orderData(), selectedUnits);
+    if (g.road.includes(boxId) || g.rail.includes(boxId)) {
+      // Orders, then commit: each piece's move is queued as a dashed arrow, not made yet.
       try {
-        state = addOrder(state, orderData(), { kind: 'move', unit: selectedUnit, to: boxId });
+        state = addGroupMove(state, orderData(), selectedUnits, boxId);
       } catch (err) {
         orderError = err.message;
       }
       persist();
       const from = selectedBox;
-      selectedUnit = null;
+      selectedUnits = [];
       refreshTargets();
       redraw();
-      selectBox(from);
+      selectBox(from, false);     // stay on the territory, with nothing selected
       return;
     }
   }
@@ -703,7 +768,7 @@ function isAttackTarget(boxId) {
   if (!attackOrdersNow(phase) || state.boxes[boxId].owner === phase.side) return false;
   if (phase.kind === 'attack') return true;
   if (eligibleAttackers(attackState(), orderData(), boxId).length) return true;
-  return Boolean(selectedUnit && stagingBox(previewFor(selectedUnit), orderData(), selectedUnit, boxId));
+  return selectedUnits.some((id) => stagingBox(previewFor(id), orderData(), id, boxId));
 }
 // C1, move in to attack: if the selected unit isn't next to the target yet, queue the
 // road move that brings it next to it (it can be changed or cancelled like any order).
@@ -946,10 +1011,13 @@ function closeAttack() {
   refreshPanel();
 }
 
-// Called when a territory is selected: highlight it and show its details.
-function selectBox(boxId) {
+// Called when a territory is selected: highlight it and show its details. In your move
+// phase every piece there that can still move (and has no order yet) is selected, so
+// tapping a brass or blue territory next moves them all (milestone 10h).
+function selectBox(boxId, selectAll = true) {
   selectedBox = boxId;
-  selectedUnit = null;
+  const queued = (state.orders || []).filter((o) => o.kind === 'move').map((o) => o.unit);
+  selectedUnits = selectAll && humanPhase() ? movableIn(state, orderData(), boxId, queued) : [];
   refreshTargets();
   mapView.select(boxId);
   refreshPanel();
@@ -1120,6 +1188,7 @@ function redraw() {
   showCommanders();
   showTelegrams();
   refreshNationsButton();
+  refreshBarometer();
   if (coach) coach.update(state, Boolean(playback && playback.isPlaying()));
 }
 
@@ -1174,7 +1243,7 @@ async function commit() {
   const actions = [...out.actions];
   state = endPhase(out.state, orderData(), { record: (action, s) => actions.push({ ...action, after: snapshot(s) }) });
   persist();                       // saved before the playback, so closing the app loses nothing
-  attack = null; selectedUnit = null; selectedOrder = null;
+  attack = null; selectedUnits = []; selectedOrder = null;
   mapView.clearPlannedAttack();
   refreshTargets();
   await playTurn(actions);
@@ -1306,7 +1375,7 @@ async function startGame(guided = false) {
   state = newGame(data.scenario, guided ? data.tutorial.seed : Date.now() % 2147483647, data.engine, { ...setup });
   if (guided) state.autoAllocate[setup.player] = true;
   selectedBox = null;
-  selectedUnit = null;
+  selectedUnits = [];
   attack = null;
   // "?demo" in the address shows a sample war on the map (js/ui/demo.js).
   demoAttack = new URLSearchParams(window.location.search).has('demo') ? applyDemo(state) : null;
@@ -1339,7 +1408,7 @@ function startCoach() {
 function playState(newState) {
   state = newState;
   selectedBox = null;
-  selectedUnit = null;
+  selectedUnits = [];
   attack = null;
   showScreen(gameScreen);
   gameTitle.textContent = monthLabel(currentMonth(state));
@@ -1389,6 +1458,7 @@ async function boot() {
   $('btn-end-phase').addEventListener('click', () => { if (state) commit(); });
   $('btn-war-office').addEventListener('click', openWarOffice);
   $('btn-nations').addEventListener('click', openWarOffice);
+  $('btn-barometer').addEventListener('click', openWarOffice);
   $('btn-telegrams').addEventListener('click', openTelegramLog);
   $('btn-best').addEventListener('click', () => { if (state) toggleBest(); });
   $('btn-help').addEventListener('click', openHelp);

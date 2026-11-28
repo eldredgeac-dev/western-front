@@ -173,12 +173,12 @@ export function phaseGuide(state, data) {
     !(n.traits || []).some((t) => t.kind === 'cannot-attack'));
   const left = (key) => nations.map((n) => `${n.name} ${(state.resources[n.id] || {})[key] || 0}`).join(' · ');
   if (phase.kind === 'move' && phase.attackPhase) {
-    return `${side.name} turn: tap a unit, then a territory: brass = road (up to 2), blue = rail (left: ${left('rail')}), ` +
+    return `${side.name} turn: tap your territory (all its pieces are selected; tap one in the panel to leave it behind), then a territory: brass = road (up to 2), blue = rail (left: ${left('rail')}), ` +
       `red = attack it (attacks left: ${left('attacks')}; munitions stockpile: ${left('munitions')} IP, 1 per attack + the barrage). Moves happen first, then attacks. ` +
       'Up to 3 units in one territory attack together. Then COMMIT.';
   }
   if (phase.kind === 'move') {
-    return `${side.name} move: tap a unit, then a territory: brass = road (up to 2), blue = rail (left: ${left('rail')}). ` +
+    return `${side.name} move: tap your territory (all its pieces are selected; tap one in the panel to leave it behind), then a territory: brass = road (up to 2), blue = rail (left: ${left('rail')}). ` +
       'Stack up to 3 in one front territory to attack. Then COMMIT.';
   }
   return `${side.name} attack: tap a territory outlined in red. Attacks left: ${left('attacks')}. Munitions stockpile: ${left('munitions')} IP (1 per attack + the barrage). Then COMMIT.`;

@@ -225,6 +225,12 @@ block), not cartoon soldiers.
   - Cream card stock, a portrait oval with a silhouette, the name in IM Fell, and
     the dates.
   - Strength and Flaw in two boxes, labelled with small brass ribbons.
+- **The war barometer** (a strip under the top bar): a short scale like a gauge on a
+  ministry desk, horizon blue (the Entente, left, as on the map) to field grey
+  (Germany, right), with a brass needle at the forecast result and a faint paper band
+  for the likely range. Beside it the verdict in IM Fell ("On course for an Entente
+  victory"), brass when you're ahead and stamp-red when you're behind, and one small
+  line: "You are behind · Armistice Score +12.0 (▼ 2.5 this month)". No animation.
 - **Nations screen:**
   - Like a ledger: ruled lines, Courier numbers, and the Will bar drawn as an ink
     gauge that drains.

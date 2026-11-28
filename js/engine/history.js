@@ -23,6 +23,7 @@ export function recordMonth(state, data) {
   state.history.push({
     month: currentMonth(state),
     will: { ...state.will },
+    score: armisticeScore(state, data),    // the Armistice Score at the end of the month (the war barometer)
     steps: Object.fromEntries(nations.map((n) => [n, stepsOf(state, n)])),
     lost: { ...state.lostThisTurn },
     // the war economy (RULES.md §19.6): this month's Manpower and Industry

@@ -23,7 +23,7 @@
 
 import { copyState, currentMonth } from './state.js';
 import { findUnit, sideOfUnit } from './units.js';
-import { moveUnit, railMove, moveTargets, addLog } from './moves.js';
+import { moveUnit, railMove, moveTargets, addLog, unitLabel } from './moves.js';
 import { planAttack, oddsPreview, resolveAttack, spendForAttack } from './combat.js';
 
 // The attack phase that goes with the phase we're in (its index in data/phases.json),
@@ -123,6 +123,22 @@ export function addOrder(state, data, order) {
   if (!checks[at].ok) throw new Error(checks[at].reason);
   const next = copyState(state);
   next.orders = orders;
+  return next;
+}
+
+// Queue the same move for a group of pieces (milestone 10h): one move order each, in
+// turn. All or nothing: if any of them can't go, throws an Error saying why and nothing
+// is queued. Returns a NEW state.
+export function addGroupMove(state, data, unitIds, to) {
+  let next = state;
+  for (const id of unitIds) {
+    try {
+      next = addOrder(next, data, { kind: 'move', unit: id, to });
+    } catch (err) {
+      const u = findUnit(state, id);
+      throw new Error(`${u ? unitLabel(data, u) : 'A piece'} can't go there: ${err.message}`);
+    }
+  }
   return next;
 }
 

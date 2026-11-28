@@ -164,9 +164,9 @@ html, body {
 .game-screen {
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);   /* a long phase line mustn't widen the screen */
-  grid-template-areas: "bar" "guide" "map";
+  grid-template-areas: "bar" "baro" "guide" "map";
   padding:
     env(safe-area-inset-top) env(safe-area-inset-right)
     0 env(safe-area-inset-left);
@@ -279,7 +279,7 @@ html, body {
 @media (min-width: 700px) {
   .game-screen {
     grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
-    grid-template-areas: "bar bar" "guide guide" "map panel";
+    grid-template-areas: "bar bar" "baro baro" "guide guide" "map panel";
   }
   .panel-sheet {
     grid-area: panel;
@@ -336,6 +336,7 @@ html, body {
 .slip-chance-text { font-weight: 700; }
 .slip-losses, .slip-cost { margin: 4px 0; }
 .unit-hint { margin: 4px 0 10px; color: var(--paper-dark); font-size: 0.95rem; }
+.group-warning { color: var(--telegram); border-left: 3px solid var(--stamp-red); padding-left: 8px; }
 .panel-error { margin: 0 0 10px; padding: 8px 10px; border-left: 3px solid var(--stamp-red); color: var(--telegram); }
 /* The attack order slip (STYLE.md §6): telegram paper, typed text, red stamp. */
 .order-slip {
@@ -735,6 +736,29 @@ html, body {
 .dice-cell .dice-roll { font-weight: 700; font-size: 0.85rem; }
 .dice-cell.taken { border: 2px solid var(--front-red); color: var(--front-red); }
 .dice-res { letter-spacing: -0.02em; }
+
+/* ---------- The war barometer (js/engine/forecast.js): a strip under the top bar.
+   A scale from the Entente (horizon blue, left) to Germany (field grey, right), a brass
+   needle at the forecast result, a faint band for the likely range, and the verdict. ---------- */
+.barometer {
+  grid-area: baro;
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--tap);
+  padding: 4px max(var(--gap), env(safe-area-inset-right)) 4px max(var(--gap), env(safe-area-inset-left));
+  border: 0; border-bottom: 1px solid var(--brass); background: var(--leather);
+  color: var(--telegram); text-align: left; cursor: pointer;
+}
+.baro-scale { position: relative; flex: none; width: 96px; height: 14px; }
+.baro-end { position: absolute; top: 3px; height: 8px; width: 50%; opacity: 0.85; }
+.baro-entente { left: 0; background: #6F8FAF; border-radius: 4px 0 0 4px; }
+.baro-germany { right: 0; background: #6B6E63; border-radius: 0 4px 4px 0; }
+.baro-range { position: absolute; top: 1px; height: 12px; border: 1px solid var(--paper-dark); opacity: 0.6; }
+.baro-needle { position: absolute; top: -2px; width: 4px; height: 18px; margin-left: -2px; background: var(--brass); box-shadow: 0 0 0 1px var(--leather); }
+.baro-text { display: grid; min-width: 0; line-height: 1.2; }
+.baro-headline { font: 1.02rem var(--font-place); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.baro-detail { font-size: 0.8rem; color: var(--paper-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barometer[data-you="winning"] .baro-headline, .barometer[data-you="ahead"] .baro-headline { color: var(--brass); }
+.barometer[data-you="losing"] .baro-headline, .barometer[data-you="behind"] .baro-headline { color: var(--stamp-red); }
+.baro-you { font-weight: 700; color: var(--telegram); }
 
 /* ---------- The phase guide strip: one line saying what you can do now (tap it for the
    full sentence), and Best attacks in your attack phase ---------- */

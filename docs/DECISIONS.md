@@ -898,6 +898,57 @@ I'll change it.
      Tests: 6 new (dates and costs, helmets, the surprise and its timing, the limit, the
      research message, the save upgrade); 217 pass. Version 11.5.
 
+### Milestone 10h: who's winning, and moving pieces together (Version 11.6, no rule changes)
+161. **What you asked for:** make it more prominent who is winning and losing; make
+     moving easier: tapping a territory selects all its pieces, which move together, and
+     you deselect the ones that stay behind. You chose a barometer that shows **where the
+     war is heading**, not the raw score.
+162. **Why not the raw score:** it starts at +28 for Germany (Will 108 against France 75
+     and Britain 85), and the blockade and the Americans wear it down, so in an average
+     war it falls to about −3.5 by the armistice. Shown raw, it would tell an Entente
+     player they're losing badly while doing well.
+163. **How the forecast works:** `tools/par.mjs` plays 200 computer-vs-computer wars with
+     the game's own engine and records, for each month, how far the score moved by the
+     armistice: the middle half of wars, as [25th percentile, median, 75th percentile]
+     (in `data/victory.json` "forecast"). The game adds these to your score now.
+     - If even the middle half of wars agree on the result: "On course for an Entente /
+       a German victory".
+     - If not: "Too close to call, leaning …". If the median is within ±2: "Heading for
+       a stalemate peace".
+     - Against the computer it adds "You are winning / ahead / level / behind / losing"
+       (ahead and behind = leaning, not yet sure).
+     - Medians, not averages, so a few sudden collapses don't drag the forecast.
+     - At the start of a war it says "Too close to call, leaning Entente": the game's
+       engine leans that way (decision 160, question 9). That's honest, and a strong
+       German start moves it.
+     - The panel's "The war" section is now open by default and starts with the same
+       verdict. The raw score there says "it decides the result in November 1918". The
+       Nations button no longer shows the raw score.
+     - The monthly record now stores the score, for "▲ 3.0 this month".
+     - **After any balance change, re-run `node tools/par.mjs`** (BALANCE.md).
+164. **Moving pieces together:**
+     - Tapping your territory in your turn selects every piece there that can still move
+       and has no order yet (pieces that already have an order stay unselected, so
+       tapping their territory again doesn't pick them up by accident; tap one in the
+       panel to change its order).
+     - Tapping a piece in the panel leaves it behind; tapping it again brings it back.
+     - The map lights only territories **all** the selected pieces can reach, with room
+       for all of them. Rail only if each nation has a rail move per piece; otherwise the
+       panel says "By rail: 2 French pieces need 2 rail moves; 1 left".
+     - One tap gives each piece its own move order (all or nothing). After that nothing is
+       selected, so a stray tap can't move the pieces you left behind.
+     - Tapping a red enemy territory still opens the attack slip; with a group selected,
+       "move in to attack" steps them all up.
+     - With one piece selected the panel shows its order, Cancel order, split and merge
+       as before. To split a piece, leave the others behind first.
+     - A warning in the panel if moving them all would leave a territory next to the
+       enemy empty.
+     - How to Play, the guide line and the guided first turn say "tap your territory".
+165. **Tests:** 8 new (the forecast early and late, "you", the change this month, the
+     data; selecting a territory, where a group can go, rail moves for a group, all-or-
+     nothing orders). 225 pass. The barometer checked on a 390 px and a 1000 px screen,
+     moving a group on the 1000 px screen.
+
 ## Questions for you (milestone 12)
 5. **Approve the AI fix in decision 128? — answered: yes.** Applied. With 200 wars the
    game's engine went from Germany 57 / Entente 33 / draw 11 to **45 / 37 / 18**, inside
@@ -971,6 +1022,16 @@ I'll change it.
    before changing anything.
 
 ## Check on my phone
+- [ ] **The war barometer (Version 11.6).** Hard-refresh; the title should say Version
+      11.6. Start a New Campaign as the Entente. Under the date there should be a strip
+      with a small blue-to-grey scale and "Too close to call, leaning Entente / You are
+      ahead · Armistice Score +28.0". Tap it: the Nations screen opens. After a month
+      it should show "(▲/▼ … this month)". Fold and unfold: it should fit both ways.
+- [ ] **Moving pieces together.** Move two pieces into one territory and commit. Next
+      month tap that territory: both chips in the panel should be pressed and the map lit.
+      Tap one chip: it's left behind and the lit territories may change. Tap a brass
+      territory: one dashed arrow per moving piece. A front territory you'd leave empty
+      should show a red-edged warning.
 - [ ] **Research from 1915 (Version 11.5).** Hard-refresh; the title should say Version
       11.5. Start a New Campaign as the Entente, open the menu and turn Auto budget off,
       then commit until January 1915. The budget page should say "Nothing to research

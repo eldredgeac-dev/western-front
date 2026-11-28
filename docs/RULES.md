@@ -201,6 +201,12 @@ Industry here is before industrial cities (§19.3) and research (§19.5).
 - Enemy boxes are captured only by attacking (§9). An empty enemy box is attacked at 4:1.
 - Units that attacked can't move afterwards.
 - Each unit moves once per turn: by road or by rail.
+- **Moving pieces together** (how the screen gives orders; the rules are the same):
+  tapping your territory selects every piece there that can still move and has no order
+  yet. Tapping a piece in the panel leaves it behind (tap again to bring it back). The map
+  then lights only the territories **all** the selected pieces can reach with room for
+  all of them (rail only if each nation has a rail move for each piece), and one tap
+  there gives each piece its own move order. If any piece can't go, none is ordered.
 
 ### 8.1 Splitting and merging pieces
 In its own move phase, a side may split and merge its pieces. Neither uses up a move.
@@ -380,8 +386,19 @@ E1 and G1 boxes start at trench 1; all other boxes start at 0.
 | less than −2 | **Entente victory** (the historical result) |
 | −2 to +2 | **Stalemate peace** (a draw) |
 
-Show the running Armistice Score on the main screen, so the player always knows who's
-ahead.
+**The war barometer** (game Version 11.6): a strip under the top bar always shows
+where the war is heading, not just the score now. The score starts far in Germany's
+favour (+28) and the blockade and the Americans wear it down, so the raw number says
+little until 1918. Instead the game adds how far the score usually moves from this month
+to the armistice (the middle half of 200 computer-vs-computer wars, `tools/par.mjs`,
+stored in `data/victory.json`) and shows:
+- "On course for an Entente / a German victory" when even the middle half of wars agree;
+- "Too close to call, leaning …" when they don't; "Heading for a stalemate peace" when
+  the likely result is within ±2;
+- "You are winning / ahead / level / behind / losing" for one player against the
+  computer, the score now and its change since last month;
+- a needle on a scale from the Entente (left, as on the map) to Germany (right).
+It only forecasts: the result is still decided by the score at the armistice.
 
 ## 12. Starting setup (December 1914)
 - **GER (17 units):** one infantry unit in every G1 box, plus one each in G2 of lanes 2,
