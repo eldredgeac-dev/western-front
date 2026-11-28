@@ -862,6 +862,42 @@ I'll change it.
      Pétain and Foch as attack-limit and IP effects; the version 8 → 9 save upgrade; the
      data matches RULES.md; no OP on any screen. 211 tests pass. Version 11.4.
 
+### V2d: research from 1915 (Version 11.5, RULES.md Version 1.10)
+154. **What you asked for:** after V2c was merged (#19), V2d: steel helmets (+1 Manpower,
+     size set by the simulator; check France's 1918 squeeze and the mutinies), trench
+     mortars and flamethrowers with a cap on trench-breaking bonuses (show captures a
+     year before and after), dates checked against sources first. V2e (artillery) and
+     V2f (war at sea) go to Later ideas until you've played a full war.
+155. **Dates** (HISTORY.md, with sources): Adrian helmet Sep 1915 (earliest Apr 1915),
+     Brodie Apr 1916 (Sep 1915), Stahlhelm Feb 1916 (Nov 1915), trench mortars Apr 1916
+     (Sep 1915, Loos), flamethrowers Jul 1915 (Feb 1915, Malancourt; Hooge in July).
+156. **Helmets: every 3rd month** (your choice): +1 Manpower in March, June, September
+     and December. France's 1918 Manpower averages 1.0 a month (0.73 before) and the
+     mutinies still happen in 72% of wars.
+157. **Trench weapons: a 3-month surprise against trench 3** (your choice, after the
+     first design failed). A permanent +1 against trench 2+ gave Germany 16% and doubled
+     1916 captures; five other versions were all 18–34% for Germany (BALANCE.md V2d). The
+     surprise version gives 38 / 47 / 15 over 600 wars (Version 1.9: 38 / 46 / 16), with
+     captures a year within 1 of before. A weapon researched early spends its surprise
+     early and doesn't get another on its historical date. The slip says
+     "Flamethrowers: surprise (2 months left)".
+158. **The trench-breaking limit** (your idea): Stormtroopers, trench weapons and
+     barrage munitions above 2 add up to at most +2 in one attack. It never cuts the
+     Entente's 1918 barrage of 4 on its own; it cuts e.g. Stormtroopers + flamethrowers +
+     a barrage of 3 by 1 (shown on the slip as "Trench-breaking limit −1").
+159. **In the game:** five new techs in data/economy.json (effect kinds `manpower` and
+     `trench-weapon`), `trenchBreak` in data/combat-table.json, `state.techAt` (the
+     month each tech was researched; saves are version 10). The budget page now says
+     "Nothing to research until April 1915: Adrian helmet." instead of "Nothing can be
+     researched this month". How to Play mentions the new research.
+160. **Balance** (BALANCE.md V2d): Standard vs Standard is in range (38 / 47 / 15 over
+     600). Expert vs Expert is 32 / 49 / 19 over 600, 3 points under Germany's floor
+     (it was 36 / 47 / 17). The game's engine: **34 / 56 / 11** (V2c 36 / 52 / 13), 1 point
+     outside on each side. Difficulty levels still step down; the reckless Entente now
+     wins under 20%. A computer Germany that waits for free flamethrowers didn't help.
+     Tests: 6 new (dates and costs, helmets, the surprise and its timing, the limit, the
+     research message, the save upgrade); 217 pass. Version 11.5.
+
 ## Questions for you (milestone 12)
 5. **Approve the AI fix in decision 128? — answered: yes.** Applied. With 200 wars the
    game's engine went from Germany 57 / Entente 33 / draw 11 to **45 / 37 / 18**, inside
@@ -899,6 +935,18 @@ I'll change it.
      (the Kaiserschlacht's Bruchmüller barrages; `heavy_barrage_g=191803` in the
      simulator). That would need a simulator re-run first.
 
+## Questions for you (V2d)
+9. **With V2d, Germany is a little under its healthy range (decision 160): Expert vs
+   Expert 32%, the game's engine 34%. What should I do?**
+   - **(a) Recommended: play a full war first.** Both are within a few points (about the
+     noise of 200–600 wars), and you wanted to play a war before deciding V2e and V2f.
+     If Germany feels weak, then (b) or (c).
+   - **(b) Give Germany a little back,** e.g. flamethrowers' surprise against trench 2
+     as well (historically they were used against ordinary trench lines in 1915), or the
+     Stahlhelm every 2nd month. Needs a 600-war test first.
+   - **(c) Fix the game engine's 1916 Entente gap first** (question 8, option b), then
+     re-measure everything.
+
 ## Questions for you (answered)
 1. **Combat table — answered: RULES.md is right.**
    - The balance tests used `tools/t2.py`, which patched the simulator's 1:2 and 1:1
@@ -923,6 +971,16 @@ I'll change it.
    before changing anything.
 
 ## Check on my phone
+- [ ] **Research from 1915 (Version 11.5).** Hard-refresh; the title should say Version
+      11.5. Start a New Campaign as the Entente, open the menu and turn Auto budget off,
+      then commit until January 1915. The budget page should say "Nothing to research
+      until April 1915: Adrian helmet" for France. In April 1915 the Adrian helmet should
+      be on offer.
+- [ ] **Helmets.** On the Nations screen in a March, June, September or December from
+      late 1915, France's Manpower should be 1 higher than the month before.
+- [ ] **Trench weapons.** As the Entente in April–June 1916, attack a German territory at
+      trench 3 and open "Why these odds": it should list "Trench mortars: surprise (…
+      months left)". In July 1916 it shouldn't.
 - [ ] **Attacks cost Industry (Version 11.4).** Hard-refresh; the title screen should say
       Version 11.4. Start a New Campaign as the Entente (skip the guide). Tap a French
       front territory, then the German territory opposite. The order slip's Cost line

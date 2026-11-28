@@ -179,6 +179,25 @@ disagree, the range is given. Game values derived from them are tagged [balanced
   - First used in mass at Cambrai in November 1917; over 500 at Amiens in August 1918.
   - Germany built only about 20 of its own (A7V).
 - **Stormtrooper / infiltration tactics:** used at scale from 21 March 1918.
+- **Steel helmets** (V2d research; sources below):
+  - France's **Adrian helmet**: designed in spring 1915 and issued from about July;
+    all French front-line troops had it by September 1915.
+  - Britain's **Brodie helmet**: adopted in September 1915 (about 50 a battalion at
+    first); general issue in early 1916. St Eloi (April 1916) was the first battle in
+    which all ranks wore it, though some units still lacked it on the Somme in July.
+  - Germany's **Stahlhelm**: tested in November 1915; first worn in numbers at Verdun
+    in February 1916, after which serious head wounds fell sharply.
+  → Game: helmets arrive Sep 1915 / Apr 1916 / Feb 1916 (earliest by research:
+    Apr 1915 / Sep 1915 / Nov 1915).
+- **Trench mortars:** Wilfred Stokes designed his light mortar in January 1915. About 27
+  fired smoke in the opening barrage at Loos (September 1915); only 304 were issued in
+  late 1915, and general issue to the infantry came in spring 1916 (handbook April 1916).
+  → Game: Sep 1915 earliest, Apr 1916 free.
+- **Flamethrowers:** Reddemann's flamethrower pioneers first attacked the French at
+  Malancourt on 26 February 1915. The first large-scale use, against the British, was at
+  Hooge on 29–30 July 1915. → Game: Feb 1915 earliest, Jul 1915 free.
+  - Both weapons came as a shock, but troops soon learned to counter them (flamethrower
+    men were short-ranged and easy targets). → Game: their effect lasts 3 months.
 - **Combined arms:** artillery, tanks, aircraft and infantry working together in the
   Hundred Days (Aug–Nov 1918).
 
@@ -301,6 +320,19 @@ How the campaign map (`img/map-west.svg`) was made, and how accurate each part i
   - Clemenceau and Foch, Britannica: https://www.britannica.com/biography/Georges-Clemenceau/Leadership-during-World-War-I
   - "Lafayette, we are here": https://www.abmc.gov/news-events/news/july-4th-1917-paris-celebrating-united-states-arrival-world-war-i
   - Casualty totals: see the Western Front link above
+- Steel helmets, trench mortars and flamethrowers (V2d):
+  - Adrian helmet: https://en.wikipedia.org/wiki/Adrian_helmet
+  - Scientific American, steel helmets (January 1916): https://blogs.scientificamerican.com/anecdotes-from-the-archive/the-news-on-steel-helmets-1916/
+  - Brodie helmet: https://en.wikipedia.org/wiki/Brodie_helmet
+  - National Army Museum, introduction of the Brodie helmet: https://ww1.nam.ac.uk/timeline/introduction-brodie-helmet/
+  - 1914-1918-online, steel helmet: https://encyclopedia.1914-1918-online.net/article/steel-helmet/
+  - Stahlhelm: https://en.wikipedia.org/wiki/Stahlhelm
+  - Stokes mortar: https://en.wikipedia.org/wiki/Stokes_mortar
+  - National Army Museum, invention of the Stokes mortar: https://ww1.nam.ac.uk/timeline/invention-stokes-mortar/
+  - The Long, Long Trail, British trench mortar batteries: https://www.longlongtrail.co.uk/the-british-trench-mortar-batteries-in-the-first-world-war/
+  - Western Front Association, Liquid fire on the Western Front: https://www.westernfrontassociation.com/world-war-i-articles/2008/may/liquid-fire-on-the-western-front/
+  - 1914-1918-online, flamethrower: https://encyclopedia.1914-1918-online.net/article/flamethrower/
+  - National Archives, Liquid fire: https://www.nationalarchives.gov.uk/education/resources/medicine-on-the-western-front-part-two/liquid-fire/
 - Game-design ideas borrowed (mechanics only): Paths of Glory (trenches stop retreats,
   mixed-nation attacks cost more), Axis & Allies 1914 (stalemate), COIN solo bots
   (priority-list AI).

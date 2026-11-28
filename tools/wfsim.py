@@ -281,7 +281,8 @@ class Game:
                     if (n == nat or (n == 'ENT' and nat in ('FRA','GBR'))) and t not in self.tech
                     and k >= early and not (hist and k >= hist)
                     and (self.cfg.get('v2d') or t not in V2D_TECHS)
-                    and not (t in V2D_TECHS and self.cfg.get('v2d_free_only'))]   # test: only on their dates
+                    and not (t in V2D_TECHS and self.cfg.get('v2d_free_only'))   # test: only on their dates
+                    and t not in self.cfg.get('ai_skip', ())]                      # techs the computer never researches
             left = min((self.tcost(t) - self.rprog.get(t, 0) for t in opts), default=0)
             if self.cfg.get('no_research'): left = 0
             cap = self.cfg.get('stock_cap', 6)

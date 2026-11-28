@@ -1,4 +1,4 @@
-# Rules — Western Front 1914–18 (Version 1.9)
+# Rules — Western Front 1914–18 (Version 1.10)
 
 These rules are the source of truth. The code must do what this file says.
 
@@ -15,7 +15,9 @@ raises the Kaiserschlacht penalty from −15 to −20 (§10). Version 1.8 lets I
 new units, with a war-long limit for each nation (§19.9). Version 1.9 (V2c) does away
 with Offensive Points: an attack costs **Industry** from the munitions stockpile, which
 now holds 6, each nation makes at most 3 attacks a month, and the Entente's barrages get
-heavier from 1918 (§6, §9.1, §15, §19). It has been **balance-tested**: thousands of simulated computer-vs-computer games
+heavier from 1918 (§6, §9.1, §15, §19). Version 1.10 (V2d) adds research from 1915:
+steel helmets, trench mortars and flamethrowers, and a limit on trench-breaking bonuses
+(§9.2, §19.1, §19.5). It has been **balance-tested**: thousands of simulated computer-vs-computer games
 (see `docs/BALANCE.md`). Numbers marked **[balanced]** were tuned by that testing. Change
 them only if playtesting shows a problem, and then re-run `tools/wfsim.py`.
 
@@ -244,7 +246,12 @@ In its own move phase, a side may split and merge its pieces. Neither uses up a 
    - −1 in winter (Dec, Jan, Feb)
    - +1 per munition spent
    - tanks (§5)
+   - Stormtroopers (§5) and trench weapons from research (§19.5)
    - events (§10)
+   - **Trench-breaking limit** [balanced]: Stormtroopers cancelling a trench level, trench
+     weapons (§19.5) and barrage munitions above 2 add up to **at most +2** in one attack.
+     Anything over that is taken off again, so trenches still matter in 1917–18. (The
+     Entente's barrage of 4 in 1918 is exactly +2, so it's never cut on its own.)
 4. After shifts, clamp the result to 1:2 at the bottom and 4:1 at the top.
 
 ### 9.3 Combat table (roll 2d6) [balanced]
@@ -601,6 +608,9 @@ Manpower is the old Replacements column from §6, unchanged:
 - **FRA:** 3 (1916–17: 2, 1918: 1).
 - **GBR:** 2 (from 1916: 3). −1 in Jan–Apr 1918 under Haig.
 - **USA:** 2.
+- **Steel helmets** (research, §19.5): +1 in **every 3rd month** (March, June, September,
+  December) [balanced] once the nation's helmet has arrived. So France's Manpower in 1918
+  is 1, or 2 in those months: the squeeze is softened, not removed.
 
 ### 19.2 Industry per month
 Industry = a base (the old Munitions number, kept in `data/nations.json`) + a **war-economy bonus**, then adjusted
@@ -679,6 +689,19 @@ never happened historically and can only be researched.
 | **Defence in depth** | GER | Jan 1917 | Jul 1916 | 8 | The §4 trait starts when researched |
 | **Stormtroop tactics** | GER | Jan 1918 | Jul 1917 | 10 | Convert up to 4 infantry units to Stormtroopers when researched |
 | **A7V tanks** | GER | never | Jan 1918 | 12 | GER gains 1 Tank unit. Its only tank, and an alternate-history option. |
+| **Adrian helmet** | FRA | Sep 1915 | Apr 1915 | 4 | FRA +1 Manpower every 3rd month (§19.1) |
+| **Brodie helmet** | GBR | Apr 1916 | Sep 1915 | 4 | GBR +1 Manpower every 3rd month |
+| **Stahlhelm** | GER | Feb 1916 | Nov 1915 | 4 | GER +1 Manpower every 3rd month |
+| **Trench mortars** | Entente (FRA or GBR pays; both get it) | Apr 1916 | Sep 1915 | 6 | Surprise: for 3 months, Entente attacks +1 column against trench 3 |
+| **Flamethrowers** | GER | Jul 1915 | Feb 1915 | 6 | Surprise: for 3 months, German attacks +1 column against trench 3 |
+
+**Trench weapons' surprise** (V2d) [balanced]: trench mortars and flamethrowers work only
+for the **3 months starting with the month they arrive** (researched, or on their
+historical date), and only against a territory at **trench level 3**. Then the enemy has
+learned to counter them. A weapon researched early spends its surprise early, while the
+trenches are still shallow; one that came by research doesn't get a second surprise on
+its historical date. The order slip shows how many months are left. (Simulator testing
+showed a permanent +1 against trenches broke the stalemate: see BALANCE.md, V2d.)
 
 - Research a tech by putting IP into it. It completes at the start of the month its
   total reaches the cost. Progress made by France and Britain on the creeping barrage

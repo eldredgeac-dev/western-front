@@ -60,6 +60,7 @@ instead of +1: open ground 2, forest and mountains 0).
 | `trenchShiftPerLevel` | −1 per defender trench level |
 | `winter` | `months` and `shift` (−1 in Dec, Jan, Feb) |
 | `barrage` | Most munitions per attack: `[{from, max}]` (2, then 3 from June 1916) |
+| `trenchBreak` | The trench-breaking limit (V2d): Stormtroopers' cancelled trench level, `trench-weapon` techs and barrage munitions above `barrageAbove` add up to at most `max` columns in one attack |
 | `barrageBonus` | Heavier barrages: `[{side, from, extra, name, note}]`: that side's maximum is `extra` more from `from` (the Entente +1 from 1918-01, V2c) |
 | `attackLimit` | The most attacks each nation may make a month (3) |
 | `attackCost` | IP an attack takes from the paying nation's stockpile, on top of its barrage: `single` (1), `coalition` (2, attackers from more than one nation), `emptyBox` (1). Replaces `opCost` (V2c). |
@@ -210,6 +211,8 @@ Tech `effect` kinds:
 | `industry` | `nation` gets `value` more Industry every month |
 | `trait` | `nation`'s trait `trait` starts (the trait in `nations.json` names the tech in its `tech` field) |
 | `convert` | as the event effect of the same name |
+| `manpower` | `nation` gets `value` more Manpower in every `everyMonths`-th month of the year (3 = March, June, September, December), once the tech has arrived (helmets, V2d) |
+| `trench-weapon` | `side`'s attacks get `shift` columns against a territory at trench `minTrench` or more, for `months` months starting with the month the tech arrived (researched, or its historical date). Counts towards the trench-breaking limit (mortars, flamethrowers, V2d) |
 
 `replaces` names what a tech brought forward so it doesn't happen twice: `{event: id}` or
 `{reinforcement: {month, nation, type}}`.
