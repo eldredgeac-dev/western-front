@@ -13,7 +13,7 @@ import { commandersPhase, applyCardResources, historicalCommanders, currentCard,
   sackCommander, onceShift, cardWill, unseenCardNews } from '../js/engine/commanders.js';
 import { manpower, industry, industryParts, cityEffects, researchOptions, techActive, checkBudget, applyBudget,
   autoBudget, warOfficePhase, expectedMonth, budgetChoice, buyOptions, production, purchasesLeft, depotsFor,
-  deliverUnits } from '../js/engine/systems/economy.js';
+  deliverUnits, trenchWeapons, nextResearch, researchManpower } from '../js/engine/systems/economy.js';
 import { inSupply, rearColumn, supplySources } from '../js/engine/supply.js';
 import { supplyPhase } from '../js/engine/systems/supply.js';
 import { spendReplacements, threat } from '../js/engine/systems/replacements.js';
@@ -1607,8 +1607,9 @@ const tanksOf = (s, nation) => s.units.filter((u) => u.nation === nation && u.ty
 test('economy §19.1: Manpower is the replacements schedule (×difficulty) and goes to RP', () => {
   const s = ecoAt('1915-06');
   check(manpower(s, eco(), 'ger') === 3 && manpower(s, eco(), 'fra') === 3 && manpower(s, eco(), 'gbr') === 2, '1915');
-  check(manpower(s, eco(), 'ger', '1917-03') === 2 && manpower(s, eco(), 'ger', '1918-08') === 1, 'GER later');
-  check(manpower(s, eco(), 'fra', '1916-03') === 2 && manpower(s, eco(), 'fra', '1918-03') === 1, 'FRA later');
+  // (months that aren't a helmet month: helmets add +1 in March, June, September, December)
+  check(manpower(s, eco(), 'ger', '1917-04') === 2 && manpower(s, eco(), 'ger', '1918-08') === 1, 'GER later');
+  check(manpower(s, eco(), 'fra', '1916-04') === 2 && manpower(s, eco(), 'fra', '1918-04') === 1, 'FRA later');
   check(manpower(s, eco(), 'gbr', '1916-03') === 3 && manpower(s, eco(), 'usa') === 2, 'GBR 1916, USA');
   s.resourceMult = { germany: 1.3 };
   check(manpower(s, eco(), 'ger') === Math.round(3 * 1.3), 'difficulty ×1.3');
@@ -1697,11 +1698,101 @@ test('economy §19.4: a budget that breaks the rules is refused', () => {
 
 test('economy §19.5: research only between the earliest and historical dates', () => {
   const ids = (m, n) => researchOptions(ecoAt(m), eco(), n).map((t) => t.id).join();
-  check(ids('1915-12', 'fra') === '', 'nothing in 1915');
-  check(ids('1916-01', 'fra') === 'creeping-barrage,heavy-artillery' && ids('1916-01', 'gbr') === 'creeping-barrage', 'Jan 1916');
+  check(ids('1915-03', 'fra') === '' && ids('1915-03', 'ger') === 'flamethrowers', 'March 1915: flamethrowers only');
+  check(ids('1915-04', 'fra') === 'adrian-helmet', 'April 1915: the Adrian helmet');
+  check(ids('1915-12', 'fra') === 'trench-mortars' && ids('1915-12', 'gbr') === 'brodie-helmet,trench-mortars' && ids('1915-12', 'ger') === 'stahlhelm',
+    'Dec 1915: ' + ids('1915-12', 'gbr'));
+  check(ids('1916-01', 'fra') === 'creeping-barrage,heavy-artillery,trench-mortars' && ids('1916-01', 'gbr') === 'creeping-barrage,brodie-helmet,trench-mortars', 'Jan 1916');
   check(ids('1916-06', 'gbr') === 'landships', 'creeping barrage arrived historically in June 1916');
   check(ids('1916-06', 'ger') === '' && ids('1916-07', 'ger') === 'defence-in-depth', 'Defence in depth from Jul 1916');
   check(ids('1918-01', 'ger') === 'a7v' && ids('1918-01', 'fra') === 'renault-ft,heavy-artillery', '1918');
+});
+
+// ---------------------------------------------------------------- V2d: research from 1915
+const techById = (id) => data.economy.techs.find((t) => t.id === id);
+test('V2d: the new techs match RULES.md §19.5 (dates checked in HISTORY.md)', () => {
+  const want = { 'adrian-helmet': ['fra', '1915-09', '1915-04', 4], 'brodie-helmet': ['gbr', '1916-04', '1915-09', 4],
+    stahlhelm: ['ger', '1916-02', '1915-11', 4], 'trench-mortars': ['fra,gbr', '1916-04', '1915-09', 6], flamethrowers: ['ger', '1915-07', '1915-02', 6] };
+  for (const [id, [n, h, e, c]] of Object.entries(want)) {
+    const t = techById(id);
+    check(t && t.nations.join() === n && t.historical === h && t.earliest === e && t.cost === c, id);
+  }
+  check(data.combat.trenchBreak.max === 2 && data.combat.trenchBreak.barrageAbove === 2, 'the trench-breaking limit is +2');
+});
+
+test('V2d: helmets give +1 Manpower every 3rd month (March, June, September, December) once they arrive', () => {
+  const s = ecoAt('1915-06');
+  check(manpower(s, eco(), 'fra', '1915-06') === 3, 'June 1915: no Adrian helmet yet');
+  check(manpower(s, eco(), 'fra', '1915-09') === 4 && manpower(s, eco(), 'fra', '1915-10') === 3, 'September +1, October not');
+  check(manpower(s, eco(), 'fra', '1918-06') === 2 && manpower(s, eco(), 'fra', '1918-05') === 1, 'France 1918: 1, or 2 in a helmet month');
+  check(manpower(s, eco(), 'ger', '1916-03') === 4 && manpower(s, eco(), 'gbr', '1916-03') === 3 && manpower(s, eco(), 'gbr', '1916-06') === 4,
+    'Stahlhelm from Feb 1916, Brodie from Apr 1916');
+  s.techs = ['adrian-helmet']; s.techAt = { 'adrian-helmet': '1915-05' };
+  check(manpower(s, eco(), 'fra', '1915-06') === 4, 'researched in May: +1 in June');
+  // the War Office phase adds it to this month's replacements
+  const t = ecoAt('1915-12');
+  const before = t.resources.fra.rp;
+  warOfficePhase(t, eco());
+  check(t.resources.fra.rp === before + 1 && researchManpower(t, eco(), 'fra') === 1, `RP ${before} → ${t.resources.fra.rp}`);
+});
+
+// Germany attacks l06-e1 with ger-06 (dug in to trench 3), or France attacks l06-g1.
+function trenchAttack(month, side = 'germany', setup = () => {}) {
+  const s = ecoAt(month);
+  s.phase = phaseIndex(side + '-attack');
+  for (const r of Object.values(s.resources)) { r.munitions = 6; r.attacks = 3; }
+  s.boxes['l06-e1'].trench = 3; s.boxes['l06-g1'].trench = 3;
+  setup(s);
+  return s;
+}
+const germanPlan = (s, munitions = 0) => planAttack(s, eco(), { target: 'l06-e1', units: ['ger-06'], munitions });
+
+test('V2d: trench weapons give +1 against trench 3, only for 3 months after they arrive', () => {
+  let s = trenchAttack('1915-08');
+  check(shiftOf(germanPlan(s), 'Flamethrowers') === 1, 'Aug 1915 (arrived Jul): +1');
+  check(germanPlan(s).shifts.some((x) => x.label === 'Flamethrowers: surprise (2 months left)'), germanPlan(s).shifts.map((x) => x.label).join());
+  s.boxes['l06-e1'].trench = 2;
+  check(shiftOf(germanPlan(s), 'Flamethrowers') === undefined, 'not against trench 2');
+  check(shiftOf(germanPlan(trenchAttack('1915-10')), 'Flamethrowers') === undefined, 'Oct 1915: the surprise is over');
+  check(trenchWeapons(trenchAttack('1915-09'), eco(), 'germany')[0].left === 1, 'September is the last month');
+  // researched early: the surprise starts then, and doesn't come again on the historical date
+  const early = (m) => trenchAttack(m, 'germany', (x) => { x.techs = ['flamethrowers']; x.techAt = { flamethrowers: '1915-03' }; });
+  check(shiftOf(germanPlan(early('1915-05')), 'Flamethrowers') === 1, 'researched in March: +1 in May');
+  check(shiftOf(germanPlan(early('1915-08')), 'Flamethrowers') === undefined, 'and not again in August');
+  // the Entente's trench mortars (April 1916); Germany's weapon doesn't help the Entente
+  const fr = trenchAttack('1916-05', 'entente');
+  check(shiftOf(planAttack(fr, eco(), { target: 'l06-g1', units: ['fra-03'] }), 'Trench mortars') === 1, 'mortars +1 for France');
+  check(trenchWeapons(fr, eco(), 'germany').length === 0, 'nothing for Germany in May 1916');
+});
+
+test('V2d: Stormtroopers, trench weapons and barrage above 2 add up to at most +2', () => {
+  const s = trenchAttack('1918-03', 'germany', (x) => {
+    x.techs = ['flamethrowers']; x.techAt = { flamethrowers: '1918-02' };
+    unit(x, 'ger-06').type = 'stormtroopers';
+  });
+  let p = germanPlan(s, 3);
+  check(shiftOf(p, 'Stormtroopers') === 1 && shiftOf(p, 'Flamethrowers') === 1 && shiftOf(p, 'Trench-breaking limit') === -1,
+    p.shifts.map((x) => `${x.label} ${x.value}`).join(', '));
+  p = germanPlan(s, 2);
+  check(shiftOf(p, 'Trench-breaking limit') === undefined, 'storm + flame with a barrage of 2: exactly +2, no cut');
+  // the Entente's heavy barrage of 4 in 1918 (2 above 2) is not cut on its own
+  const e = trenchAttack('1918-03', 'entente', (x) => { x.techs = ['creeping-barrage']; });
+  check(shiftOf(planAttack(e, eco(), { target: 'l06-g1', units: ['fra-03'], munitions: 4 }), 'Trench-breaking limit') === undefined, 'barrage 4 alone');
+});
+
+test('V2d: when research next opens, for the budget page', () => {
+  const s = ecoAt('1915-01');
+  const f = nextResearch(s, eco(), 'fra');
+  check(f && f.month === '1915-04' && f.names.join() === 'Adrian helmet', JSON.stringify(f));
+  check(nextResearch(s, eco(), 'ger').month === '1915-02', 'Germany: flamethrowers from February');
+  check(nextResearch(ecoAt('1918-02'), eco(), 'gbr') === null, 'nothing left for Britain in 1918');
+});
+
+test('saves: a version 9 save gets the months its techs were researched', () => {
+  const v9 = copyOf(ecoAt('1916-05'));
+  v9.version = 9; v9.techs = ['creeping-barrage']; delete v9.techAt;
+  const up = migrateState(v9, data.scenario, eco());
+  check(up.version === STATE_VERSION && up.techAt['creeping-barrage'] === '1916-05', JSON.stringify(up.techAt));
 });
 
 test('economy §19.5: progress carries over; a tech completes when it reaches its cost', () => {
@@ -1875,7 +1966,7 @@ test('buying §19.9: the war limit, and where it goes when its city is lost or f
 });
 
 test('buying §19.9: Auto-allocate and the computer save the rest towards a unit, a tank first', () => {
-  let s = ecoAt('1915-06');
+  let s = ecoAt('1915-08');                 // (no German research open in August 1915)
   s.resources.ger.munitions = 6;
   let b = autoBudget(s, eco(), 'ger', 3);
   check(b.munitions === 0 && b.research === 0 && b.build === 4 && b.buildType === 'infantry', JSON.stringify(b));
@@ -1958,10 +2049,10 @@ test('economy §19.4: the War Office phase — the computer spends; a player\'s 
   warOfficePhase(s, eco());
   check(s.pendingBudget.join() === 'entente' && s.budget.ger && !s.budget.fra, 'German budget spent, Entente waits');
   check(endPhase(s, eco()) === s, 'End Phase waits for the budget');
-  const quiet = ecoAt('1915-06', { player: 'entente', level: 'regular' });
+  const quiet = ecoAt('1915-03', { player: 'entente', level: 'regular' });
   quiet.autoAllocate.entente = false;
   quiet.purchased = { fra: { infantry: 2 }, gbr: { infantry: 3 } };
-  check(!budgetChoice(quiet, eco(), 'entente'), 'Jun 1915: nothing to research and no units left to buy, no choice');
+  check(!budgetChoice(quiet, eco(), 'entente'), 'Mar 1915: nothing to research and no units left to buy, no choice');
   warOfficePhase(quiet, eco());
   check(!quiet.pendingBudget && quiet.resources.fra.munitions > 0, 'no choice: spent automatically on munitions');
   const auto = ecoAt('1916-08', { player: 'entente', level: 'regular' });

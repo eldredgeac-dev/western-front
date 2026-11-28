@@ -87,9 +87,10 @@ DEFAULT = dict(
   # (OP) again: attack_ip=0 stock_cap=3 mun_target=3 heavy_barrage_e=0.
   attack_ip=1, attack_limit=3, ger_ip_1918=0, usa_ip_late=0,
   heavy_barrage_e=191801, heavy_barrage_g=0,               # §9.1 heavier barrages: Entente +1 max from Jan 1918 (0 = never)
-  # V2d: research from 1915. v2d=False plays Version 1.9 exactly.
-  v2d=False,
-  helmet_mp=1, helmet_every=2,                             # helmets: +helmet_mp Manpower in every helmet_every-th month
+  # V2d (RULES.md Version 1.10 §9.2, §19.5): research from 1915. v2d=False plays Version 1.9 exactly.
+  v2d=True,
+  helmet_mp=1, helmet_every=3,                             # helmets: +1 Manpower in every 3rd month (Mar, Jun, Sep, Dec)
+  tw_mode='surprise', tw_min=3, tw_months=3,               # trench mortars / flamethrowers: +1 vs trench 3 for 3 months after arrival
   tech_cost={},                                            # optional cost overrides, e.g. {'mortar': 8}
   trench_cap=2,                                            # most columns from trench-breaking (storm, mortar, flame, barrage above 2); 99 = no cap
 )
