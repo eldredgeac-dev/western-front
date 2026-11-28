@@ -217,6 +217,7 @@ class Game:
         self.bprog = {n: 0 for n in ['GER','FRA','GBR','USA']}       # §19.9 IP put towards the next unit
         self.bought = {n: {'inf':0,'tank':0} for n in ['GER','FRA','GBR','USA']}
         self.arrivals = []                                           # (month key, nation, type, steps)
+        self.tw_used = set(); self.tech_month = {}; self.tw_count = {}                    # V2d: (side, turn) a 'once' weapon was used; when techs were researched
 
     def side(self, nat): return 'G' if nat == 'GER' else 'E'
     def res(self, nat, s):
@@ -326,6 +327,7 @@ class Game:
                     if self.rprog[t] >= self.tcost(t):
                         self.tech.add(t)
                         self.stats.setdefault('tech_at', {})[t] = mkey(self.t)
+                        self.tech_month[t] = mkey(self.t)
                         if t == 'tanks': self.add('GBR', 'tank', self.rear_box('E'))
                         if t == 'renault': self.add('FRA', 'tank', self.rear_box('E'))
                         if t == 'a7v': self.add('GER', 'tank', self.rear_box('G'))
@@ -449,9 +451,7 @@ class Game:
         # Trench-breaking: stormtroopers, and (V2d) mortars / flamethrowers against trench 2+
         # and barrage munitions above 2 (the creeping and heavy barrages). At most trench_cap.
         tb = 1 if any(u['typ'] == 'storm' for u in att) and self.trench[box] > 0 else 0
-        if self.cfg.get('v2d') and self.cfg.get('tw_mode', 'col') == 'col' and self.trench[box] >= self.cfg.get('tw_min', 2):
-            if side == 'E' and self.has('mortar'): tb += 1
-            if side == 'G' and self.has('flame'): tb += 1
+        if self.tw_col(side, box): tb += 1
         sh += tb
         if self.cfg.get('v2d'):
             over = tb + max(0, mun - 2) - self.cfg['trench_cap']
@@ -470,6 +470,26 @@ class Game:
             if r or d >= dsteps: pt += p
         if dsteps == 0: pt = 1
         return ea, ed, pt
+    def tw_has(self, side):
+        return (side == 'E' and self.has('mortar')) or (side == 'G' and self.has('flame'))
+    def tw_since(self, side):
+        t = 'mortar' if side == 'E' else 'flame'
+        return self.tech_month.get(t) or self.cfg.get('hist_override', {}).get(t, TECHS[t][1])
+    def tw_col(self, side, box):
+        """V2d: does this attack get the trench weapons' +1 column? Modes (cfg tw_mode):
+        col      — every attack against trench tw_min+
+        once     — only the side's first such attack each month (few specialist units)
+        surprise — every such attack, but only for tw_months months after the weapon arrives
+        bmax     — never a free column; instead +1 barrage maximum against trench tw_min+"""
+        mode = self.cfg.get('tw_mode', 'col')
+        if not self.cfg.get('v2d') or mode in ('loss', 'bmax') or self.trench[box] < self.cfg.get('tw_min', 2) or not self.tw_has(side): return False
+        if mode == 'once': return (side, self.t) not in self.tw_used
+        if mode == 'uses': return self.tw_count.get(side, 0) < self.cfg.get('tw_uses', 3)   # surprise spent by use
+        if mode == 'surprise':
+            since = self.tw_since(side); k = mkey(self.t)
+            months = (k // 100 - since // 100) * 12 + (k % 100 - since % 100)
+            return months < self.cfg.get('tw_months', 6)
+        return True
     def tw_saves(self, side, box):
         """V2d test, tw_mode='loss': trench weapons save the attacker 1 step against trench 2+."""
         if not self.cfg.get('v2d') or self.cfg.get('tw_mode', 'col') != 'loss' or self.trench[box] < self.cfg.get('tw_min', 2): return 0
@@ -490,6 +510,8 @@ class Game:
 
     def resolve(self, att, box, mun, side, lost, gas=0):
         col = self.column(att, box, mun, side, gas)
+        if self.cfg.get('tw_mode') == 'once' and self.tw_col(side, box): self.tw_used.add((side, self.t))
+        if self.cfg.get('tw_mode') == 'uses' and self.tw_col(side, box): self.tw_count[side] = self.tw_count.get(side, 0) + 1
         self.last_col = col
         defs = self.at(box)
         dug = self.trench[box] >= self.cfg['dug_in_level']
@@ -649,9 +671,10 @@ class Game:
                     # keep at least one unit in each source box unless capture is likely
                     gas = 2 if (nat == 'GER' and k == 191504 and tb[0] == 1 and not gas_used) else 0
                     if nat == 'FRA' and cmdr(self, 'FRA') == 'nivelle' and not self.nivelle_used and k >= 191704: gas = 2
-                    mun_opts = range(0, min(mu, self.max_mun(s)) + 1)
+                    mmax = self.max_mun(s) + (1 if self.cfg.get('v2d') and self.cfg.get('tw_mode') == 'bmax' and self.tw_has(s) and self.trench[tb] >= self.cfg.get('tw_min', 2) else 0)
+                    mun_opts = range(0, min(mu, mmax) + 1)
                     if not sk['smart_mun']:
-                        mun_opts = [self.rng.randint(0, min(mu, self.max_mun(s)))]
+                        mun_opts = [self.rng.randint(0, min(mu, mmax))]
                     for mn in mun_opts:
                         col = self.column(att, tb, mn, s, gas)
                         if col is None: continue
