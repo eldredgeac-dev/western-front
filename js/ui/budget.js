@@ -9,7 +9,7 @@
 // Below that, the research ledger: every tech, its progress bar, its dates and a
 // one-line history note. Every figure comes from js/engine/systems/economy.js.
 
-import { manpower, industryParts, stockpile, researchOptions, researchProgress, autoBudget,
+import { manpower, industryParts, stockpile, researchOptions, researchProgress, autoBudget, nextResearch,
   checkBudget, techResearched, techActive, buyOptions, production, depotsFor } from '../engine/systems/economy.js';
 import { addMonths, currentMonth } from '../engine/state.js';
 import { barrageMax } from '../engine/combat.js';
@@ -178,7 +178,11 @@ function nationCard(state, data, nationId, plan, names, monthNow) {
   // The tech picker: one row per tech on offer, with its progress bar.
   const buttons = [];
   if (!options.length) {
-    card.appendChild(el('p', 'ledger-line ledger-sub', 'Nothing can be researched this month.'));
+    // say when research next opens, so an empty list doesn't look like a missing feature
+    const next = nextResearch(state, data, nationId);
+    card.appendChild(el('p', 'ledger-line ledger-sub', next
+      ? `Nothing to research until ${names.monthName(next.month)}: ${next.names.join(', ')}.`
+      : 'Nothing left to research.'));
   } else {
     card.appendChild(el('p', 'ledger-line budget-sub-heading', 'Research'));
     const list = radioGroup(`${names.nameOf(nationId)}: research`);

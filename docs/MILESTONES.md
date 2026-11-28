@@ -224,6 +224,13 @@ Do one milestone per Claude Code session. For each one:
     nation a month, Entente max barrage +1 from January 1918; commanders' OP effects
     become attack-limit effects.* *(Built in Version 11.4, RULES.md Version 1.9 §6, §9.1,
     §15, §19; not ticked until it's checked on the phone. Balance: BALANCE.md "V2c".)*
+  - [ ] **V2d: Research from 1915.** Steel helmets (+1 Manpower every 3rd month), trench
+    mortars and flamethrowers (+1 column against trench 3, for 3 months after they
+    arrive), and a +2 limit on trench-breaking bonuses. The budget page says when
+    research next opens. *(Built in Version 11.5, RULES.md Version 1.10; not ticked
+    until it's checked on the phone. Balance: BALANCE.md "V2d", DECISIONS.md 154–160.)*
+  - V2e (artillery pieces) and V2f (the war at sea) are in Later ideas until you've
+    played a full war.
 - V3: Eastern Front and Russia, so Germany fights on two fronts.
 - V4: More nations (Austria-Hungary, Italy, Ottomans), naval blockade and U-boats.
 
@@ -295,4 +302,21 @@ milestone in brackets, confirm the fix, then update RULES.md and the code togeth
   tanks were French-made (HISTORY.md). It gives the Entente's wasted IP in 1917–18 a use.
   Still wasted with V2c built: France about 54 IP in 1917 and 33 in 1918 (BALANCE.md V2c).
   In the simulator it's `usa_ip_late` (off).
+- **V2e: Artillery pieces** (held until after a full war is played): a Heavy artillery
+  piece (2 steps, about 6 IP + 1 MP, about 3 a nation) bought with Industry. An attack on
+  a territory next to it gets +1 column, but only if it fires a barrage. It can't attack
+  or hold a territory alone, moves 1 territory by road (rail as usual), and falls back
+  or is lost if its territory falls.
+- **V2f: The war at sea** (held until after a full war is played): a small North Atlantic
+  panel. Germany buys U-boats with Industry, Britain buys escorts; each month the U-boats
+  roll to sink British Industry and Will and escorts sink U-boats. Unrestricted
+  submarine warfare (Feb 1917) doubles their effect and brings the Americans in sooner;
+  Convoys become a British research (historically May 1917). The blockade stays as it is.
+- **Aircraft:** squadrons bought with Industry, +1 column for one attack (artillery
+  spotting) or cancelling the enemy's squadron; the Fokker Scourge (1915–16) and Bloody
+  April (1917) swing the air war.
+- **Trench weapons, other versions** (V2d testing, BALANCE.md): a permanent +1 against
+  trench 2+ gave Germany 16%; one use a month, a smaller cap, saving 1 attacker step, or
+  a few uses each were all still 26–34% for Germany. Only the 3-month surprise kept the
+  balance.
 (Claude Code: add ideas here instead of building them.)

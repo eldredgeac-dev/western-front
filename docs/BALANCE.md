@@ -581,3 +581,79 @@ The gap is in **1916**: the game's computer Entente attacks about 14 times, the
 simulator's about 8. That's the same gap as after the move-phase fix (Version 11.2: 12.7
 against 9.0), a little bigger now that spare shells pay for attacks. No rule or number
 was changed for it; see DECISIONS.md 152.
+
+## V2d: research from 1915 (RULES.md Version 1.10, game Version 11.5, 28 November 2026)
+**Steel helmets** (France Sep 1915, Britain Apr 1916, Germany Feb 1916; researchable
+earlier) give +1 Manpower every 3rd month. **Trench mortars** (Entente, Apr 1916) and
+**flamethrowers** (Germany, Jul 1915) give +1 column against trench 3, but only for the 3
+months after they arrive (surprise). Stormtroopers, trench weapons and barrage above 2
+add up to at most +2. In `tools/wfsim.py`: `v2d=True, helmet_every=3, tw_mode='surprise',
+tw_min=3, tw_months=3, trench_cap=2` (the defaults now; `v2d=False` plays Version 1.9).
+`python3 tools/research.py 600` prints the table below.
+
+**Note on noise:** at 200 wars two runs of nearly the same rules differed by up to 10
+points (helmets every 2nd vs 3rd month: 39 vs 48 for Germany). Every change sends each
+war down a different path, so ±5 points is chance. The V2d comparisons below use **600
+wars** (about ±2–3 points).
+
+**What was tried** (Standard vs Standard, 600 wars; captures a year, France's average
+Manpower a month in 1918, French mutinies):
+
+| Version | G / E / D | Captures 1915 / 16 / 17 / 18 | FRA MP 1918 | Mutinies |
+|---|---|---|---|---|
+| Version 1.9 (no V2d) | 38 / 46 / 16 | 14.7 / 10.6 / 15.1 / 9.7 | 0.73 | 72% |
+| Helmets only (and the research) | 48 / 40 / 13 | 14.3 / 9.7 / 14.8 / 9.6 | 1.00 | 73% |
+| **Helmets + trench weapons, 3-month surprise vs trench 3 (chosen)** | **38 / 47 / 15** | 14.3 / 11.4 / 15.0 / 9.8 | 1.01 | 72% |
+| Helmets + trench weapons, first 2 uses vs trench 2+ | 31 / 56 / 14 | 15.7 / 12.9 / 15.0 / 9.9 | 1.01 | 74% |
+| Helmets + trench weapons, +1 vs trench 2+ always (first design) | 16 / 77 / 6 | 16.6 / **21.8** / 19.6 / 9.6 | 1.00 | 72% |
+
+At 200 wars, also tried: one +1 attack a month (18 / 71), +1 barrage maximum instead
+(23 / 68), saving 1 attacker step instead of a column (26 / 60), a +1 limit with trench 3
+only (33 / 50, but it also cut the 1918 heavy barrages and stormtroopers: 1918 captures
+fell to 6). **Why it's so sensitive:** the computer only attacks at 2:1 or better, and the
+Entente makes less than one attack a month in 1916, so any +1 against trenches turns its
+3:2 chances into attacks it now takes. A bonus against trenches is an Entente bonus,
+because the Entente is the side that has to attack dug-in lines.
+
+**The chosen rule keeps the stalemate:** captures a year are within 1 of Version 1.9 in
+every year (1916: 11.4 against 10.6). France's 1918 squeeze is still there (1 Manpower a
+month against 0.73) and the mutinies still happen in 72% of wars.
+
+**Matchups** (`python3 tools/matchups.py 200`):
+
+| Matchup | V2c | **V2d** |
+|---|---|---|
+| Standard vs Standard | 44 / 39 / 18 | **37 / 48 / 15** |
+| Expert vs Expert | 38 / 48 / 14 | **30 / 56 / 14** |
+| Turtle Germany vs Standard | 0 / 100 / 0 | 0 / 100 / 0 |
+| Standard vs Turtle Entente | 100 / 0 / 0 | 100 / 0 / 0 |
+| Beginner Germany vs Standard | 5 / 90 / 6 | 6 / 88 / 6 |
+| Standard vs Beginner Entente | 38 / 55 / 8 | 55 / 40 / 6 |
+| Reckless Germany vs Standard | 0 / 100 / 0 | 0 / 100 / 0 |
+| Standard vs Reckless Entente | 66 / 32 / 2 | 82 / 17 / 1 |
+
+Over 600 wars: Standard vs Standard 38 / 47 / 15 (Version 1.9: 38 / 46 / 16); **Expert vs
+Expert 32 / 49 / 19** (Version 1.9: 36 / 47 / 17), **3 points under Germany's 35% floor**.
+The reckless Entente is now under the 20% target for the first time (17%).
+
+**Difficulty** (`python3 tools/levels.py`, 80 games; player win %, V2c → V2d):
+
+| Level | Careful as GER | Careful as ENT | Beginner as GER | Beginner as ENT |
+|---|---|---|---|---|
+| Recruit | 80 → 81 | 94 → 82 | 18 → 16 | 79 → 71 |
+| Regular | 48 → 39 | 38 → 48 | 4 → 6 | 56 → 41 |
+| Veteran | 24 → 24 | 24 → 36 | 1 → 4 | 52 → 32 |
+| Field Marshal | 4 → 4 | 14 → 14 | 0 → 0 | 12 → 16 |
+
+Every column still steps down level by level.
+
+**Research in the simulator** (600 wars): Germany researches flamethrowers in 69% of
+wars, usually by March 1915, when no trench is deep enough, so the surprise is wasted.
+The Entente gets trench mortars early in 89% (January 1916). Testing a computer Germany
+that waits for July 1915 made no difference (35 / 48 / 17 Standard, 32 / 52 / 16 Expert).
+
+### The game's own engine (V2d)
+`node tools/js-par.mjs 200`: **Germany 34%, Entente 56%, draw 11%** (V2c: 36 / 52 / 13),
+84 attacks a war, 61.5 captures, French mutinies 76%. **Just outside the healthy ranges
+on both sides** (each side 35–55%). It's the same lean towards the Entente as V2c
+(DECISIONS.md 152, question 8), about 3 points bigger. See DECISIONS.md, question 9.

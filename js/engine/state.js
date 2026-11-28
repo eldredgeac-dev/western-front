@@ -16,7 +16,8 @@ import { historicalCommanders, applyCardResources } from './commanders.js';
 //   7: commander cards (js/engine/commanders.js) and the new Commanders phase
 //   8: buying units with Industry (RULES.md §19.9): production, purchased, ordered
 //   9: attacks cost Industry (V2c): resources.op becomes resources.attacks (attacks left)
-export const STATE_VERSION = 9;
+//  10: research from 1915 (V2d): techAt, the month each tech was researched
+export const STATE_VERSION = 10;
 
 // Build a brand-new game from a scenario (data/scenarios/*.json).
 //   seed — any whole number; it drives every dice roll (js/engine/rng.js)
@@ -63,6 +64,7 @@ export function newGame(scenario, seed, data = {}, options = {}) {
     lossesTotal: {},          // steps lost per nation in earlier months (the Butcher's Bill)
     research: {},             // IP put into each tech so far (js/engine/systems/economy.js)
     techs: [],                // techs researched (bought) in this game
+    techAt: {},               // the month each of them was researched (trench weapons' surprise)
     budget: {},               // this month's War Office budget per nation
     production: {},           // per nation: IP put towards the next new unit (§19.9)
     purchased: {},            // per nation: units bought so far, by type
@@ -213,6 +215,11 @@ export function migrateState(saved, scenario, data) {
     state.ordered = [];
   }
   if (version < 9) attacksForOldSave(state, data);
+  if (version < 10) {
+    // Version 10 records when each tech was researched. Older techs don't need it (only
+    // the new trench weapons do), so the old ones count from the month they're loaded.
+    state.techAt = Object.fromEntries((state.techs || []).map((id) => [id, currentMonth(state)]));
+  }
   state.version = STATE_VERSION;
   return state;
 }

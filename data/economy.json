@@ -71,6 +71,26 @@
     {"id": "a7v", "name": "A7V tanks", "nations": ["ger"], "historical": null, "earliest": "1918-01", "cost": 12,
      "effect": {"kind": "reinforce", "nation": "ger", "type": "tanks", "count": 1},
      "text": "Germany gains 1 Tank unit, its only one.",
-     "note": "Only about 20 A7Vs were built. Here Germany can choose to build enough for one unit."}
+     "note": "Only about 20 A7Vs were built. Here Germany can choose to build enough for one unit."},
+    {"id": "adrian-helmet", "name": "Adrian helmet", "nations": ["fra"], "historical": "1915-09", "earliest": "1915-04", "cost": 4,
+     "effect": {"kind": "manpower", "nation": "fra", "value": 1, "everyMonths": 3},
+     "text": "France +1 Manpower every 3rd month (March, June, September, December).",
+     "note": "The first modern steel helmet: designed in spring 1915, worn by all French front-line troops by September."},
+    {"id": "brodie-helmet", "name": "Brodie helmet", "nations": ["gbr"], "historical": "1916-04", "earliest": "1915-09", "cost": 4,
+     "effect": {"kind": "manpower", "nation": "gbr", "value": 1, "everyMonths": 3},
+     "text": "Britain +1 Manpower every 3rd month (March, June, September, December).",
+     "note": "Adopted in September 1915; St Eloi in April 1916 was the first battle in which all ranks wore it."},
+    {"id": "stahlhelm", "name": "Stahlhelm", "nations": ["ger"], "historical": "1916-02", "earliest": "1915-11", "cost": 4,
+     "effect": {"kind": "manpower", "nation": "ger", "value": 1, "everyMonths": 3},
+     "text": "Germany +1 Manpower every 3rd month (March, June, September, December).",
+     "note": "Tested in November 1915 and first worn in numbers at Verdun in February 1916; serious head wounds fell sharply."},
+    {"id": "trench-mortars", "name": "Trench mortars", "nations": ["fra", "gbr"], "historical": "1916-04", "earliest": "1915-09", "cost": 6,
+     "effect": {"kind": "trench-weapon", "side": "entente", "minTrench": 3, "shift": 1, "months": 3},
+     "text": "For 3 months after it arrives: Entente attacks get +1 column against a territory at trench 3 (surprise, until the enemy learns to counter it).",
+     "note": "Wilfred Stokes's light mortar fired its first shells at Loos in September 1915 and was issued to the infantry in spring 1916."},
+    {"id": "flamethrowers", "name": "Flamethrowers", "nations": ["ger"], "historical": "1915-07", "earliest": "1915-02", "cost": 6,
+     "effect": {"kind": "trench-weapon", "side": "germany", "minTrench": 3, "shift": 1, "months": 3},
+     "text": "For 3 months after it arrives: German attacks get +1 column against a territory at trench 3 (surprise, until the enemy learns to counter it).",
+     "note": "Reddemann's pioneers first used them at Malancourt in February 1915; their first big attack was at Hooge in July 1915."}
   ]
 }

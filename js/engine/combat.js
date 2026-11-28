@@ -15,7 +15,7 @@ import { unitsIn, unitType, nationOf, sideOfUnit, findUnit, destroyUnit } from '
 import { inSupply } from './supply.js';
 import { phaseAllows, addLog, unitLabel } from './moves.js';
 import { scheduleValue } from './resources.js';
-import { techResearched } from './systems/economy.js';
+import { techResearched, trenchWeapons } from './systems/economy.js';
 import { onceShift, cardCombatRules } from './commanders.js';
 import { startMutiny } from './systems/will.js';
 
@@ -178,7 +178,23 @@ export function planAttack(state, data, order) {
   const trench = state.boxes[order.target].trench;
   add(`Trench level ${trench}`, table.trenchShiftPerLevel * trench);
   const cancel = attackers.map((u) => unitType(data, u).cancelsTrenchShift || 0).reduce((a, b) => Math.max(a, b), 0);
-  if (trench > 0 && cancel) add('Stormtroopers cancel a trench level', Math.min(cancel, trench));
+  const stormCancel = trench > 0 && cancel ? Math.min(cancel, trench) : 0;
+  add('Stormtroopers cancel a trench level', stormCancel);
+  // Trench weapons from research (V2d, §19.5): +1 against a deep trench while their
+  // surprise lasts (the first months after they arrive).
+  let weapons = 0;
+  for (const w of side ? trenchWeapons(state, data, side, month) : []) {
+    if (trench < w.effect.minTrench) continue;
+    weapons += w.effect.shift;
+    add(`${w.tech.name}: surprise (${w.left} month${w.left === 1 ? '' : 's'} left)`, w.effect.shift);
+  }
+  // The trench-breaking limit (§9.2): Stormtroopers, trench weapons and barrage
+  // munitions above 2 add up to at most +2 in one attack, so trenches still matter.
+  const tb = table.trenchBreak;
+  if (tb) {
+    const over = stormCancel + weapons + Math.max(0, munitions - tb.barrageAbove) - tb.max;
+    if (over > 0) add(`Trench-breaking limit (at most +${tb.max})`, -over);
+  }
   const terrainTypes = target.terrain.map((id) => data.terrain.types.find((x) => x.id === id));
   for (const t of terrainTypes) {
     const c = t.combat || {};

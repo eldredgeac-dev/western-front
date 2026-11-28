@@ -50,6 +50,59 @@ export function techActive(state, data, techId, month = currentMonth(state)) {
   return Boolean(t && t.historical && month >= t.historical);
 }
 
+// The month a tech arrived: when it was researched, or its historical date once that
+// has come. Null if it hasn't arrived yet.
+export function techArrived(state, data, techId, month = currentMonth(state)) {
+  if (techResearched(state, techId)) return (state.techAt || {})[techId] || month;
+  const t = hasEconomy(data) ? techOf(data, techId) : null;
+  return t && t.historical && month >= t.historical ? t.historical : null;
+}
+
+// Months from one 'YYYY-MM' to another: monthsBetween('1916-04', '1916-06') = 2.
+const monthsBetween = (from, to) => (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7));
+
+// Trench weapons (V2d, RULES.md §19.5): the techs whose surprise still works for a side
+// this month. Each is { tech, effect, left } — left = months of surprise still to come,
+// counting this one. The surprise lasts effect.months from the month the tech arrived.
+export function trenchWeapons(state, data, sideId, month = currentMonth(state)) {
+  if (!hasEconomy(data)) return [];
+  const out = [];
+  for (const t of data.economy.techs) {
+    const e = t.effect;
+    if (e.kind !== 'trench-weapon' || e.side !== sideId) continue;
+    const since = techArrived(state, data, t.id, month);
+    if (!since) continue;
+    const left = e.months - monthsBetween(since, month);
+    if (left > 0) out.push({ tech: t, effect: e, left });
+  }
+  return out;
+}
+
+// Manpower from research this month (helmets, V2d): +value in every everyMonths-th month
+// of the year (3 = March, June, September, December), once the tech has arrived.
+export function researchManpower(state, data, nationId, month = currentMonth(state)) {
+  if (!hasEconomy(data)) return 0;
+  let mp = 0;
+  for (const t of data.economy.techs) {
+    const e = t.effect;
+    if (e.kind === 'manpower' && e.nation === nationId && techActive(state, data, t.id, month) &&
+      Number(month.slice(5, 7)) % e.everyMonths === 0) mp += e.value;
+  }
+  return mp;
+}
+
+// When research next opens for a nation that has nothing to research now:
+// { month, names } (the earliest month any of its techs can be started, and their
+// names), or null if nothing is left to come.
+export function nextResearch(state, data, nationId, month = currentMonth(state)) {
+  if (!hasEconomy(data)) return null;
+  const later = data.economy.techs.filter((t) => t.nations.includes(nationId) && !techResearched(state, t.id) &&
+    t.earliest > month && !(t.historical && month >= t.historical));
+  if (!later.length) return null;
+  const first = later.reduce((m, t) => (t.earliest < m ? t.earliest : m), later[0].earliest);
+  return { month: first, names: later.filter((t) => t.earliest === first).map((t) => t.name) };
+}
+
 // IP put into a tech so far (it carries over between months).
 export const researchProgress = (state, techId) => (state.research || {})[techId] || 0;
 
@@ -66,6 +119,7 @@ export function researchOptions(state, data, nationId, month = currentMonth(stat
 // one-off effects (new units, Stormtroopers) happen now.
 function completeTech(state, data, tech) {
   state.techs = [...(state.techs || []), tech.id];
+  state.techAt = { ...(state.techAt || {}), [tech.id]: currentMonth(state) };   // when (trench weapons' surprise, V2d)
   addLog(state, `RESEARCH: ${tech.name} is ready. ${tech.text}`);
   const e = tech.effect;
   if (e.kind === 'reinforce') {
@@ -189,11 +243,12 @@ export function cityEffects(state, data) {
 
 // Manpower this month (§19.1): the nation's replacements schedule, times the
 // difficulty multiplier (§13), rounded, then the commander's change (§15: Hindenburg &
-// Ludendorff +1, Haig −1 in Jan–Apr 1918), never below 0.
+// Ludendorff +1, Haig −1 in Jan–Apr 1918), never below 0, then helmets (V2d, §19.5).
 export function manpower(state, data, nationId, month = currentMonth(state)) {
   const n = nationOf(data, nationId);
   const mult = (state.resourceMult || {})[n.side] || 1;
-  return Math.max(0, Math.round(scheduleValue((n.resources || {}).rp || [], month) * mult) + cardValue(state, data, 'rp', nationId, month));
+  return Math.max(0, Math.round(scheduleValue((n.resources || {}).rp || [], month) * mult) + cardValue(state, data, 'rp', nationId, month)) +
+    researchManpower(state, data, nationId, month);
 }
 
 // Industry this month (§19.2), piece by piece:
@@ -331,6 +386,8 @@ export function budgetChoice(state, data, sideId) {
 export function warOfficePhase(state, data) {
   if (!hasEconomy(data)) return;
   deliverUnits(state, data);             // last month's new units arrive (§19.9)
+  // helmets (V2d): this month's extra Manpower, before anything is spent
+  for (const [id, r] of Object.entries(state.resources || {})) r.rp += researchManpower(state, data, id);
   const waiting = [];
   for (const side of data.nations.sides) {
     const nations = budgetNations(state, data, side.id);
