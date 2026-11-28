@@ -2,10 +2,11 @@
 // Node (run.mjs). Each test is a name plus a function that throws if it fails.
 import { hasSave, SAVE_KEY, saveGame, loadGame, readSave, saveText } from '../js/storage.js';
 import { checkMap, indexBoxes, boxName, trenchMax } from '../js/engine/boxes.js';
-import { newGame, currentMonth, monthLabel, migrateState, checkState, STATE_VERSION } from '../js/engine/state.js';
+import { newGame, currentMonth, monthLabel, migrateState, checkState, STATE_VERSION, addMonths } from '../js/engine/state.js';
+import { warForecast } from '../js/engine/forecast.js';
 import { battleCounts, bigBattles, scarLevel, shortMonth } from '../js/engine/battles.js';
 import { unitsIn, stepsIn, stackRoom, unitType } from '../js/engine/units.js';
-import { moveTargets, railTargets, moveUnit, railMove, splitUnit, splitReason, mergeUnits, mergeReason } from '../js/engine/moves.js';
+import { moveTargets, railTargets, moveUnit, railMove, splitUnit, splitReason, mergeUnits, mergeReason, movableIn, groupTargets } from '../js/engine/moves.js';
 import { next as rngNext, rollD6, roll2d6 } from '../js/engine/rng.js';
 import { resourcesFor } from '../js/engine/resources.js';
 import { beginGame, endPhase, phaseOf, digIn, submitBudget, answerEvent, answerCommander } from '../js/engine/turn.js';
@@ -22,7 +23,7 @@ import { runEvents, chooseOption, pendingChoice, eventDue, replacedByResearch } 
 import { aiMove, aiAttack, frontBoxes } from '../js/engine/ai.js';
 import { SILHOUETTES, mix, isDark } from '../js/ui/counters.js';
 import { boardLayout, boardEdge, BOARD_PIECE } from '../js/ui/board.js';
-import { queueCheck, addOrder, cancelOrder, commitOrders, attackBoard, stagingBox, ordersPhase } from '../js/engine/orders.js';
+import { queueCheck, addOrder, cancelOrder, commitOrders, attackBoard, stagingBox, ordersPhase, addGroupMove } from '../js/engine/orders.js';
 import { recordMonth, casualties, ledger, effectsOf, scoreReason } from '../js/engine/history.js';
 import { unseenTelegrams, markSeen, openQuestion, fill } from '../js/engine/telegrams.js';
 import { rollOutcomes, attackAdvice, bestAttacks, battleReport, phaseGuide, phaseSummary, attackableBoxes } from '../js/engine/explain.js';
@@ -411,6 +412,54 @@ const bundle = () => ({ map: data.map, terrain: data.terrain, nations: data.nati
   unitTypes: data.unitTypes, phases: data.phases, combat: data.combat, victory: data.victory, events: data.events, ai: data.ai });
 const game = (seed = 7) => newGame(data.scenario, seed, bundle());
 const phaseIndex = (id) => data.phases.phases.findIndex((p) => p.id === id);
+
+// ---------------------------------------------------------------- the war barometer (js/engine/forecast.js)
+// A game set to `month` with these Will values, one player on `player`'s side.
+function forecastGame(month, will, player = 'germany') {
+  const s = newGame(data.scenario, 3, bundle(), { player, level: 'regular' });
+  const [y, m] = month.split('-').map(Number);
+  s.turn = (y * 12 + m) - (1914 * 12 + 12) + 1;
+  Object.assign(s.will, will);
+  return s;
+}
+
+test('barometer: the forecast data covers every month from December 1914', () => {
+  const drift = data.victory.forecast.drift;
+  for (let m = '1914-12'; m <= '1918-11'; m = addMonths(m, 1)) {
+    const d = drift[m];
+    check(d && d.length === 3 && d[0] <= d[1] && d[1] <= d[2], m);
+  }
+});
+
+test('barometer: early on it forecasts where the war is heading, not the raw score', () => {
+  const s = forecastGame('1914-12', {});
+  const f = warForecast(s, bundle());
+  check(Math.abs(f.score - 28) < 1e-9, 'the raw score starts at +28 for Germany: ' + f.score);
+  const [lo, mid, hi] = data.victory.forecast.drift['1914-12'];
+  check(Math.abs(f.projected - (28 + mid)) < 1e-9 && Math.abs(f.low - (28 + lo)) < 1e-9 && Math.abs(f.high - (28 + hi)) < 1e-9, 'score + drift');
+  check(!f.sure && f.headline.startsWith('Too close to call'), f.headline);
+  check(f.change === null, 'no change in the first month');
+});
+
+test('barometer: late in the war it says who is on course to win, and whether that is you', () => {
+  // October 1918, Germany 40 Will, France and Britain 70: score about −30
+  let f = warForecast(forecastGame('1918-10', { ger: 40, fra: 70, gbr: 70 }, 'entente'), bundle());
+  check(f.sure && f.lean === 'entente' && f.headline === 'On course for an Entente victory' && f.you === 'winning', JSON.stringify(f));
+  f = warForecast(forecastGame('1918-10', { ger: 40, fra: 70, gbr: 70 }, 'germany'), bundle());
+  check(f.you === 'losing', 'the same war from Germany: ' + f.you);
+  f = warForecast(forecastGame('1918-10', { ger: 100, fra: 60, gbr: 60 }, 'germany'), bundle());
+  check(f.sure && f.headline === 'On course for a German victory' && f.you === 'winning', f.headline);
+  f = warForecast(forecastGame('1918-10', { ger: 72, fra: 70, gbr: 70 }, 'germany'), bundle());
+  check(f.lean === 'draw' && f.headline === 'Heading for a stalemate peace' && f.you === 'level', f.headline);
+  const two = forecastGame('1918-10', { ger: 40, fra: 70, gbr: 70 }, 'both');
+  check(warForecast(two, bundle()).you === null, 'two players: no "you"');
+});
+
+test('barometer: the change since last month comes from the monthly record', () => {
+  const s = forecastGame('1916-05', { ger: 90, fra: 60, gbr: 70 });
+  s.history = [{ month: '1916-04', score: 22 }];
+  check(Math.abs(warForecast(s, bundle()).change - (90 - 65 - 22)) < 1e-9, 'score 25 now, 22 a month ago: +3');
+});
 
 test('units: unit types match RULES.md §5 (steps 4 / 5 / 2 / 4, stacking 3)', () => {
   const t = Object.fromEntries(data.unitTypes.types.map((x) => [x.id, x]));
@@ -2325,6 +2374,61 @@ test('help: every How to Play section has a title and text', () => {
 
 // ---------------------------------------------------------------- splitting and merging (RULES.md §8)
 const movePhase = (side = 'entente') => copyOf({ ...game(), phase: phaseIndex(side + '-move') });
+
+// ---------------------------------------------------------------- moving a group (milestone 10h)
+// Two French pieces together in a support territory, ready to move as a group.
+function twoTogether() {
+  const s = movePhase('entente');
+  for (const u of unitsIn(s, 'l07-e2')) u.box = 'l07-e3';
+  place(s, 'fra-03', 'l07-e2'); place(s, 'fra-04', 'l07-e2');
+  return s;
+}
+
+test('group: tapping a territory selects every piece there that can move', () => {
+  const s = twoTogether();
+  check(movableIn(s, bundle(), 'l07-e2').sort().join() === 'fra-03,fra-04', movableIn(s, bundle(), 'l07-e2').join());
+  check(movableIn(s, bundle(), 'l07-e2', ['fra-04']).join() === 'fra-03', 'a piece with a queued move is left out');
+  unit(s, 'fra-03').attacked = true;
+  check(movableIn(s, bundle(), 'l07-e2').join() === 'fra-04', 'a piece that attacked is left out');
+  check(movableIn(s, bundle(), 'l07-g2').length === 0, 'never the enemy\'s pieces');
+});
+
+test('group: it can go only where every piece can reach and all of them fit', () => {
+  const s = twoTogether();
+  const g = groupTargets(s, bundle(), ['fra-03', 'fra-04']);
+  const one = moveTargets(s, bundle(), 'fra-03');
+  check(g.road.length > 0 && g.road.every((b) => one.includes(b) && stackRoom(s, bundle(), b) >= 2), g.road.join());
+  // a territory with room for one piece only is not offered to the pair
+  const tight = g.road[0];
+  const fill = s.units.filter((u) => u.nation === 'fra' && !['fra-03', 'fra-04'].includes(u.id) && u.box !== tight).slice(0, 3 - unitsIn(s, tight).length - 1);
+  for (const u of fill) u.box = tight;
+  check(stackRoom(s, bundle(), tight) === 1 && !groupTargets(s, bundle(), ['fra-03', 'fra-04']).road.includes(tight), 'room for 1: not for 2');
+  check(groupTargets(s, bundle(), ['fra-03']).road.includes(tight), 'but fine for one piece');
+});
+
+test('group: rail only when each nation has a rail move for each piece', () => {
+  const s = twoTogether();
+  let g = groupTargets(s, bundle(), ['fra-03', 'fra-04']);
+  check(g.rail.length > 0 && g.railShort === null && g.rail.every((b) => !g.road.includes(b)), 'France has 2 rail moves');
+  s.resources.fra.rail = 1;
+  g = groupTargets(s, bundle(), ['fra-03', 'fra-04']);
+  check(g.rail.length === 0 && g.railShort && g.railShort.need === 2 && g.railShort.left === 1, JSON.stringify(g.railShort));
+});
+
+test('group: one move order each, all or nothing', () => {
+  const s = twoTogether();
+  const to = groupTargets(s, bundle(), ['fra-03', 'fra-04']).road[0];
+  const q = addGroupMove(s, bundle(), ['fra-03', 'fra-04'], to);
+  check(q.orders.length === 2 && q.orders.every((o) => o.kind === 'move' && o.to === to), JSON.stringify(q.orders));
+  const out = commitOrders(q, bundle()).state;
+  check(unit(out, 'fra-03').box === to && unit(out, 'fra-04').box === to, 'both moved on COMMIT');
+  // somewhere only one fits: nothing is queued
+  const tight = to;
+  const t = twoTogether();
+  const fill = t.units.filter((u) => u.nation === 'fra' && !['fra-03', 'fra-04'].includes(u.id) && u.box !== tight).slice(0, 3 - unitsIn(t, tight).length - 1);
+  for (const u of fill) u.box = tight;
+  check(errorOf(() => addGroupMove(t, bundle(), ['fra-03', 'fra-04'], tight)) !== '' && (t.orders || []).length === 0, 'refused, nothing queued');
+});
 
 test('split: a piece splits in two, keeping type and quality; each half moves on its own', () => {
   let s = movePhase();

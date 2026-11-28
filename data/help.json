@@ -14,7 +14,7 @@
       "title": "Moving: road and rail",
       "diagram": "lane",
       "paragraphs": [
-        "Road: a unit moves up to 2 territories, each step to a neighbour that shares a side (not corner to corner), and only through your own territory. Tap the unit, then a territory outlined in brass.",
+        "Road: a unit moves up to 2 territories, each step to a neighbour that shares a side (not corner to corner), and only through your own territory. Tap your territory: every piece there that can still move is selected. Tap a piece in the panel to leave it behind (tap it again to bring it back), then tap a territory outlined in brass and they all go together.",
         "Rail: a unit can go any distance through a chain of your own territory. Tap a territory outlined in blue dashes. Each month Germany has 3 rail moves, France 2 and Britain 1. A unit that goes by rail can't attack that month, so use rail to fill gaps and bring up reserves, not to attack straight away.",
         "Each unit moves once a month. At most 3 units can stand in one territory. You never move into enemy territory: you take it by attacking."
       ]
@@ -30,7 +30,7 @@
     {
       "title": "Who can attack whom",
       "paragraphs": [
-        "A unit can attack an enemy territory that shares a side with the territory it stands in once its moves are done. Tap the unit: the enemy territories it can attack are outlined in red. If it has to step up first, tapping the red territory orders that road move for you, then opens the attack. Each unit attacks once a month, must be in supply, and must not have come by rail.",
+        "A unit can attack an enemy territory that shares a side with the territory it stands in once its moves are done. Tap its territory: the enemy territories your pieces there can attack are outlined in red. If it has to step up first, tapping the red territory orders that road move for you, then opens the attack. Each unit attacks once a month, must be in supply, and must not have come by rail.",
         "An attack costs 1 Industry (IP) from your munitions stockpile (2 if units of two nations attack together), and its barrage 1 IP more per munition. Each nation can make at most 3 attacks a month; some commanders change that (Joffre and Haig +1, Pétain at most 1).",
         "Each enemy front-line territory touches only one of yours, straight across no-man's-land. So the way to attack is to bring up to 3 units into one front territory, then attack from it, all in the same turn. One unit against one dug-in unit almost never wins."
       ]

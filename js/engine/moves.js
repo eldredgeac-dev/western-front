@@ -81,6 +81,38 @@ export function railTargets(state, data, unitId) {
   return [...seen].filter((id) => stackRoom(state, data, id) > 0);
 }
 
+// ---------------------------------------------------------------- moving a group
+// Tap a territory and every piece in it that can still move is selected; deselect the
+// ones that should stay behind, then tap where the rest go (milestone 10h).
+
+// The pieces in a territory that can move now, leaving out any in `except` (the ones
+// that already have a queued move, so they aren't picked up again by accident).
+export function movableIn(state, data, boxId, except = []) {
+  return state.units.filter((u) => u.box === boxId && !except.includes(u.id) && !cannotMoveReason(state, data, u)).map((u) => u.id);
+}
+
+// Where a group of pieces can go together:
+//   road — territories every piece can reach by road, with room for all of them
+//   rail — territories every piece can reach by rail, with room for all of them, when
+//          each nation has a rail move left for each of its pieces (not already in road)
+//   railShort — { nation, need, left } when a nation hasn't enough rail moves, else null
+export function groupTargets(state, data, unitIds) {
+  const ids = unitIds.filter((id) => findUnit(state, id));
+  if (!ids.length) return { road: [], rail: [], railShort: null };
+  const both = (lists) => lists.reduce((a, b) => a.filter((x) => b.includes(x)));
+  const room = (boxId) => stackRoom(state, data, boxId) >= ids.length;
+  const road = both(ids.map((id) => moveTargets(state, data, id))).filter(room);
+  const need = {};
+  for (const id of ids) { const n = findUnit(state, id).nation; need[n] = (need[n] || 0) + 1; }
+  let railShort = null;
+  for (const [nation, k] of Object.entries(need)) {
+    const left = (state.resources[nation] || {}).rail || 0;
+    if (left < k) { railShort = { nation, need: k, left }; break; }
+  }
+  const rail = railShort ? [] : both(ids.map((id) => railTargets(state, data, id))).filter((b) => room(b) && !road.includes(b));
+  return { road, rail, railShort };
+}
+
 // Add a line to the game log.
 export function addLog(state, text) {
   state.log.push({ turn: state.turn, month: currentMonth(state), text });

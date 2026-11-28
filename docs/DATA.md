@@ -83,7 +83,7 @@ instead of +1: open ground 2, forest and mountains 0).
 ## `nations.json`: sides and nations
 | Field | Meaning |
 |---|---|
-| `sides` | `id` (`"entente"`, `"germany"`), `name`, `color` (the 30% tint on territories the side owns; a docs/STYLE.md colour), `faces` (`"left"` or `"right"`: which way the soldiers on its pieces face, towards the enemy), an optional `theName` for sentences ("the Entente") and the list of its `nations` |
+| `sides` | `id` (`"entente"`, `"germany"`), `name`, `color` (the 30% tint on territories the side owns; a docs/STYLE.md colour), `faces` (`"left"` or `"right"`: which way the soldiers on its pieces face, towards the enemy), an optional `theName` for sentences ("the Entente"), an `adjective` ("German victory") and the list of its `nations` |
 | `nations` | `id` (`"ger"`, `"fra"`…), `adjective` (`"German"`), `name`, `short` (`"GER"`), `side` and `color` (the nation's STYLE.md colour, for its counters) |
 | `nations[].startWill` | Starting National Will (RULES.md §11). `null` for Belgium (its losses count against `willCountsAgainst`). `entersLater: true` for the USA. |
 | `nations[].stepsPerWill` | 1 Will lost per this many steps lost (RULES.md §4, §11) |
@@ -135,6 +135,7 @@ turn"). The computer still plays the two phases one after the other.
 |---|---|
 | `sudden` | Checked at the end of every turn, in order: `will-zero` (that `nation`'s Will is 0 or less) or `owns` (that `side` owns that `box`), with the `winner` and a `reason` for the log |
 | `armistice` | After the last turn: score = Will of `plus` − the average Will of `minusAverage` + captured VP. Above `margin`: `aboveMargin` wins; below −`margin`: `belowMargin` wins; otherwise a stalemate peace |
+| `forecast` | The war barometer (RULES.md §11): `drift` gives, for each month, how far the Armistice Score moved by the armistice in the middle half of `games` computer-vs-computer wars, as `[25th percentile, median, 75th percentile]`. Made by `node tools/par.mjs`; re-run it after a balance change. Used by `js/engine/forecast.js` |
 | `butchersBill` | RULES.md §16: `casualtiesPerStep` (85,000), `killedShare` (0.2: about 1 in 5) and `roundTo` (1,000). Used by the War Office ledger (`js/engine/history.js`) |
 
 `nations.json` also has `mutiny` for France: `name`, `belowWill` (35), `turns` (3) and

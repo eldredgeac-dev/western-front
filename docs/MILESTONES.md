@@ -179,6 +179,17 @@ Do one milestone per Claude Code session. For each one:
     (72 → 66 territories). Verdun and Ypres keep full depth. It needs the simulator
     rebuilt to read the map data, a stacking decision and a full balance re-run.
 
+- [ ] **10h. Who's winning, and moving pieces together** (Version 11.6; tick after the
+  phone checks)
+  - The war barometer under the top bar: where the war is heading ("On course for an
+    Entente victory", "Too close to call, leaning Germany"), "You are winning / losing",
+    the score and its change this month, and a needle from the Entente to Germany. Tap it
+    for the Nations screen. Forecast data from `tools/par.mjs` (RULES.md §11).
+  - Tapping your territory selects all its pieces that can move; tap a piece to leave it
+    behind; tap a lit territory to move them all (RULES.md §8). A warning when a front
+    territory would be left empty.
+  - No rule changes, so no balance re-run.
+
 - [ ] **11. Playtest and polish**
   - You play 3–4 full games (both sides, more than one difficulty).
   - We list everything that was boring or confusing, then fix it.

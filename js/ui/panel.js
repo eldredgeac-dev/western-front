@@ -60,7 +60,7 @@ function legend(terrainData) {
 // A section that opens with one tap (a <details>), for the advanced numbers: column
 // shifts, territory facts, the war situation and so on. The panel is rebuilt after
 // every tap, so which sections are open is remembered here by name.
-const openSections = new Set();
+const openSections = new Set(['war']);   // 'The war' starts open: who's winning matters
 function more(key, title, ...children) {
   const d = el('details', 'more');
   d.open = openSections.has(key);
@@ -104,9 +104,10 @@ function splitMerge(u, actions) {
   return box.childNodes.length ? box : null;
 }
 
-// The pieces in the territory, as a row of chips to tap (select one to see where it
-// can go). Under the row: what the selected piece can do, and Cancel order.
-// Split, merge and the unit's rules are one tap away.
+// The pieces in the territory, as a row of chips. In your move phase every piece that
+// can still move starts selected (milestone 10h): tap a chip to leave that piece behind,
+// or tap it again to bring it back. Under the row: what the group can do; with one
+// piece selected, its order, Cancel order, and split, merge and its rules.
 function unitChips(info, onUnit, onCancelOrder, actions = {}) {
   const section = el('section', 'unit-list');
   if (!info.units.length) { section.appendChild(el('p', 'unit-hint', 'No units here.')); return section; }
@@ -114,7 +115,7 @@ function unitChips(info, onUnit, onCancelOrder, actions = {}) {
   for (const u of info.units) {
     const b = el('button', 'unit-chip');
     b.type = 'button';
-    b.setAttribute('aria-pressed', String(info.selectedUnit === u.id));
+    b.setAttribute('aria-pressed', String(info.selectedUnits.includes(u.id)));
     b.setAttribute('aria-label', `${u.title}, ${u.steps} of ${u.maxSteps} steps, ${u.quality}${u.status.length ? ', ' + u.status.join(', ') : ''}`);
     b.appendChild(counterIcon(u.unit, u.look, 40));
     const text = el('span', 'chip-text');
@@ -125,11 +126,13 @@ function unitChips(info, onUnit, onCancelOrder, actions = {}) {
     row.appendChild(b);
   }
   section.appendChild(row);
-  const u = info.units.find((x) => x.id === info.selectedUnit);
-  if (!u) {
-    section.appendChild(el('p', 'unit-hint', 'Tap a piece to see where it can go.'));
+  const chosen = info.units.filter((x) => info.selectedUnits.includes(x.id));
+  if (!chosen.length) {
+    section.appendChild(el('p', 'unit-hint', 'Tap a piece to select it and see where it can go.'));
     return section;
   }
+  if (chosen.length > 1) return groupHint(section, info.group, chosen.length);
+  const u = chosen[0];
   const hint = u.moves || u.rails
     ? 'Tap brass (road) or dashed blue (rail) to move it, or red to attack.'
     : (u.why || 'This unit can\u2019t move now.');
@@ -137,6 +140,7 @@ function unitChips(info, onUnit, onCancelOrder, actions = {}) {
   line.appendChild(el('strong', 'unit-title', `${u.title}, ${u.quality.toLowerCase()}. `));
   line.appendChild(document.createTextNode(u.ordered ? `${u.ordered.text}. ${hint}` : hint));
   section.appendChild(line);
+  groupWarnings(section, info.group);
   if (u.ordered && onCancelOrder) {
     const c = el('button', 'btn btn-small', 'Cancel order');
     c.type = 'button';
@@ -149,11 +153,29 @@ function unitChips(info, onUnit, onCancelOrder, actions = {}) {
   return section;
 }
 
+// What a selected group of pieces can do, and what to watch out for.
+function groupHint(section, group, n) {
+  const line = el('p', 'unit-hint');
+  line.appendChild(el('strong', 'unit-title', `${n} pieces selected. `));
+  line.appendChild(document.createTextNode(group && group.canGo
+    ? 'Tap brass (road) or dashed blue (rail) to move them together, or red to attack. Tap a piece to leave it behind.'
+    : 'They can\u2019t all go anywhere together. Tap a piece to leave it behind.'));
+  section.appendChild(line);
+  groupWarnings(section, group);
+  return section;
+}
+function groupWarnings(section, group) {
+  if (!group) return;
+  if (group.railShort) section.appendChild(el('p', 'unit-hint', `By rail: ${group.railShort}`));
+  if (group.leavesEmpty) section.appendChild(el('p', 'unit-hint group-warning', group.leavesEmpty));
+}
+
 // The war at a glance: Will, the Armistice Score and any special state.
 function situationSection(sit) {
   const section = el('section', 'situation');
   section.appendChild(el('h3', 'panel-subtitle', 'The war'));
   if (sit.result) section.appendChild(el('p', 'situation-result', sit.result));
+  else if (sit.forecast) section.appendChild(el('p', 'situation-result', sit.forecast));
   const dl = el('dl', 'box-facts');
   for (const [name, will] of sit.will) row(dl, `${name} Will`, String(will));
   row(dl, 'Armistice Score', sit.score);
@@ -447,7 +469,7 @@ export function showPanel(container, info, terrainData, actions = {}) {
     parts.push(more('territory', 'Territory details', dl));
   }
   const extras = [];
-  if (actions.situation) extras.push(more('war', 'The war: Will and Armistice Score', situationSection(actions.situation)));
+  if (actions.situation) extras.push(more('war', 'The war: who is winning', situationSection(actions.situation)));
   if (actions.log && actions.log.length) extras.push(more('dispatches', 'Dispatches', dispatches(actions.log)));
   extras.push(more('legend', 'Map key', legend(terrainData)));
   for (const x of extras) x.classList.add('panel-extra');
