@@ -1,5 +1,90 @@
 # Decisions and questions (overnight work)
 
+## Phone walkthrough (Version 11.6)
+One pass, about 15 minutes, covering all 29 unticked checks in **Check on my phone**
+below. Each step ends with *[ticks: …]*, the checks it covers. Report back with the
+step number and what went wrong; I'll tick everything that passes.
+
+Not repeated here, because automated tests already check them: helmets (+1 Manpower),
+trench weapons wearing off in July 1916, the budget after the U-boat answer, road moves
+reaching 2 territories, and the guided attack taking its territory. The parts after
+January 1916 (Nivelle, sacking Falkenhayn, Foch, the 1917 telegrams) are tested too,
+so the steps below only check how those screens look.
+
+1. **New campaign, folded.** Hard-refresh; the title says **Version 11.6**. Open
+   **How to Play**: "Who can attack whom" says an attack costs 1 IP and 3 attacks a
+   month. Is anything missing? Then **Guided first turn (Entente)**: follow the strip
+   (two road moves, a rail move, COMMIT, an attack with a barrage of 1, COMMIT). Is each
+   step clear? Does the battle report make sense?
+   *[ticks: How to Play ×2, The guided first turn, Guided first turn (10.3)]*
+2. **The board.** Back to the title → **New Campaign → Entente → Regular**. The map
+   opens zoomed on the front: wavy-bordered territories, blue Entente and grey Germany,
+   North Sea at the top, FLANDERS, ARTOIS … down the left. Germany's opening moves play
+   back first (try **SKIP**). Tap Laventie, Noyon and St-Mihiel: each selects at the
+   first tap. Pan past the edges (England, the Netherlands, the Rhine, soft fade), flick
+   it (it glides and stops), tap the locator map, tap **Front**. Zoom in with **+**:
+   chunky pieces with a soldier, a big number and the mark, beside the town names;
+   stacks show "×2"; the British pieces show the Elite star. Is it smooth to pinch?
+   *[ticks: The new board, The bigger map, Board-game pieces]*
+3. **The barometer.** Under the date: a blue-to-grey strip, "Too close to call, leaning
+   Entente / You are ahead · Armistice Score +28.0". Unfold the phone, then fold it again:
+   the board and the strip re-fit. Tap the strip: the Nations screen opens (step 7).
+   *[ticks: The war barometer (first part)]*
+4. **First moves.** Open ☰, turn **Auto budget** off. Tap a 4-step unit: brass outlines
+   (road, up to 2 away), blue dashes (rail), the rule in one line. Tap "Split off: 1 step":
+   a ×2 stack. Move the big piece to a brass territory: a dashed arrow, **COMMIT 1**. Tap
+   the arrow: the order with **CANCEL**. Now move two pieces into one territory.
+   **COMMIT**: pieces slide; one that went by rail shows a RAIL tab.
+   *[ticks: Moving, Split and merge (split), Orders then commit (moves)]*
+5. **An attack.** Tap a French front territory, then the German one opposite. The slip's
+   Cost line: "1 IP for the attack … (2 in stock). France has 3 attacks left this month";
+   barrage + stops at 1; no "OP" anywhere. Under the odds: "You take it on a roll of N or
+   more", 11 dice squares, why, and what would help. Tap **ADD TO ORDERS** (red arrow with
+   odds). Tap **BEST ATTACKS**: three pencil arrows and a list; tap one to open its slip;
+   add it. **COMMIT**: dice tumble, losses float up in red, defenders slide back, attackers
+   slide in (tap the map to hurry it). The panel opens on the battle reports. Open a
+   German attack's report: it names a town ("German attack on Laventie"). Tap a
+   territory → Details: "Sector" and "Line" show no "lane" or "E1".
+   *[ticks: Attacks cost Industry, The order slip, Best attacks, After a turn, Orders then
+   commit (attacks), Place names]*
+6. **Moving together.** Next month, tap the territory where you put two pieces: both chips
+   pressed, the map lit. Tap one chip: it's left behind. Tap a brass territory: one dashed
+   arrow per piece; a front territory left empty shows a red-edged warning. Put two
+   damaged pieces together and tap "Merge with the …-step piece".
+   *[ticks: Moving pieces together, Split and merge (merge)]*
+7. **The War Office (January 1915).** The "Estimates" page appears: 6 shell outlines and
+   what the stockpile buys; "Nothing to research until April 1915: Adrian helmet"; under
+   France, **NEW UNITS**: tap **Paris** ("Infantry: 2 of 6 IP paid …"). Is the slider easy
+   to drag? Sign. Tap the brass **Nations** button: Armistice Score and who's ahead, the
+   countdowns, "Munitions stockpile … of 6", "Attacks this month", "New units: Bought …",
+   Manpower and Industry with ▲/▼. Swipe France → Britain: the Will chart (tap a month),
+   "In effect", Joffre's card then Sir John French's. Unfold with it open: it re-fits.
+   The barometer now shows "(▲/▼ … this month)".
+   *[ticks: War Office, The War Office, The War Office budget, The Nations screen, Buying
+   units, Research from 1915 (first part), The war barometer (rest), Commander cards (cards)]*
+8. **Play on fast.** ☰ → **Fast mode** on (only captures animate). Sign and COMMIT each
+   month; just COMMIT with no orders is fine. On the way:
+   - The month after Paris is paid: a 2-step piece in Paris, "NEW UNIT: … arrives at Paris."
+   - **April 1915:** the Adrian helmet is on offer, and the "GAS AT YPRES" telegram slides
+     up. Tap it to close it.
+   *[ticks: Buying units (arrival), Research from 1915 (April), Telegrams (gas)]*
+9. **A commander change (December 1915).** "Replace Sir John French with Haig?" with both
+   cards; COMMIT is grey until you answer. Tap **APPOINT HAIG**. Are the cards easy to
+   read and the buttons easy to tap?
+   *[ticks: Commander cards (the first question, folded phone)]*
+10. **Research (January 1916).** France can choose **Creeping barrage** or **Heavy
+    artillery programme**. Drag the slider left: shells empty, Research goes up. The second
+    slider (Research ↔ New units) appears. Pick a tech, sign, and check Nations → France →
+    Research. Britain's stockpile shows "of 4" (Haig). ☰ → **Telegrams**: every telegram so
+    far, newest first. Tick **Auto budget** on: the page stops appearing.
+    *[ticks: War Office (Haig), The War Office budget (research), Buying units (sliders),
+    Telegrams (log)]*
+11. **Saving.** Close Safari completely, reopen, tap **Continue**: same month, same phase,
+    and the barometer and Telegrams list are still there. With Reduce Motion on (Settings →
+    Accessibility → Motion), commit once: nothing animates.
+    *[ticks: Orders then commit (Reduce Motion); re-checks Saving]*
+
+
 **Summary:**
 - Milestones 3 (units and selection) and 4 (turn loop, movement, rail) are built,
   with their screens.
