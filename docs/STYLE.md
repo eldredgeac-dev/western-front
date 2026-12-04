@@ -278,6 +278,13 @@ Movement gives information. It's never decoration.
 - Turn all animation off if the phone's Reduce Motion setting is on.
 - Add a "fast mode" toggle that removes all animation except captures.
 
+*Built (Version 11.9):* the playback (barrage, dice, losses floating up, capture
+cross-fade) in `js/ui/animate.js`; the Will gauge on the Nations screen starts at last
+month's level and drains or fills (`js/ui/ledger.js`); the date in the top bar flips
+down like a calendar page when the month changes. Fast mode (☰) and Reduce Motion turn
+the gauge, the date flip, the paper's drop and the telegram slide off too. A later
+idea: the strength pips going hollow one by one.
+
 ## 9. Sound
 - **Sources:** public domain or CC0 only, for example freesound.org filtered to CC0.
   Record each file's source in `sounds/CREDITS.md`.
@@ -294,6 +301,16 @@ Movement gives information. It's never decoration.
 - **Background:** an optional, very low wind and far-off guns. No music in Version 1.
 - **Settings:** sound is ON by default, with an easy toggle on the top bar. Respect the
   phone's silent switch, and keep the files small (under 100 KB each, compressed).
+
+*Built (Version 11.9, `js/ui/sound.js`):* the brass speaker on the top bar turns sound
+on and off; ☰ → **Background sound** adds the wind and far guns (off to start). The
+files load only after your first tap, so they never slow the first screen. They play
+through Web Audio with the audio session set to "ambient", so the silent switch mutes
+them and they don't stop your music. With no network to fetch recordings, each sound
+was synthesised for the game (`tools/build-sounds.py`, CC0; `sounds/CREDITS.md`
+explains how to swap in a real CC0 recording). The order slip's typewriter plays when
+you add an attack and when the dice slip comes up; the paper rustle with the newspaper
+and commander cards; the bell once, when the report card first opens.
 
 ## 10. Writing and tone
 - **Voice:** period-appropriate and understated, like a staff officer's dispatch or
@@ -369,8 +386,12 @@ it's played, and it looks drawn by hand.
   foxing (age spots) near one corner, and the map's fold creases.
 - **Lines:** borders and the front line are slightly hand-wobbled, not perfect vectors.
 
-### Interface (built in the "Feel and sound" milestone)
-- The desk is lit by a warm lamp from the top left: a soft vignette.
-- Commander cards are sealed with a wax seal in the nation's colour.
-- Drop caps and old-style numbers in the newspaper.
-- Brass map pins mark your selected territory.
+### Interface (built in the "Feel and sound" milestone, Version 11.9)
+- The desk is lit by a warm lamp from the top left: a soft vignette. (A brass glow on
+  the title screen and every full-screen page.)
+- Commander cards are sealed with a wax seal in the nation's colour. (Bottom right,
+  with the commander's initial pressed in.)
+- Drop caps and old-style numbers in the newspaper. (The drop cap opens the Real
+  Voices quote; the Courier Bill keeps its plain figures.)
+- Brass map pins mark your selected territory. (On the town in the map view, beside
+  the pieces on the board; the same size at any zoom.)

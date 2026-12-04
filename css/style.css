@@ -45,6 +45,11 @@
 
 * { box-sizing: border-box; }
 
+/* The desk is lit by a warm lamp from the top left (STYLE.md §13): a soft brass glow
+   that fades into the dark leather. Used on the title screen and the full-screen pages. */
+:root { --lamp: radial-gradient(140% 85% at 0% 0%, color-mix(in srgb, var(--brass) 17%, transparent) 0%, transparent 60%); }
+body { background-image: var(--lamp); background-repeat: no-repeat; }
+
 html, body {
   margin: 0;
   height: 100%;
@@ -187,7 +192,21 @@ html, body {
   font-family: var(--font-place);
   font-size: 1.25rem;
   color: var(--telegram);
+  white-space: nowrap;
 }
+/* the narrowest folded phones: a little smaller, so the date stays on one line */
+@media (max-width: 360px) { .game-bar-title { font-size: 1.1rem; } .game-bar { gap: 6px; } }
+/* A new month: the date flips over like a desk calendar page (STYLE.md §8, 0.4 s). */
+.game-bar-title.date-flip { display: inline-block; transform-origin: 50% 0; animation: date-flip 0.4s ease-out; }
+@keyframes date-flip {
+  from { transform: perspective(200px) rotateX(-90deg); opacity: 0.2; }
+  70% { transform: perspective(200px) rotateX(12deg); opacity: 1; }
+  to { transform: none; }
+}
+/* Fast mode (STYLE.md §8) keeps only the capture cross-fade: the small animations stop. */
+.fast-mode .game-bar-title.date-flip, .fast-mode .paper-arrive, .fast-mode .tg-arrive { animation: none; }
+.fast-mode .will-fill { transition: none; }
+@media (prefers-reduced-motion: reduce) { .game-bar-title.date-flip { animation: none; } }
 .map-area {
   grid-area: map;
   position: relative;
@@ -452,6 +471,12 @@ html, body {
    the map. The outline itself doesn't animate. */
 .map-svg.overlay-svg { background: none; pointer-events: none; z-index: 1; }
 .map-svg.overlay-svg.pulsing { animation: brass-pulse 1.8s ease-in-out infinite; will-change: opacity; }
+/* The brass map pin in the selected territory (STYLE.md §13), the same size at any zoom. */
+.map-pin { transform: scale(var(--u)); }
+.map-pin-needle { stroke: var(--ink); stroke-width: 1.3; stroke-linecap: round; }
+.map-pin-head { fill: var(--brass); stroke: var(--ink); stroke-width: 0.8; }
+.map-pin-shine { fill: var(--telegram); opacity: 0.7; }
+.map-pin-shadow { fill: var(--ink); opacity: 0.35; }
 .view-holder.inactive .map-svg.overlay-svg { animation: none; }
 @keyframes brass-pulse { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) {
@@ -616,7 +641,7 @@ html, body {
    ink Will gauge that drains), on paper inside the leather desk. ---------- */
 .war-office {
   position: fixed; inset: 0; z-index: 20; overflow-y: auto; -webkit-overflow-scrolling: touch;
-  background: var(--leather);
+  background: var(--lamp), var(--leather);
   padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
 }
 .war-office[hidden] { display: none; }
@@ -657,8 +682,15 @@ html, body {
 .chart-key { display: inline-flex; align-items: center; gap: 6px; }
 .chart-readout { color: var(--ink-faded); }
 @media (prefers-reduced-motion: reduce) { .will-fill { transition: none; } }
-/* The version line on the title screen: small and quiet. */
+/* The version line on the title screen: the number in brass, the note small and quiet. */
 .version-note { margin-top: 4px; font-size: 0.8rem; color: var(--ink-faded); }
+.version-number { font-family: 'Courier Prime', monospace; font-weight: 700; font-size: 0.9rem; letter-spacing: 0.04em; color: var(--brass); }
+/* While the game data loads: a short line with a pen-nib dot that breathes slowly. */
+.loading-note { color: var(--paper-dark); font-style: italic; }
+.loading-note[hidden] { display: none; }
+.loading-pen { display: inline-block; width: 6px; height: 6px; margin-right: 8px; vertical-align: middle; border-radius: 50%; background: var(--brass); animation: loading-breathe 1.2s ease-in-out infinite alternate; }
+@keyframes loading-breathe { from { opacity: 0.25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .loading-pen { animation: none; } }
 
 /* ---------- The war economy (RULES.md §19): the War Office budget page, the
    munitions stockpile as shells, research progress bars. Same ledger paper. ---------- */
@@ -789,6 +821,15 @@ html, body {
 
 /* ---------- The game menu (the three brass rules in the top bar) ---------- */
 .btn-menu { flex: none; width: var(--tap); padding: 0; }
+/* The sound button on the top bar (STYLE.md §9): a brass speaker; crossed out when off. */
+.btn-sound { flex: none; width: var(--tap); padding: 0; margin-left: auto; display: grid; place-items: center; }
+.btn-sound + .btn-end-phase { margin-left: 0; }
+.sound-icon { width: 22px; height: 22px; fill: none; stroke: var(--brass); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sound-speaker { fill: var(--brass); }
+.sound-cross { display: none; }
+.btn-sound.off .sound-waves { display: none; }
+.btn-sound.off .sound-cross { display: inline; }
+.btn-sound.off { opacity: 0.75; }
 .menu-lines, .menu-lines::before, .menu-lines::after {
   display: block; width: 18px; height: 2px; margin: 0 auto; background: var(--brass); content: "";
 }
@@ -1015,12 +1056,29 @@ body.coaching .locator { display: none; }
 .card-sub { margin: 0 0 12px; font-size: 1rem; color: var(--paper-dark); }
 .card-keep-head { margin: 18px 0 8px; }
 .commander-card {
-  margin: 10px 0 8px; padding: 14px 14px 12px;
+  margin: 10px 0 18px; padding: 14px 14px 12px;
   background: var(--telegram); color: var(--ink);
   border: 1px solid var(--brass); border-radius: var(--radius);
   box-shadow: 0 2px 8px var(--leather);
 }
+.commander-card { position: relative; }
 .commander-card.compact { padding: 10px 12px; }
+/* The wax seal in the nation's colour (STYLE.md §13), pressed onto the card's corner. */
+.card-seal {
+  position: absolute; right: 10px; bottom: -12px; width: 46px; height: 44px;
+  display: grid; place-items: center; pointer-events: none;
+  border-radius: 48% 52% 46% 54% / 55% 45% 55% 45%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--seal) 70%, var(--telegram)) 0%, var(--seal) 45%, color-mix(in srgb, var(--seal) 60%, var(--leather)) 100%);
+  box-shadow: 0 1px 3px var(--leather);
+  transform: rotate(-12deg);
+}
+.card-seal::before {
+  content: ""; position: absolute; inset: 7px; border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--seal) 55%, var(--leather));
+}
+.card-seal-mark { font: 900 1.05rem/1 var(--font-title); color: color-mix(in srgb, var(--seal) 40%, var(--leather)); text-shadow: 0 1px 0 color-mix(in srgb, var(--seal) 60%, var(--telegram)); }
+.commander-card.compact .card-seal { width: 36px; height: 34px; bottom: -9px; }
+.commander-card.compact .card-seal-mark { font-size: 0.85rem; }
 .card-head { display: flex; gap: 12px; align-items: center; }
 .card-portrait { flex: 0 0 auto; width: 76px; height: auto; color: var(--ink); }
 .compact .card-portrait { width: 58px; }
@@ -1065,6 +1123,7 @@ body.coaching .locator { display: none; }
   width: 100%; max-width: 620px; margin: 6px auto 8px; padding: 12px 14px 14px;
   background: var(--paper); color: var(--ink); border-radius: 2px; box-shadow: 0 3px 14px var(--leather);
   font: 0.95rem/1.4 var(--font-ui); position: relative;
+  font-variant-numeric: oldstyle-nums;      /* old-style numbers, like the period's type (STYLE.md §13) */
 }
 .paper-archive .paper { margin: 14px 0; box-shadow: none; border: 1px solid var(--paper-dark); }
 .paper-arrive { animation: paper-drop 0.45s ease-out; }
@@ -1088,6 +1147,8 @@ body.coaching .locator { display: none; }
 }
 .paper-quote { margin: 8px 0; padding-top: 6px; border-top: 1px solid var(--ink); }
 .paper-quote-text { margin: 0; font: italic 1.05rem/1.35 var(--font-place); }
+/* A drop cap on the quote's first letter (STYLE.md §13), two lines deep. */
+.paper-quote-text::first-letter { float: left; margin: 0.06em 0.08em 0 0; font: 900 2.9em/0.8 var(--font-title); font-style: normal; color: var(--ink); }
 .paper-quote-who { margin-top: 2px; font-size: 0.8rem; text-align: right; color: var(--ink-faded); }
 .paper-quote-note { margin: 2px 0 0; font-size: 0.75rem; color: var(--ink-faded); text-align: right; }
 .paper-cols { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 8px; border-top: 1px solid var(--ink); padding-top: 8px; }

@@ -1,4 +1,4 @@
-# Rules — Western Front 1914–18 (Version 1.12)
+# Rules — Western Front 1914–18 (Version 1.13)
 
 These rules are the source of truth. The code must do what this file says.
 
@@ -21,7 +21,9 @@ steel helmets, trench mortars and flamethrowers, and a limit on trench-breaking 
 in the rear: an advisor warning at COMMIT, and on Recruit auto-reinforce (§13); it
 changes no numbers, and Recruit was re-run in the simulator (`docs/BALANCE.md`). Version
 1.12 builds the newspaper, the Butcher's Bill line, Real Voices and the end-of-war report
-card (§16–18); none of them changes how the game plays. It has been **balance-tested**: thousands of simulated computer-vs-computer games
+card (§16–18); none of them changes how the game plays. Version 1.13 makes the last
+paper's headline always say the result, and censors the war's running total when your
+month's losses are withheld (§17); again nothing changes how the game plays. It has been **balance-tested**: thousands of simulated computer-vs-computer games
 (see `docs/BALANCE.md`). Numbers marked **[balanced]** were tuned by that testing. Change
 them only if playtesting shows a problem, and then re-run `tools/wfsim.py`.
 
@@ -598,7 +600,7 @@ the paper is the Entente's; when the computer plays both sides there is no paper
 
    | Priority | What happened | Example headline |
    |---|---|---|
-   | 1 | Game over | "ARMISTICE!" / "PARIS FALLS!" / "GERMANY SUES FOR PEACE" |
+   | 1 | Game over | "ARMISTICE — GERMANY YIELDS" / "PEACE ON GERMAN TERMS" / "AN UNEASY PEACE" |
    | 2 | A named box captured | "AMIENS TAKEN! [Side] Drive Toward the Sea" |
    | 3 | Mutinies, US entry, Russia leaving the war, or a new commander | "NIVELLE OUT — PÉTAIN TAKES COMMAND" |
    | 4 | A box captured | "GAINS AT [lane name] — Enemy Line Broken" |
@@ -607,11 +609,18 @@ the paper is the Entente's; when the computer plays both sides there is no paper
 
    Write the headline templates in `data/headlines.json`, with 2–3 versions of each so
    they don't repeat.
+
+   **The last paper always says the result**, in that paper's own words: an Entente
+   victory reads "GERMANY YIELDS" or "GERMANY ACCEPTS …", a German victory "PEACE ON
+   GERMAN TERMS", a draw "AN UNEASY PEACE". The losing side's paper spins it ("ARMISTICE
+   — GERMANY ACCEPTS TERMS · Our army stands undefeated in the field") under the PASSED
+   BY CENSOR stamp, but never pretends it won.
 3. **Censorship (it's propaganda):** your own paper spins the news.
    - Your victories are "GLORIOUS". Your defeats become "STRATEGIC READJUSTMENTS".
    - Your losses are reported as "light". The **Butcher's Bill** line underneath gives
      the true numbers, in small print: *"Figures withheld by the censor: 340,000."*
      Your side's figures sit under a black redaction bar: tap it to read the number.
+     When they do, the war's running total ("The war so far") is under a bar too.
    - A defeat dressed up (the list in `data/headlines.json` "censored") gets a red
      **PASSED BY CENSOR** stamp.
 4. **"Elsewhere in the World":** 2–3 real headlines for that month from `data/news.json`.

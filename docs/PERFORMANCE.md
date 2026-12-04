@@ -193,3 +193,21 @@ the same machine:
 No difference beyond run-to-run noise. Pan (60 fps), pinch (55 fps) and tap feedback
 (34 ms) are unchanged and inside their targets. First load on this slower machine is
 over 2 s for main too; on the machine of the table above it was 1.85 s.
+
+## Feel and sound, home-screen polish (Version 11.9, 4 December 2026)
+New on the page: the sound button, the menu's Background sound, a second see-through
+layer over the map for the brass pin, and the home-screen icon and manifest. The sounds
+(about 130 KB in all) are fetched only after the first tap, so they never touch the
+first load. Measured with `node tools/perf.mjs board map`, main (Version 11.8) and this
+version in turns on the same machine, 3 rounds each:
+
+| | main | Version 11.9 |
+|---|---|---|
+| First playable, board | 1805 · 1815 · 1840 · 1869 ms | 1658 · 1775 ms (+1 lost run) |
+| First playable, map | 1823 · 1831 · 1935 ms | 1886 · 1942 · 1955 ms |
+| Pan / pinch | 60 / 55–57 fps | 60 / 56 fps |
+| Tap feedback | 18–35 ms | 19–30 ms |
+| Commit → playback | 88–206 ms | 124–144 ms |
+| AI turn | 48–102 ms | 36–71 ms |
+
+No difference beyond run-to-run noise, and all inside the targets.

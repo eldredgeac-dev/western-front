@@ -75,6 +75,42 @@ const ruleChecks = [
     const html = read('index.html');
     return html.includes('width=device-width, initial-scale=1, viewport-fit=cover') ? [] : ['index.html'];
   }],
+
+  // Milestone 6 (STYLE.md §9): every sound the game plays exists, is under 100 KB, and
+  // is credited (public domain or CC0) in sounds/CREDITS.md.
+  ['rule: sounds — each file exists, is under 100 KB and is credited', () => {
+    const names = [...read('js/ui/sound.js').matchAll(/^  (\w+): \{ gain/gm)].map((m) => m[1]);
+    const credits = read('sounds/CREDITS.md');
+    const problems = names.length >= 6 ? [] : ['js/ui/sound.js lists only ' + names.length + ' sounds'];
+    for (const n of names) {
+      const f = `sounds/${n}.mp3`;
+      let size = -1;
+      try { size = statSync(join(root, f)).size; } catch (e) { problems.push('missing ' + f); continue; }
+      if (size > 100 * 1024) problems.push(`${f} is ${Math.round(size / 1024)} KB`);
+      if (!credits.includes('`' + n + '.mp3`')) problems.push(`${f} is not in sounds/CREDITS.md`);
+    }
+    return problems;
+  }],
+
+  // Milestone 14: added to the home screen, the game opens full screen with its icon.
+  ['rule: home screen — manifest, icons and favicon are linked and exist (relative paths)', () => {
+    const html = read('index.html');
+    const problems = [];
+    for (const tag of ['rel="manifest" href="./manifest.webmanifest"', 'rel="apple-touch-icon" href="./img/icon-180.png"',
+      'rel="icon" href="./img/favicon.svg"', 'name="apple-mobile-web-app-capable" content="yes"']) {
+      if (!html.includes(tag)) problems.push('index.html: ' + tag);
+    }
+    let m = {};
+    try { m = JSON.parse(read('manifest.webmanifest')); } catch (e) { problems.push('manifest.webmanifest: ' + e.message); }
+    if (m.display !== 'standalone') problems.push('manifest display');
+    if (m.start_url !== './') problems.push('manifest start_url');
+    const files = [...(m.icons || []).map((i) => i.src), './img/icon-180.png', './img/favicon.svg', './img/favicon-32.png'];
+    for (const f of files) {
+      if (!f.startsWith('./')) problems.push('not relative: ' + f);
+      try { read(f.slice(2)); } catch (e) { problems.push('missing ' + f); }
+    }
+    return problems;
+  }],
 ];
 
 // Node reads the data files straight from disk.

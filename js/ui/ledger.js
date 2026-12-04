@@ -35,7 +35,15 @@ function willCell(n) {
   const gauge = el('span', 'will-gauge');
   const fill = el('span', 'will-fill');
   // drawn full width and squeezed with a transform (animating width is slow on a phone)
-  fill.style.transform = `scaleX(${Math.max(0, Math.min(1, n.will / Math.max(n.willStart, n.will, 1))).toFixed(4)})`;
+  const full = Math.max(n.willStart, n.will, 1);
+  const scale = (w) => `scaleX(${Math.max(0, Math.min(1, w / full)).toFixed(4)})`;
+  fill.style.transform = scale(n.will);
+  // a change since last month: the ink starts where it stood and drains (or fills) to
+  // now, 0.4 s (STYLE.md §8; css/style.css turns it off for fast mode and Reduce Motion)
+  if (n.willChange) {
+    fill.style.transform = scale(n.will - n.willChange);
+    requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.transform = scale(n.will); }));
+  }
   gauge.appendChild(fill);
   td.appendChild(el('span', 'ledger-num', String(n.will)));
   td.appendChild(gauge);

@@ -64,6 +64,9 @@ Do one milestone per Claude Code session. For each one:
     - commander cards sealed with a wax seal in the nation's colour;
     - drop caps and old-style numbers in the newspaper;
     - brass map pins marking your selected territory.
+  - *Built in Version 11.9; tick after the phone checks in DECISIONS.md. The sounds are
+    synthesised for the game (CC0), since no recordings could be fetched; see
+    sounds/CREDITS.md.*
 
 - [x] **7. Supply, replacements, national will**
   - Out-of-supply units can't attack and lose strength.
@@ -216,6 +219,8 @@ Do one milestone per Claude Code session. For each one:
 
 - [ ] **14. Home-screen polish**
   - A manifest and icon let it launch full screen from the home screen.
+    *Built in Version 11.9 (with a favicon, a loading line while the data loads, and the
+    version number in brass on the title screen); tick after the phone checks.*
   - A short second scenario (Spring 1918, about 9 turns) added using **only data files**
     — proof the design can grow.
 
@@ -331,4 +336,10 @@ milestone in brackets, confirm the fix, then update RULES.md and the code togeth
   trench 2+ gave Germany 16%; one use a month, a smaller cap, saving 1 attacker step, or
   a few uses each were all still 26–34% for Germany. Only the 3-month surprise kept the
   balance.
+- **Losses as pips going hollow** (STYLE.md §8): during the playback, a hit piece's
+  strength pips empty one by one. Version 11.9 keeps the red "−2" floating up.
+- **Real recorded sounds** (STYLE.md §9): swap the synthesised sounds for CC0
+  recordings from freesound.org (sounds/CREDITS.md says how), if you'd like them.
+- **iPhone launch images** (Milestone 14): Safari's per-screen-size splash pictures. For
+  now the app opens straight onto the dark desk with "Unfolding the map…".
 (Claude Code: add ideas here instead of building them.)
