@@ -5,8 +5,9 @@
     "expert": {"attackWill": 1.0, "lossWeight": 0.6, "minColumn": "2:1", "noise": 0.05, "munitionCost": 0.15, "stopLoss": 2, "nearbyVpShare": 0.25}
   },
   "move": {"keepThreatAbove": -4, "fillThreatAbove": -6},
+  "idle": {"_about": "Idle reserves (RULES.md §13): a unit in a rear territory that hasn't moved for 'turns' months or more is idle; a front territory is weak when its threat (§14) is above 'weakThreatAbove'. The advisor warns at COMMIT; on a level with autoReinforce the computer's own move logic sends idle units forward.", "turns": 2, "weakThreatAbove": 0},
   "levels": [
-    {"id": "recruit", "name": "Recruit", "playerWill": 15, "aiWill": 0, "aiResources": 0.8, "aiSkill": "standard", "advisor": true},
+    {"id": "recruit", "name": "Recruit", "playerWill": 15, "aiWill": 0, "aiResources": 0.8, "aiSkill": "standard", "advisor": true, "autoReinforce": true},
     {"id": "regular", "name": "Regular", "playerWill": 0, "aiWill": 0, "aiResources": 1.0, "aiSkill": "standard", "advisor": false},
     {"id": "veteran", "name": "Veteran", "playerWill": 0, "aiWill": 5, "aiResources": 1.15, "aiSkill": "standard", "advisor": false},
     {"id": "field-marshal", "name": "Field Marshal", "playerWill": 0, "aiWill": 10, "aiResources": 1.3, "aiSkill": "expert", "advisor": false}

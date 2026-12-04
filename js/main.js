@@ -21,11 +21,11 @@ import { beginGame, endPhase, phaseOf, submitBudget, answerEvent, answerCommande
 import { onceShift, cardById, cardFacts, currentCard, unseenCardNews, markCardSeen, sackReason, sackCommander, successors, sideOfHolder } from './engine/commanders.js';
 import { showCardNews, showCardQuestion, hideCardScreen, commanderSection } from './ui/commander.js';
 import { oddsPreview, eligibleAttackers, barrageMax } from './engine/combat.js';
-import { frontBoxes } from './engine/ai.js';
+import { frontBoxes, autoReinforceOn } from './engine/ai.js';
 import { queueCheck, addOrder, cancelOrder, commitOrders, snapshot, attackBoard, stagingBox, ordersPhase, addGroupMove } from './engine/orders.js';
 import { createPlayback } from './ui/animate.js';
 import { ledger } from './engine/history.js';
-import { attackAdvice, bestAttacks, phaseGuide, phaseSummary, attackableBoxes, battleReport } from './engine/explain.js';
+import { attackAdvice, bestAttacks, phaseGuide, phaseSummary, attackableBoxes, battleReport, idleWarning } from './engine/explain.js';
 import { showLedger } from './ui/ledger.js';
 import { showBudget } from './ui/budget.js';
 import { showHelp } from './ui/help.js';
@@ -386,12 +386,13 @@ function situation() {
   const score = armisticeScore(state, data.engine);
   // the raw score only decides the result in November 1918; until then the forecast
   // (above it in the panel, and the barometer) says who is winning
-  const lead = state.over ? (Math.abs(score) <= data.engine.victory.armistice.margin ? 'a draw'
-    : score > 0 ? 'Germany ahead' : 'the Entente ahead') : 'it decides the result in November 1918';
+  const lead = state.over ? (Math.abs(score) <= data.engine.victory.armistice.margin ? 'a draw' : 'the final score')
+    : 'it decides the result in November 1918';
   const notes = Object.entries(state.cannotAttack || {}).map(([n, why]) => `${nationOf(data.engine, n).name}: no attacks (${why})`);
   return {
     will: Object.entries(state.will).map(([n, w]) => [nationOf(data.engine, n).name, w]),
-    score: `${score > 0 ? '+' : ''}${score.toFixed(1)} (${lead})`,
+    // in words, as on the barometer: "Germany ahead by 28 (it decides the result in November 1918)"
+    score: `${warForecast(state, data.engine).standing} (${lead})`,
     notes,
     result: state.result ? state.result.reason : null,
     // the war barometer's verdict (js/engine/forecast.js), e.g. "On course for an Entente victory. You are winning."
@@ -462,11 +463,16 @@ function showCommanders() {
       heading: old ? `${card.name} replaces ${old.name}` : `${card.name} takes command`,
       sub: `${holderName(x.key)}${sideName && sideName !== holderName(x.key) ? ` (${sideName})` : ''}${x.how === 'sacked' ? '' : ''}.`,
       place: { index: 1, count: news.length },
-    }, { monthName: monthLabel, onClose: () => { state = markCardSeen(state, x.n); persist(); cardShown = null; showCommanders(); showTelegrams(); } });
+    }, { monthName: monthLabel, onClose: () => { state = markCardSeen(state, x.n); persist(); cardShown = null; showCommanders(); showTelegrams(); redraw(); } });
     return;
   }
   if (!host.hidden) hideCardScreen(host);
   cardShown = null;
+}
+// A card that only tells you something (Pershing arriving, a new commander) still
+// blocks COMMIT until you've closed it, like a card that asks a question.
+function cardWaiting() {
+  return Boolean(state && !state.over && unseenCardNews(state).length);
 }
 // Your answer to a commander question; the turn then carries on.
 async function answerCard(key, choice) {
@@ -552,13 +558,11 @@ const baroAt = (score) => `${Math.max(0, Math.min(100, 50 + (score / BARO_RANGE)
 const YOU_ARE = { winning: 'You are winning', ahead: 'You are ahead', level: 'Level', behind: 'You are behind', losing: 'You are losing' };
 function refreshBarometer() {
   const f = warForecast(state, data.engine);
-  const signed = (x) => `${x > 0 ? '+' : x < 0 ? '−' : '±'}${Math.abs(x).toFixed(1)}`;
   $('baro-needle').style.left = baroAt(f.projected);
   const lo = baroAt(Math.min(f.low, f.high)); const hi = baroAt(Math.max(f.low, f.high));
   $('baro-range').style.left = lo;
   $('baro-range').style.width = `calc(${hi} - ${lo})`;
   $('baro-headline').textContent = f.headline;
-  const change = f.change === null ? '' : ` (${f.change >= 0 ? '▲' : '▼'} ${Math.abs(f.change).toFixed(1)} this month)`;
   $('baro-detail').replaceChildren();
   if (f.you) {
     const you = document.createElement('span');
@@ -566,9 +570,12 @@ function refreshBarometer() {
     you.textContent = `${YOU_ARE[f.you]} · `;
     $('baro-detail').appendChild(you);
   }
-  $('baro-detail').appendChild(document.createTextNode(`Armistice Score ${signed(f.score)}${change}`));
+  // in plain words: "Germany ahead by 28 · forecast: Entente edge" (forecast.js);
+  // each part stays whole, so on a narrow phone the line breaks between them
+  const part = (text) => { const sp = document.createElement('span'); sp.className = 'baro-part'; sp.textContent = text; return sp; };
+  $('baro-detail').append(part(f.standing), ' · ', part(`forecast: ${f.outlook}`));
   $('btn-barometer').dataset.you = f.you || '';
-  $('btn-barometer').setAttribute('aria-label', `${f.headline}. ${f.you ? YOU_ARE[f.you] + '. ' : ''}Armistice Score ${f.score.toFixed(1)}. Open the Nations screen`);
+  $('btn-barometer').setAttribute('aria-label', `${f.headline}. ${f.you ? YOU_ARE[f.you] + '. ' : ''}${f.words}. Open the Nations screen`);
 }
 
 // The Telegrams log in the ☰ menu: every telegram so far.
@@ -988,6 +995,22 @@ function refreshMenu() {
   $('btn-auto').setAttribute('aria-pressed', String(auto));
   $('btn-fast').textContent = `Fast mode: ${settings.fast ? 'on' : 'off'}`;
   $('btn-fast').setAttribute('aria-pressed', String(Boolean(settings.fast)));
+  // Auto-reinforce (RULES.md §13): only offered on a level that has it (Recruit)
+  const level = state ? data.engine.ai.levels.find((l) => l.id === state.level) : null;
+  const offered = Boolean(level && level.autoReinforce && humanSides().length);
+  const reinforce = offered && humanSides().every((side) => autoReinforceOn(state, data.engine, side));
+  $('btn-reinforce').hidden = !offered;
+  $('btn-reinforce').textContent = `Auto-reinforce: ${reinforce ? 'on' : 'off'}`;
+  $('btn-reinforce').setAttribute('aria-pressed', String(reinforce));
+}
+// Auto-reinforce (Recruit, RULES.md §13): on, idle units in the rear move up toward the
+// most threatened front when you commit, as the computer would move them.
+function toggleReinforce() {
+  if (!state) return;
+  const on = !humanSides().every((side) => autoReinforceOn(state, data.engine, side));
+  state = { ...state, autoReinforce: { ...(state.autoReinforce || {}), ...Object.fromEntries(humanSides().map((side) => [side, on])) } };
+  persist();
+  refreshMenu();
 }
 // Auto-allocate (RULES.md §19.4): on, the War Office spends your Industry for you;
 // off, the budget page appears in months when there's research to choose. It takes
@@ -1175,7 +1198,7 @@ function redraw() {
   const n = (state.orders || []).length;
   $('commit-count').textContent = n ? String(n) : '';
   $('btn-end-phase').disabled = state.over || Boolean(state.pendingChoice) || Boolean(state.pendingBudget) || Boolean(state.pendingCommander) ||
-    Boolean(playback && playback.isPlaying());
+    cardWaiting() || Boolean(playback && playback.isPlaying());
   drawOrderArrows();
   $('phase-summary').textContent = phaseSummary(state, orderData());
   $('phase-guide').textContent = phaseGuide(state, orderData());
@@ -1234,10 +1257,28 @@ async function signBudget(side, budgets, auto) {
   else { redraw(); refreshPanel(); }
 }
 
+// The advisor at COMMIT (RULES.md §13, explain.js idleWarning): units idle in the rear
+// while the front is weak. The first tap shows the warning (once a phase) and returns
+// true; the next tap commits.
+let idleWarned = null;
+function idleAdvice() {
+  const phase = phaseOf(state, orderData());
+  if (!phase || phase.kind !== 'move' || state.controllers[phase.side] !== 'human') return false;
+  const key = `${state.turn} ${state.phase}`;
+  if (idleWarned === key) return false;
+  const w = idleWarning(state, orderData(), phase.side);
+  if (!w) return false;
+  idleWarned = key;
+  orderError = w.text;
+  selectBox(w.weak[0]);            // shows the weakest front territory, with the warning
+  return true;
+}
+
 // COMMIT ORDERS: carry out the queued orders, run on to the next phase that needs
 // your orders (the computer plays its side on the way), then play it all back.
 async function commit() {
-  if (!state || state.over || state.pendingChoice || state.pendingBudget || state.pendingCommander || (playback && playback.isPlaying())) return;
+  if (!state || state.over || state.pendingChoice || state.pendingBudget || state.pendingCommander || cardWaiting() || (playback && playback.isPlaying())) return;
+  if (idleAdvice()) return;        // the advisor's warning: tap Commit again to go ahead
   clearSuggestions();
   const out = commitOrders(state, orderData());
   const actions = [...out.actions];
@@ -1338,7 +1379,7 @@ function openHelp() {
 // New Campaign: show the side and difficulty choices (RULES.md §13).
 const setup = { player: 'entente', level: 'regular' };
 const LEVEL_NOTES = {
-  recruit: 'Recruit: +15 Will for you, the computer has fewer guns and men, and an advisor warns before hopeless attacks.',
+  recruit: 'Recruit: +15 Will for you, the computer has fewer guns and men, an advisor warns before hopeless attacks, and idle reserves move up to the front by themselves.',
   regular: 'Regular: an even fight.',
   veteran: 'Veteran: the computer has +5 Will and 15% more guns and men.',
   'field-marshal': 'Field Marshal: the computer has +10 Will, 30% more guns and men, and plays like an expert.',
@@ -1463,6 +1504,7 @@ async function boot() {
   $('btn-best').addEventListener('click', () => { if (state) toggleBest(); });
   $('btn-help').addEventListener('click', openHelp);
   $('btn-auto').addEventListener('click', toggleAuto);
+  $('btn-reinforce').addEventListener('click', toggleReinforce);
   $('btn-fast').addEventListener('click', toggleFast);
   $('btn-guide').addEventListener('click', () => toggleGuide());
   $('btn-menu').addEventListener('click', () => openMenu($('game-menu').hidden));

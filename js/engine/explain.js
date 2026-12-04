@@ -5,6 +5,7 @@
 //   rollOutcomes(state, data, order) — what each 2d6 roll (2–12) would do
 //   attackAdvice(state, data, order) — the lines the order slip shows
 //   bestAttacks(state, data, side)   — the attacks with the best chance this phase
+//   idleWarning(state, data, side)   — the advisor's "units idle in the rear" warning
 
 import { planAttack, oddsPreview, tableResult, chance2d6, eligibleAttackers, barrageMax, extraAttackerLoss } from './combat.js';
 import { findUnit, nationOf } from './units.js';
@@ -12,6 +13,7 @@ import { currentMonth } from './state.js';
 import { boxName } from './boxes.js';
 import { unitLabel } from './moves.js';
 import { attackBoard } from './orders.js';
+import { idleRearUnits, weakFront, autoReinforceOn } from './ai.js';
 
 const pct = (p) => `${Math.round(p * 100)}%`;
 const monthNumber = (month) => Number(month.slice(5, 7));
@@ -243,7 +245,8 @@ export function battleReport(data, action) {
   if ((r.cutOff || []).length) lines.push(`Cut off and destroyed: ${r.cutOff.length} unit${r.cutOff.length === 1 ? '' : 's'} with nowhere to fall back.`);
   if ((r.advanced || []).length) lines.push(`Advanced into ${place(action.target)}: ${r.advanced.map((m) => labelOf(m.unit)).join(', ')}.`);
   // the front line
-  if (r.taken) lines.push(`The front line moved: ${place(action.target)} now belongs to the ${side ? side.name : sideName}.`);
+  if (r.taken) lines.push(`The front line moved: ${place(action.target)} now belongs to ${side ? (side.theName || side.name) : sideName}.`);
+  // ("the Entente" has its article in data/nations.json theName; "Germany" needs none)
   else lines.push('The line held.');
   const will = Object.entries(r.will || {}).filter(([, v]) => v);
   if (r.futile) lines.push(`A futile attack at bad odds: ${nation(r.plan.payer).name} −${data.combat.futile.will} Will.`);
@@ -255,4 +258,24 @@ export function battleReport(data, action) {
     theirs: { steps: r.plan.defendSteps, lost: Math.min(r.plan.defendSteps, theirLost) },
   };
   return { box: action.target, title: `${sideName} attack on ${place(action.target)}`, lines, taken: Boolean(r.taken), tally };
+}
+
+// The advisor's warning at COMMIT (RULES.md §13): units sitting idle in the rear for
+// months while front territories are weak. null when there's nothing to say, or when
+// auto-reinforce (Recruit) will move them up anyway.
+//   → { units: [unit ids], weak: [box ids, most threatened first], text }
+export function idleWarning(state, data, side) {
+  if (!data.ai || autoReinforceOn(state, data, side)) return null;
+  const idle = idleRearUnits(state, data, side);
+  const weak = weakFront(state, data, side);
+  if (!idle.length || !weak.length) return null;
+  const place = (id) => boxName(data.map, data.map.boxes.find((b) => b.id === id));
+  const n = idle.length;
+  const turns = (data.ai.idle || {}).turns || 2;
+  const where = weak.slice(0, 2).map(place).join(' and ');
+  return {
+    units: idle.map((u) => u.id), weak,
+    text: `ADVISOR: ${n} unit${n === 1 ? '' : 's'} idle in the rear (not moved for ${turns}+ months) while the front is weak at ${where}. ` +
+      'Move them up, or tap Commit again to go ahead.',
+  };
 }

@@ -949,6 +949,51 @@ I'll change it.
      nothing orders). 225 pass. The barometer checked on a 390 px and a 1000 px screen,
      moving a group on the 1000 px screen.
 
+### Beginner playthrough fixes (Version 11.7, RULES.md Version 1.11)
+166. **What you asked for:** six fixes from a full playthrough in a phone-sized touch
+     browser (390 × 844, Version 11.6): a passive Entente lost Paris by July 1915;
+     telegrams piled up; the barometer showed a bare signed number; "the Germany"; the
+     Pershing card didn't block COMMIT; and the phone checklist.
+167. **Idle reserves (RULES.md §13).** Each unit counts the months in a row it hasn't
+     moved (`idle`, set at the start of each month). A rear unit (not touching the enemy)
+     with `idle` 2 or more, no move this month and no move queued is idle. A front
+     territory is weak when its threat (§14) is above 0 (enemy steps next door outnumber
+     its own steps plus 2 × trench). The numbers are in data/ai.json `idle`.
+     - **The warning:** on every level (my reading of "add an advisor warning … On
+       Recruit only, add auto-reinforce"; it changes nothing, only warns). The first tap
+       of COMMIT shows "ADVISOR: 9 units idle in the rear (not moved for 2+ months) while
+       the front is weak at Verdun and Laventie" and selects the weakest territory; the
+       next tap commits. Once per orders phase. Say if you'd rather it was Recruit only.
+     - **Auto-reinforce (Recruit, on by default, ☰ → Auto-reinforce):** when you
+       commit, after your own moves and before your attacks, the idle rear units move with
+       the computer's own move logic (`planMoves` in ai.js, limited to those units), and
+       play back like the computer's moves. With it on, the warning isn't shown.
+168. **Telegrams.** When a month ends, every telegram that had arrived before you
+     committed is filed in the Telegrams log, read or not. Telegrams that arrive during
+     the computer's turn or with next month's events are still new. An unanswered
+     question is never filed, and it always comes first; commander cards already came
+     before any telegram.
+169. **Barometer.** The small line is now in words: "You are ahead · Germany ahead by 28 ·
+     forecast: Entente edge" ("edge" when the middle half of wars don't agree, "victory"
+     when they do, "stalemate" for a likely draw). The change since last month moved out
+     of the line (it's still on the Nations screen's charts). The panel's "Armistice
+     Score" row says the same in words. On a 390 px phone the line wraps between its
+     parts rather than being cut off.
+170. **Cards block COMMIT.** A card that only tells you something (Pershing arriving, the
+     enemy's new commander) now greys out COMMIT until you tap TO THE MAP, like a card
+     that asks a question. I couldn't make the old version let COMMIT through in a test,
+     so this blocks it in both the button and the commit itself.
+171. **Grammar:** battle reports say "now belongs to Germany" and "now belongs to the
+     Entente" (from `theName` in data/nations.json).
+172. **Balance (BALANCE.md, "Idle reserves"):** a new stand-in, the *sitter* (attacks like
+     the beginner, never moves its own pieces), in `tools/wfsim.py`. On Recruit as the
+     Entente it wins 50% without auto-reinforce and **80% with it**; the careful and
+     beginner rows are unchanged (81 / 82 / 16 / 71). No [balanced] number changed.
+173. **Tests:** 4 new (idle months, the warning, auto-reinforce on and off, telegrams
+     filed at the month's end with the question first) and 2 extended (barometer words,
+     "Germany" without "the"). 229 pass. Checked in a 390 × 844 touch browser: the
+     warning, the menu switch, the barometer line, and the Pershing card greying COMMIT.
+
 ## Questions for you (milestone 12)
 5. **Approve the AI fix in decision 128? — answered: yes.** Applied. With 200 wars the
    game's engine went from Germany 57 / Entente 33 / draw 11 to **45 / 37 / 18**, inside
@@ -1022,45 +1067,58 @@ I'll change it.
    before changing anything.
 
 ## Check on my phone
-- [ ] **The war barometer (Version 11.6).** Hard-refresh; the title should say Version
+A full playthrough in a phone-sized touch browser (390 × 844, Version 11.6, December
+2026) covered every check further down, so they're ticked. Only these need the real
+iPhone:
+- [ ] **Safari pinch.** Pinch in and out on the board and the map: only the map zooms
+      (never the whole page), it stays smooth, and pieces stay clear of the town names.
+- [ ] **Fold and unfold.** With the board, the barometer, the Nations screen and a card
+      open in turn: each re-fits, and unfolded the panel sits beside the map.
+- [ ] **Reduce Motion** (Settings → Accessibility → Motion): commit a turn; nothing slides
+      or tumbles, and telegrams appear without sliding up.
+- [ ] **The share sheet.** Title screen → Export save opens the share sheet; save to
+      Files, then Import save that file: the game opens at the same point.
+
+### Ticked by the browser playthrough (Version 11.6)
+- [x] **The war barometer (Version 11.6).** Hard-refresh; the title should say Version
       11.6. Start a New Campaign as the Entente. Under the date there should be a strip
       with a small blue-to-grey scale and "Too close to call, leaning Entente / You are
       ahead · Armistice Score +28.0". Tap it: the Nations screen opens. After a month
       it should show "(▲/▼ … this month)". Fold and unfold: it should fit both ways.
-- [ ] **Moving pieces together.** Move two pieces into one territory and commit. Next
+- [x] **Moving pieces together.** Move two pieces into one territory and commit. Next
       month tap that territory: both chips in the panel should be pressed and the map lit.
       Tap one chip: it's left behind and the lit territories may change. Tap a brass
       territory: one dashed arrow per moving piece. A front territory you'd leave empty
       should show a red-edged warning.
-- [ ] **Research from 1915 (Version 11.5).** Hard-refresh; the title should say Version
+- [x] **Research from 1915 (Version 11.5).** Hard-refresh; the title should say Version
       11.5. Start a New Campaign as the Entente, open the menu and turn Auto budget off,
       then commit until January 1915. The budget page should say "Nothing to research
       until April 1915: Adrian helmet" for France. In April 1915 the Adrian helmet should
       be on offer.
-- [ ] **Helmets.** On the Nations screen in a March, June, September or December from
+- [x] **Helmets.** On the Nations screen in a March, June, September or December from
       late 1915, France's Manpower should be 1 higher than the month before.
-- [ ] **Trench weapons.** As the Entente in April–June 1916, attack a German territory at
+- [x] **Trench weapons.** As the Entente in April–June 1916, attack a German territory at
       trench 3 and open "Why these odds": it should list "Trench mortars: surprise (…
       months left)". In July 1916 it shouldn't.
-- [ ] **Attacks cost Industry (Version 11.4).** Hard-refresh; the title screen should say
+- [x] **Attacks cost Industry (Version 11.4).** Hard-refresh; the title screen should say
       Version 11.4. Start a New Campaign as the Entente (skip the guide). Tap a French
       front territory, then the German territory opposite. The order slip's Cost line
       should say "1 IP for the attack … from France's stockpile (2 in stock). France has 3
       attacks left this month", and the barrage + should stop at 1. No "OP" anywhere.
-- [ ] **The guided first turn.** Start the guided first turn: step 4 should ask for a
+- [x] **The guided first turn.** Start the guided first turn: step 4 should ask for a
       barrage of 1, and the attack should take its territory.
-- [ ] **War Office.** Open the ☰ menu, turn Auto-allocate off, and play to January 1915.
+- [x] **War Office.** Open the ☰ menu, turn Auto-allocate off, and play to January 1915.
       The budget page should show 6 shell outlines and say what the stockpile buys. On
       the Nations screen the ledger should show "Munitions stockpile … of 6" and
       "Attacks this month". In 1916 Britain should show "of 4" (Haig).
-- [ ] **How to Play.** "Who can attack whom" should say an attack costs 1 IP, and 3
+- [x] **How to Play.** "Who can attack whom" should say an attack costs 1 IP, and 3
       attacks a month.
-- [ ] **The new board (Version 11.3).** Start a New Campaign on the folded phone. The board
+- [x] **The new board (Version 11.3).** Start a New Campaign on the folded phone. The board
       should show shaped territories with wavy ink borders, blue for the Entente and grey
       for Germany, the North Sea at the top and FLANDERS, ARTOIS … down the left edge.
       Tap a few small front territories (Laventie, Noyon, St-Mihiel): each should select
       at the first tap. Unfold the phone: the board should re-fit. Tap **Map** and back.
-- [ ] **Place names.** Tap any territory and open Details: "Sector" and "Line" should show
+- [x] **Place names.** Tap any territory and open Details: "Sector" and "Line" should show
       no "lane" or "E1". After a German attack, the battle report should name a town
       ("German attack on Laventie").
 - [x] **Counters.** Start a New Campaign and zoom in with **+** three times. Each front
@@ -1108,7 +1166,7 @@ I'll change it.
       name. Tell me if you'd rather they sat beside it.
 - [x] **End Phase.** Tap **END PHASE** four times: the label should go German attack →
       Entente move → Entente attack → back to German move, and the date to January 1915.
-- [ ] **Board-game pieces.** Start a New Campaign and zoom in with **+**. Each unit should
+- [x] **Board-game pieces.** Start a New Campaign and zoom in with **+**. Each unit should
       be a chunky square piece with a soldier silhouette (a tank shape for tanks), a big
       strength number and the nation's mark. German pieces face left with a clear black
       cross.
@@ -1117,7 +1175,7 @@ I'll change it.
         stay clear?
       - Where two or three units share a territory you should see a small tower with a
         brass "×2" or "×3" tab.
-- [ ] **The bigger map.** Start a campaign as the Entente. The map should open zoomed in
+- [x] **The bigger map.** Start a campaign as the Entente. The map should open zoomed in
       on the front, not showing the whole map.
       - Pan around: past the playing area you'll find England, the Netherlands and the
         Rhine, and the coloured territories fade out softly at their edge.
@@ -1127,7 +1185,7 @@ I'll change it.
       - **Front** shows the whole front line.
       - Is it still smooth to pan and pinch on the phone? The map file is a little bigger
         (1.0 MB, was 0.95 MB).
-- [ ] **Orders, then commit.** Start a campaign as the Entente.
+- [x] **Orders, then commit.** Start a campaign as the Entente.
       - Germany's opening moves should play back first: dashed arrows, then pieces
         sliding. Try **SKIP**.
       - Tap one of your units, tap a brass-outlined territory: a dashed arrow appears and
@@ -1143,14 +1201,14 @@ I'll change it.
         should animate.
       - With Reduce Motion on (Settings → Accessibility → Motion), nothing should
         animate.
-- [ ] **The War Office.** Tap **War Office** (bottom left of the map).
+- [x] **The War Office.** Tap **War Office** (bottom left of the map).
       - Folded, you should see Germany and France; swipe the table sideways for Britain
         (and later the USA), and the row names should stay put.
       - Do the Will gauges, the casualties and the commanders read clearly?
       - Scroll down for the Armistice Score, the strength chart (tap it to read a month),
         the cities held, this month's events and the countdowns.
       - Tap **‹ The map** to go back.
-- [ ] **The War Office budget (Version 10.2).** Start a New Campaign → Entente → Regular →
+- [x] **The War Office budget (Version 10.2).** Start a New Campaign → Entente → Regular →
       Begin.
       - Before anything moves, a ledger page "Estimates for December 1914" appears. France
         has Industry 2, Britain 1. The brass slider is all the way to Munitions, with 2 and
@@ -1164,29 +1222,29 @@ I'll change it.
       - Tick **Auto-allocate** on the budget page: the page stops appearing.
       - On a narrow folded phone: is the slider easy to drag, and are the shells clear?
       - Start a Recruit game: the budget page should not appear (Auto-allocate is on).
-- [ ] **Guided first turn (Version 10.3).** New Campaign → **Guided first turn (Entente)**.
+- [x] **Guided first turn (Version 10.3).** New Campaign → **Guided first turn (Entente)**.
       Follow the telegram strip: a road move, a second road move into the same
       territory, a rail move to fill the gap, COMMIT, then the attack with a barrage of
       2, and COMMIT. Is each step clear? Does the battle report make sense?
-- [ ] **The order slip.** In any attack phase, tap a red-outlined German territory. Under
+- [x] **The order slip.** In any attack phase, tap a red-outlined German territory. Under
       the odds you should see "You take it on a roll of N or more", a strip of 11 dice
       squares, a line saying why, and what would help. Try a dug-in territory in 1916: it
       should say why it's 0%.
-- [ ] **Best attacks.** In your attack phase, tap **BEST ATTACKS**: three pencil arrows
+- [x] **Best attacks.** In your attack phase, tap **BEST ATTACKS**: three pencil arrows
       with their odds, and a list in the panel. Tap one to open its slip.
-- [ ] **Moving.** Tap a unit in your move phase: brass outlines = road, blue dashes =
+- [x] **Moving.** Tap a unit in your move phase: brass outlines = road, blue dashes =
       rail. The panel says the rule in one line. A unit that went by rail shows a RAIL
       tab on its piece.
-- [ ] **After a turn.** Watch the attacks play: defenders slide back, attackers slide in.
+- [x] **After a turn.** Watch the attacks play: defenders slide back, attackers slide in.
       Then the panel opens on the battle reports. Is anything confusing?
-- [ ] **How to Play.** On the title screen and under the date. Is anything missing?
-- [ ] **Road moves of 2 (Version 10.4).** In your move phase, tap a unit: the brass
+- [x] **How to Play.** On the title screen and under the date. Is anything missing?
+- [x] **Road moves of 2 (Version 10.4).** In your move phase, tap a unit: the brass
       outlines now reach 2 territories away through your own lines.
-- [ ] **Split and merge.** Tap a 4-step unit in your move phase. Under it: "Split off:
+- [x] **Split and merge.** Tap a 4-step unit in your move phase. Under it: "Split off:
       1 step / 2 steps / 3 steps". Tap "1 step": a second, 1-step piece appears in the
       same territory (×2 on the stack). Move the big one away and leave the picket. Then
       put two damaged pieces together and tap "Merge with the …-step piece".
-- [ ] **Telegrams (Version 10.7).** Start a campaign as **Germany** and play to February
+- [x] **Telegrams (Version 10.7).** Start a campaign as **Germany** and play to February
       1917 (or as the Entente to April 1917).
       - In April 1915 a telegram slides up from the bottom: "TELEGRAM — URGENT", "GAS AT
         YPRES" and "WHAT THIS MEANS". Tap it to close it.
@@ -1198,14 +1256,14 @@ I'll change it.
       - ☰ → **Telegrams**: every telegram so far, newest first, with your answers.
       - Is the text easy to read on the folded phone? Does anything cover the map for too
         long?
-- [ ] **The Nations screen (Version 10.7).** Tap the brass **Nations** button at the bottom
+- [x] **The Nations screen (Version 10.7).** Tap the brass **Nations** button at the bottom
       left of the map (it shows the score, e.g. "+4.0").
       - At the top: the Armistice Score and one line on who's ahead and why; then the
         countdowns ("US troops expected: 7 months"; from 1918 the Kaiserschlacht deadline).
       - Tap **France**, **Britain** … or swipe sideways: one page per nation, with its Will
         chart (tap it to read a month) and "In effect" (NOW / COMING / OVER).
       - Fold and unfold the phone with it open: the page should re-fit.
-- [ ] **Commander cards (Version 11.0).** Check the title screen says "Version 11.0".
+- [x] **Commander cards (Version 11.0).** Check the title screen says "Version 11.0".
       - **Nations screen:** start a New Campaign as the Entente and tap the brass
         **Nations** button. On France's page, under the figures, there's Joffre's card:
         an oval portrait with a silhouette and a "J" band, "Papa Joffre", "December 1914 –
@@ -1230,10 +1288,10 @@ I'll change it.
         "Nivelle replaces Joffre", with TO THE MAP. In April 1918, as either side, "Foch
         takes command".
       - **Folded phone:** are the cards easy to read? Are the buttons easy to tap?
-- [ ] **After answering the U-boat question (Version 11.0):** as Germany in February 1917,
+- [x] **After answering the U-boat question (Version 11.0):** as Germany in February 1917,
       answer the U-boat telegram. The War Office budget should still happen that month
       (Nations → Germany: the stockpile was topped up in February).
-- [ ] **Buying units (Version 11.1).** Check the title screen says "Version 11.1".
+- [x] **Buying units (Version 11.1).** Check the title screen says "Version 11.1".
       - Start a New Campaign as the Entente, open ☰ and turn **Auto-allocate** off.
       - In January 1915 the "Estimates" page appears. Under France: a **NEW UNITS** heading,
         an "Infantry · 2 steps" tab (6 IP + 2 MP · 2 left) and a row of city tabs. Tap

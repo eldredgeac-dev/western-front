@@ -20,13 +20,13 @@ import { supplyPhase } from '../js/engine/systems/supply.js';
 import { spendReplacements, threat } from '../js/engine/systems/replacements.js';
 import { willPhase, armisticeScore, suddenVictory } from '../js/engine/systems/will.js';
 import { runEvents, chooseOption, pendingChoice, eventDue, replacedByResearch } from '../js/engine/events.js';
-import { aiMove, aiAttack, frontBoxes } from '../js/engine/ai.js';
+import { aiMove, aiAttack, frontBoxes, idleRearUnits, weakFront, autoReinforceOn } from '../js/engine/ai.js';
 import { SILHOUETTES, mix, isDark } from '../js/ui/counters.js';
 import { boardLayout, boardEdge, BOARD_PIECE } from '../js/ui/board.js';
 import { queueCheck, addOrder, cancelOrder, commitOrders, attackBoard, stagingBox, ordersPhase, addGroupMove } from '../js/engine/orders.js';
 import { recordMonth, casualties, ledger, effectsOf, scoreReason } from '../js/engine/history.js';
-import { unseenTelegrams, markSeen, openQuestion, fill } from '../js/engine/telegrams.js';
-import { rollOutcomes, attackAdvice, bestAttacks, battleReport, phaseGuide, phaseSummary, attackableBoxes } from '../js/engine/explain.js';
+import { unseenTelegrams, markSeen, openQuestion, fill, sendTelegram } from '../js/engine/telegrams.js';
+import { rollOutcomes, attackAdvice, bestAttacks, battleReport, phaseGuide, phaseSummary, attackableBoxes, idleWarning } from '../js/engine/explain.js';
 import { tutorialPlan } from '../js/engine/tutorial.js';
 import { addOrder as queueOrder, commitOrders as commitQueued } from '../js/engine/orders.js';
 import { columnAverages, ratioColumn, planAttack, oddsPreview, resolveAttack, applyCombatResult,
@@ -439,18 +439,23 @@ test('barometer: early on it forecasts where the war is heading, not the raw sco
   check(Math.abs(f.projected - (28 + mid)) < 1e-9 && Math.abs(f.low - (28 + lo)) < 1e-9 && Math.abs(f.high - (28 + hi)) < 1e-9, 'score + drift');
   check(!f.sure && f.headline.startsWith('Too close to call'), f.headline);
   check(f.change === null, 'no change in the first month');
+  // in words, never a bare signed number (the score is +28 for Germany)
+  check(f.standing === 'Germany ahead by 28', f.standing);
+  check(f.words.startsWith('Germany ahead by 28 · forecast: ') && /edge|victory|stalemate/.test(f.outlook) && !/[+−]\d/.test(f.words), f.words);
 });
 
 test('barometer: late in the war it says who is on course to win, and whether that is you', () => {
   // October 1918, Germany 40 Will, France and Britain 70: score about −30
   let f = warForecast(forecastGame('1918-10', { ger: 40, fra: 70, gbr: 70 }, 'entente'), bundle());
   check(f.sure && f.lean === 'entente' && f.headline === 'On course for an Entente victory' && f.you === 'winning', JSON.stringify(f));
+  check(f.words === `Entente ahead by ${Math.round(-f.score)} · forecast: Entente victory`, f.words);
   f = warForecast(forecastGame('1918-10', { ger: 40, fra: 70, gbr: 70 }, 'germany'), bundle());
   check(f.you === 'losing', 'the same war from Germany: ' + f.you);
   f = warForecast(forecastGame('1918-10', { ger: 100, fra: 60, gbr: 60 }, 'germany'), bundle());
   check(f.sure && f.headline === 'On course for a German victory' && f.you === 'winning', f.headline);
   f = warForecast(forecastGame('1918-10', { ger: 72, fra: 70, gbr: 70 }, 'germany'), bundle());
   check(f.lean === 'draw' && f.headline === 'Heading for a stalemate peace' && f.you === 'level', f.headline);
+  check(f.outlook === 'stalemate', f.outlook);
   const two = forecastGame('1918-10', { ger: 40, fra: 70, gbr: 70 }, 'both');
   check(warForecast(two, bundle()).you === null, 'two players: no "you"');
 });
@@ -1314,6 +1319,23 @@ test('telegrams: a player\'s question waits on its telegram; the answer\'s effec
   check(r.will.gbr === 85 - 2 && r.usaEntry === '1917-04', 'unrestricted: its effects');
   r = playTo(r, '1917-04');
   check(/November 1917/.test(telegramsOf(r, 'usa-entry')[0].meaning), 'US troops in November 1917');
+});
+
+test('telegrams: unread ones are filed when the month ends; a question comes first and stays', () => {
+  let s = copyOf(started());
+  const msg = { title: 'GAS', text: 'Gas at Ypres.', meaning: 'Nothing.' };
+  sendTelegram(s, 'test-a', msg);
+  sendTelegram(s, 'test-q', msg, {}, { choice: { side: 'entente', question: 'Well?', answer: null, options: [{ id: 'x', label: 'X', text: 'x' }] } });
+  sendTelegram(s, 'test-b', msg);
+  const order = unseenTelegrams(s).map((t) => t.key);
+  check(order.join() === 'test-q,test-a,test-b', 'the decision is on top: ' + order.join());
+  const turn = s.turn;
+  for (let i = 0; i < 20 && s.turn === turn; i++) s = endPhase(s, bundle());
+  check(s.turn === turn + 1, 'the month ended');
+  const left = unseenTelegrams(s).map((t) => t.key);
+  check(!left.includes('test-a') && !left.includes('test-b'), 'read or not, last month\'s telegrams are filed: ' + left.join());
+  check(left.includes('test-q'), 'an unanswered question is never filed');
+  check(s.telegrams.some((t) => t.key === 'test-a'), 'filed telegrams stay in the log');
 });
 
 test('telegrams: the French mutinies start and end with a telegram', () => {
@@ -2256,6 +2278,56 @@ test('explain: Best attacks picks the stacked Somme attack with a full barrage',
   check(best[0].pTake >= best[1].pTake && best[1].pTake >= best[2].pTake, 'ranked');
 });
 
+// Idle reserves (RULES.md §13): a Recruit game as the Entente, waiting for the Entente's
+// orders, with every Entente unit idle for 2 months and one front territory emptied.
+function idleGame(level = 'recruit') {
+  const s = copyOf(beginGame(newGame(data.scenario, 3, bundle(), { player: 'entente', level }), bundle()));
+  for (const u of s.units) u.idle = 2;
+  const front = frontBoxes(s, bundle(), 'entente').filter((b) => unitsIn(s, b).length && unitsIn(s, b)[0].nation !== 'bel');
+  const empty = front[0];
+  s.units = s.units.filter((u) => u.box !== empty);
+  return { s, empty };
+}
+
+test('idle reserves: units count the months they haven\'t moved', () => {
+  let s = started();
+  check(s.units.every((u) => !u.idle), 'nobody is idle at the start');
+  const turn = s.turn;
+  for (let i = 0; i < 20 && s.turn === turn; i++) s = endPhase(s, bundle());
+  check(s.units.every((u) => u.idle === 1), 'a month without moving: idle 1');
+  const m = copyOf(s); m.units[0].moved = true;
+  for (let i = 0; i < 20 && m.turn === s.turn; i++) Object.assign(m, endPhase(m, bundle()));
+  check(m.units[0].idle === 0 && m.units[1].idle === 2, 'moving resets it: ' + m.units[0].idle + ' / ' + m.units[1].idle);
+});
+
+test('idle reserves: the advisor warns at Commit when rear units sit idle and the front is weak', () => {
+  const { s, empty } = idleGame('regular');
+  check(!autoReinforceOn(s, bundle(), 'entente'), 'auto-reinforce is only offered on Recruit');
+  const idle = idleRearUnits(s, bundle(), 'entente');
+  check(idle.length > 0 && idle.every((u) => !frontBoxes(s, bundle(), 'entente').includes(u.box) && u.nation !== 'bel'), 'rear units only');
+  check(weakFront(s, bundle(), 'entente')[0] === empty, 'the emptied territory is the weakest');
+  const w = idleWarning(s, bundle(), 'entente');
+  check(w && w.text.startsWith(`ADVISOR: ${idle.length} unit`) && w.text.includes('idle in the rear') && w.weak[0] === empty, w && w.text);
+  const ordered = copyOf(s); ordered.orders = idle.map((u) => ({ kind: 'move', unit: u.id, to: u.box }));
+  check(idleWarning(ordered, bundle(), 'entente') === null, 'units with orders aren\'t idle');
+  const fresh = copyOf(s); for (const u of fresh.units) u.idle = 1;
+  check(idleWarning(fresh, bundle(), 'entente') === null, 'one month in the rear is fine');
+});
+
+test('idle reserves: on Recruit, auto-reinforce moves idle rear units up when you commit', () => {
+  const { s } = idleGame('recruit');
+  check(autoReinforceOn(s, bundle(), 'entente') && !autoReinforceOn(s, bundle(), 'germany'), 'on by default, for the player only');
+  check(idleWarning(s, bundle(), 'entente') === null, 'no warning: they will be moved');
+  const before = idleRearUnits(s, bundle(), 'entente').map((u) => u.id);
+  const out = commitOrders(s, bundle());
+  const moved = out.actions.filter((a) => (a.kind === 'move' || a.kind === 'rail') && before.includes(a.unit));
+  check(moved.length > 0 && moved.every((a) => a.side === 'entente' && a.after), 'idle units moved, with playback: ' + moved.length);
+  check(out.state.log.some((l) => /Auto-reinforce: \d+ idle unit/.test(l.text || l)), 'logged');
+  const off = copyOf(s); off.autoReinforce = { entente: false };
+  check(!autoReinforceOn(off, bundle(), 'entente') && idleWarning(off, bundle(), 'entente') !== null, 'switched off: the advisor warns instead');
+  check(commitOrders(off, bundle()).actions.length === 0, 'switched off: nothing moves');
+});
+
 test('explain: the battle report says what happened (taken)', () => {
   let found = null;
   for (let seed = 1; seed < 80 && !found; seed++) { const o = attackOutcome(seed); if (o.r.taken) found = o; }
@@ -2267,6 +2339,9 @@ test('explain: the battle report says what happened (taken)', () => {
     'the tally of steps and losses: ' + JSON.stringify(t));
   check(/Rolled \d \+ \d = \d+ on column 3:1/.test(text), text);
   check(text.includes('Advanced into') && text.includes('The front line moved'), text);
+  check(text.includes('now belongs to the Entente.'), 'the Entente keeps its article: ' + text);
+  const ger = battleReport(eco(), { side: 'germany', target: 'l06-g1', result: found.r, after: found.after }).lines.join(' ');
+  check(ger.includes('now belongs to Germany.') && !ger.includes('the Germany'), 'no "the Germany": ' + ger);
   if (found.r.retreats.length) check(text.includes('Fell back to'), text);
 });
 

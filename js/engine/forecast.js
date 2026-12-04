@@ -33,6 +33,9 @@ function sideOf(data, score) {
 //   lean       — 'germany', 'entente' or 'draw': where the median war ends
 //   sure       — true when even the middle half of wars agree on the result
 //   headline   — e.g. "On course for an Entente victory", "Too close to call, leaning Germany"
+//   standing   — who leads on the score now, in words: "Germany ahead by 28", "Level on the score"
+//   outlook    — the forecast in a word or two: "Entente edge", "German victory", "stalemate"
+//   words      — both together: "Germany ahead by 28 · forecast: Entente edge"
 //   you        — for one player against the computer: 'winning', 'ahead', 'level', 'behind'
 //                or 'losing' (null with two players)
 export function warForecast(state, data) {
@@ -55,7 +58,13 @@ export function warForecast(state, data) {
   else if (sure) headline = `On course for ${article(lean)} ${adjective(lean)} victory`;
   else if (lean === 'draw') headline = 'Heading for a stalemate peace';
   else headline = `Too close to call, leaning ${name(lean)}`;
-  return { score, change, projected, low, high, lean, sure, headline, you: youAre(state, lean, sure) };
+  // in plain words, never a bare signed number: "Germany ahead by 28 · forecast: Entente edge"
+  const a = data.victory.armistice;
+  const ahead = Math.round(Math.abs(score));
+  const standing = ahead === 0 ? 'Level on the score' : `${name(score > 0 ? a.aboveMargin : a.belowMargin)} ahead by ${ahead}`;
+  const outlook = lean === 'draw' ? 'stalemate' : `${adjective(lean)} ${sure ? 'victory' : 'edge'}`;
+  const words = `${standing} · forecast: ${outlook}`;
+  return { score, change, projected, low, high, lean, sure, headline, standing, outlook, words, you: youAre(state, lean, sure) };
 }
 
 // From the player's side, when one player plays against the computer.

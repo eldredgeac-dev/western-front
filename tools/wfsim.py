@@ -141,6 +141,9 @@ SKILL = {
  'standard': dict(attr_w=0.5, loss_w=0.5, min_col=3, noise=0.1, smart_mun=True,  rail_eff=1.0, hindenburg=True,  focus=0.3, uboat=1.0, stop_loss=True),
  'turtle':   dict(attr_w=0.5, loss_w=0.5, min_col=9, noise=0.1, smart_mun=True, rail_eff=1.0, hindenburg=True, focus=0.3, uboat=1.0, stop_loss=True),
  'beginner': dict(thresh=-0.2, attr_w=0.0, loss_w=0.3, min_col=2, noise=0.5, smart_mun=False, rail_eff=0.5, hindenburg=False, focus=0.0, uboat=0.5, stop_loss=False),
+ # sitter: a passive beginner (DECISIONS.md 172) — attacks like the beginner but never moves its own pieces;
+ # with cfg auto_reinforce[side] its idle rear pieces still move up (RULES.md §13 auto-reinforce, Recruit)
+ 'sitter':   dict(thresh=-0.2, attr_w=0.0, loss_w=0.3, min_col=2, noise=0.5, smart_mun=False, rail_eff=0.5, hindenburg=False, focus=0.0, uboat=0.5, stop_loss=False, moves=False),
  'patient':  dict(attr_w=0.5, loss_w=0.5, min_col=4, noise=0.1, smart_mun=True, rail_eff=1.0, hindenburg=True, focus=0.3, uboat=1.0, stop_loss=True),
  'expert':   dict(attr_w=1.0, loss_w=0.6, min_col=3, noise=0.05,smart_mun=True,  rail_eff=1.0, hindenburg=True,  focus=1.0, uboat=1.0, stop_loss=True, expert=True),
 }
@@ -585,7 +588,13 @@ class Game:
             b = prev[b]
             if b is None: return None
         return b
-    def ai_move(self, s):
+    def idle_rear(self, s):
+        # RULES.md §13 idle reserves: rear pieces (not touching the enemy) that haven't moved for 2+ months
+        front = set(self.front_boxes(s))
+        return set(id(u) for u in self.units if self.side(u['nat']) == s and u['nat'] != 'BEL'
+                   and u['box'] not in front and u.get('idle', 0) >= self.cfg.get('idle_turns', 2))
+    def ai_move(self, s, only=None):
+        # only: ids of the pieces that may move (auto-reinforce); None = all
         sk = self.sk[s]
         nats = ['GER'] if s == 'G' else ['FRA','GBR','USA','BEL']
         rails = {'GER':3,'FRA':2,'GBR':1,'USA':0,'BEL':0}
@@ -603,6 +612,7 @@ class Game:
             fl = sorted(front, key=lambda b: -self.threat(b, s))
             for u in [u for u in self.units if self.side(u['nat']) == s]:
                 if u['nat'] == 'BEL' or u['moved_rail']: continue
+                if only is not None and id(u) not in only: continue
                 here = u['box']
                 if here in front:
                     stack = self.at(here)
@@ -785,7 +795,11 @@ class Game:
         if self.cfg.get('economy'):
             self.economy('G'); self.economy('E')
         for s in ('G', 'E'):
-            self.ai_move(s)
+            start = {id(u): u['box'] for u in self.units}
+            if self.sk[s].get('moves', True): self.ai_move(s)
+            elif self.cfg.get('auto_reinforce', {}).get(s): self.ai_move(s, only=self.idle_rear(s))
+            for u in self.units:   # months in a row without moving (idle reserves)
+                if self.side(u['nat']) == s: u['idle'] = 0 if u['box'] != start.get(id(u), u['box']) else u.get('idle', 0) + 1
             res = self.ai_attack(s, lost)
             if s == 'G': resG = res
             else: resE = res

@@ -661,3 +661,28 @@ that waits for July 1915 made no difference (35 / 48 / 17 Standard, 32 / 52 / 16
 84 attacks a war, 61.5 captures, French mutinies 76%. **Just outside the healthy ranges
 on both sides** (each side 35–55%). It's the same lean towards the Entente as V2c
 (DECISIONS.md 152, question 8), about 3 points bigger. See DECISIONS.md, question 9.
+
+## Idle reserves and auto-reinforce (RULES.md Version 1.11, game Version 11.7, 4 December 2026)
+**Why:** a full playthrough found that a passive Entente, which leaves its reserves in
+the rear, loses Paris by July 1915. On Recruit, auto-reinforce now moves units that have
+sat in the rear for 2+ months toward the most threatened front, with the computer's own
+move logic (RULES.md §13). No [balanced] number changed.
+
+**The new stand-in:** `sitter` in `tools/wfsim.py` attacks like the beginner but never
+moves its own pieces. With `auto_reinforce` on for its side, its idle rear pieces move
+as `ai_move` would move them (`idle_rear`, `ai_move(s, only=…)`).
+
+`python3 tools/levels.py --only Recruit` (80 games; player win / draw / loss):
+
+| Recruit, the player is … | as Germany | as the Entente |
+|---|---|---|
+| Careful (standard) | 81 / 2 / 16 | 82 / 14 / 4 |
+| Beginner | 16 / 2 / 81 | 71 / 19 / 10 |
+| Sitter, auto-reinforce **off** | 5 / 8 / 88 | 50 / 2 / 48 |
+| Sitter, auto-reinforce **on** (the default) | 5 / 6 / 89 | **80 / 8 / 12** |
+
+The careful and beginner rows are exactly the V2d table (81 / 82 / 16 / 71): auto-
+reinforce only moves pieces the player left idle, and those stand-ins already move
+theirs. For a passive Entente it's the difference between a coin flip and a likely win.
+A passive Germany still loses: Germany has to attack (the Kaiserschlacht deadline), and
+moving reserves up doesn't do that for you.
