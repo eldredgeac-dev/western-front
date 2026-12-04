@@ -1098,7 +1098,8 @@ I'll change it.
      pieces on the board).
 190. **Tests:** 4 new (the last headline for every ending on both papers; the
      war-so-far censoring; the home-screen files; the sounds) plus a browser check at
-     344, 390 and 800 wide. 241 pass. Speed: PERFORMANCE.md.
+     344, 390 and 800 wide. 241 pass. Speed: PERFORMANCE.md, no change beyond noise
+     (first playable 1.7–2.0 s on both).
 
 ## Questions for you (milestone 12)
 5. **Approve the AI fix in decision 128? — answered: yes.** Applied. With 200 wars the
