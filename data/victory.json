@@ -72,6 +72,21 @@
     "_about": "The Butcher's Bill (RULES.md §16) [balanced]: every step lost is about 85,000 casualties (killed, wounded and missing), of whom about 1 in 5 were killed. Shown rounded to the nearest 1,000.",
     "casualtiesPerStep": 85000,
     "killedShare": 0.2,
-    "roundTo": 1000
+    "roundTo": 1000,
+    "milestones": [1000000, 5000000, 10000000, 15000000],
+    "milestoneText": "THE BUTCHER'S BILL PASSES {millions} MILLION",
+    "real": {"_about": "Real Western Front casualties (RULES.md §16), for the report card. Belgian losses are counted with France's, as their Will is.", "ger": 7500000, "fra": 7900000, "gbr": 3900000, "usa": 450000}
+  },
+  "history": {
+    "_about": "The war as it really ended, 11 November 1918, for the report card (RULES.md §16; docs/HISTORY.md 'Armistice, 11 November 1918'). 'cities': who held each named territory that day. 'contested': still being fought for that week. 'will': how each nation stood.",
+    "date": "11 November 1918",
+    "result": "entente",
+    "cities": {"l03-g2": "entente", "l01-g3": "entente", "l05-g3": "entente", "l06-g3": "entente", "l08-g3": "entente", "l10-g3": "contested", "l11-g3": "germany", "l12-g3": "germany"},
+    "will": {
+      "ger": "Broken: sailors' mutiny at Kiel, revolution in Berlin, the Kaiser abdicated on 9 November.",
+      "fra": "Exhausted but unbroken after the 1917 mutinies; the army attacking to the end.",
+      "gbr": "Worn down by 1917 and the spring of 1918, but attacking every day of the Hundred Days.",
+      "usa": "Fresh: over a million men in France, the Meuse-Argonne fought since September."
+    }
   }
 }

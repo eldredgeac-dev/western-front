@@ -174,3 +174,22 @@ on the same machine:
 Every target is met. First load is about 0.13 s slower, with about 0.15 s to spare. If a
 later change pushes it over 2 s, cut each border from 10 segments to 6 (`wavyLine` in
 `js/ui/board.js`).
+
+## The newspaper and the report card (Version 11.8, 4 December 2026)
+Milestone 13 adds three JSON files to the first load (headlines 8 KB, news 13 KB,
+quotes 5 KB, fetched alongside the others) and a newspaper step at the end of each
+month (a few small loops over this month's battles; nothing when the computer plays
+both sides). Measured on the board with `node tools/perf.mjs board`, on a server that is
+slower than the one above. main (Version 11.7) and this version were run in turns on
+the same machine:
+
+| | main, runs | Version 11.8, runs |
+|---|---|---|
+| First playable map | 2338 · 2427 · 2418 ms | 2556 · 2346 · 2104 ms |
+| BEGIN → map drawn | 1195 · 1280 · 1358 ms | 1294 · 1201 · 1109 ms |
+| Commit → playback | 137 ms | 171 · 229 ms |
+| AI turn | 88 ms | 98 · 107 ms |
+
+No difference beyond run-to-run noise. Pan (60 fps), pinch (55 fps) and tap feedback
+(34 ms) are unchanged and inside their targets. First load on this slower machine is
+over 2 s for main too; on the machine of the table above it was 1.85 s.

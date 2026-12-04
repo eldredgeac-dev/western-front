@@ -25,6 +25,9 @@ import { frontBoxes, autoReinforceOn } from './engine/ai.js';
 import { queueCheck, addOrder, cancelOrder, commitOrders, snapshot, attackBoard, stagingBox, ordersPhase, addGroupMove } from './engine/orders.js';
 import { createPlayback } from './ui/animate.js';
 import { ledger } from './engine/history.js';
+import { unreadPapers, markPaperRead } from './engine/newspaper.js';
+import { reportCard } from './engine/report.js';
+import { showPaper, showArchive, showReport } from './ui/newspaper.js';
 import { attackAdvice, bestAttacks, phaseGuide, phaseSummary, attackableBoxes, battleReport, idleWarning } from './engine/explain.js';
 import { showLedger } from './ui/ledger.js';
 import { showBudget } from './ui/budget.js';
@@ -121,7 +124,7 @@ async function loadData() {
   const mapFile = loadJson('./data/boxes-west.json');
   const mapPicture = mapFile.then((m) => loadMapSvg(`${m.mapSvg}?v=${VERSION}`));
   mapPicture.catch(() => {});      // a failure is reported below, where it's awaited
-  const [map, terrainData, nations, scenario, quotes, unitTypes, phases, combat, victory, events, ai, commanders, economy, help, tutorial] = await Promise.all([
+  const [map, terrainData, nations, scenario, quotes, unitTypes, phases, combat, victory, events, ai, commanders, economy, help, tutorial, headlines, news] = await Promise.all([
     mapFile,
     loadJson('./data/terrain.json'),
     loadJson('./data/nations.json'),
@@ -137,12 +140,14 @@ async function loadData() {
     loadJson('./data/economy.json'),
     loadJson('./data/help.json'),
     loadJson('./data/tutorial.json'),
+    loadJson('./data/headlines.json'),
+    loadJson('./data/news.json'),
   ]);
   const problems = checkMap(map, terrainData);
   if (problems.length > 0) throw new Error('The map data has problems: ' + problems.join('; '));
   const mapSvg = await mapPicture;
   // `engine` is the bundle of data files the game engine (js/engine/) works with.
-  const engine = { map, terrain: terrainData, nations, unitTypes, phases, combat, victory, events, ai, commanders, economy };
+  const engine = { map, terrain: terrainData, nations, unitTypes, phases, combat, victory, events, ai, commanders, economy, quotes, headlines, news, scenario };
   return { map, terrainData, nations, scenario, quotes, unitTypes, phases, engine, mapSvg, help, tutorial, boxesById: indexBoxes(map) };
 }
 
@@ -392,7 +397,7 @@ function situation() {
   return {
     will: Object.entries(state.will).map(([n, w]) => [nationOf(data.engine, n).name, w]),
     // in words, as on the barometer: "Germany ahead by 28 (it decides the result in November 1918)"
-    score: `${warForecast(state, data.engine).standing} (${lead})`,
+    score: `${warForecast(state, data.engine).standing.replace(/^level$/, 'Level')} (${lead})`,
     notes,
     result: state.result ? state.result.reason : null,
     // the war barometer's verdict (js/engine/forecast.js), e.g. "On course for an Entente victory. You are winning."
@@ -430,7 +435,7 @@ const cardOf = (id) => ({ facts: cardFacts(data.engine, id), color: holderColor(
 let cardShown = null;   // what's on the card screen ('q fra 25' or 'n 3'), so a redraw doesn't rebuild it
 function showCommanders() {
   const host = $('commander-screen');
-  const busy = !state || state.over || gameScreen.hidden || (playback && playback.isPlaying());
+  const busy = !state || state.over || gameScreen.hidden || (playback && playback.isPlaying()) || !$('newspaper').hidden;
   const ask = busy ? null : (state.pendingCommander || [])[0];
   if (ask) {
     const key = `q ${ask.key} ${state.turn}`;
@@ -472,7 +477,56 @@ function showCommanders() {
 // A card that only tells you something (Pershing arriving, a new commander) still
 // blocks COMMIT until you've closed it, like a card that asks a question.
 function cardWaiting() {
-  return Boolean(state && !state.over && unseenCardNews(state).length);
+  return Boolean(state && !state.over && (unseenCardNews(state).length || unreadPapers(state).length));
+}
+
+// ---------------------------------------------------------------- the newspaper
+// (RULES.md §16–18, js/ui/newspaper.js) The month's paper comes out at the end of the
+// month, so it's on the desk before anything of the new month (cards, telegrams).
+// Tap it to put it down. The last paper of the war leads to the report card.
+const paperLook = () => ({ papers: data.engine.headlines.papers, quotes: data.engine.quotes.quotes });
+let paperShown = null;      // the number of the paper on the desk
+function showPapers() {
+  const host = $('newspaper');
+  const unread = state && !gameScreen.hidden && !(playback && playback.isPlaying()) ? unreadPapers(state) : [];
+  if (!unread.length) {
+    if (!host.hidden) { host.hidden = true; host.replaceChildren(); }
+    paperShown = null;
+    showReportIfOver();
+    return;
+  }
+  const paper = unread[0];
+  if (paperShown === paper.n && !host.hidden) return;
+  paperShown = paper.n;
+  showPaper(host, paper, paperLook(), {
+    last: paper.final,
+    onClose: () => {
+      state = markPaperRead(state, paper.n);
+      persist();
+      host.hidden = true; host.replaceChildren(); paperShown = null;
+      redraw();
+    },
+  });
+}
+
+// The END-OF-WAR REPORT CARD: once, when the war is over and its last paper is read;
+// ☰ → Report card shows it again.
+let reportDismissed = false;
+function showReportIfOver(force = false) {
+  const host = $('report');
+  if (!state || !state.over || gameScreen.hidden || (playback && playback.isPlaying())) return;
+  if (unreadPapers(state).length || (reportDismissed && !force) || (!host.hidden && !force)) return;
+  showReport(host, reportCard(state, data.engine), data.engine.nations.sides, {
+    onPlayAgain: () => { host.hidden = true; reportDismissed = false; showScreen(titleScreen); updateContinueButton(); showSetup(); },
+    onClose: () => { host.hidden = true; reportDismissed = true; },
+  });
+}
+
+// ☰ → Newspaper archive: the last 12 papers.
+function openArchive() {
+  if (!state || (playback && playback.isPlaying())) return;
+  const host = $('paper-archive');
+  showArchive(host, state.papers || [], paperLook(), { onClose: () => { host.hidden = true; } });
 }
 // Your answer to a commander question; the turn then carries on.
 async function answerCard(key, choice) {
@@ -524,7 +578,7 @@ function showTelegrams() {
   const host = $('telegram');
   // a question only counts while the turn is really waiting for its answer
   const list = state ? unseenTelegrams(state).filter((t) => !(t.choice && !t.choice.answer && !state.pendingChoice)) : [];
-  if (!list.length || gameScreen.hidden || (playback && playback.isPlaying()) || !$('commander-screen').hidden) {
+  if (!list.length || gameScreen.hidden || (playback && playback.isPlaying()) || !$('commander-screen').hidden || !$('newspaper').hidden) {
     hideTelegram(host); telegramShown = null; telegramIndex = 0; return;
   }
   const t = list[0];
@@ -564,18 +618,12 @@ function refreshBarometer() {
   $('baro-range').style.width = `calc(${hi} - ${lo})`;
   $('baro-headline').textContent = f.headline;
   $('baro-detail').replaceChildren();
-  if (f.you) {
-    const you = document.createElement('span');
-    you.className = 'baro-you';
-    you.textContent = `${YOU_ARE[f.you]} · `;
-    $('baro-detail').appendChild(you);
-  }
-  // in plain words: "Germany ahead by 28 · forecast: Entente edge" (forecast.js);
-  // each part stays whole, so on a narrow phone the line breaks between them
+  // one clear line in words (forecast.js): "Now: Germany leads by 29 · Forecast: Entente
+  // edge (you)"; each half stays whole, so on a narrow phone it breaks between them
   const part = (text) => { const sp = document.createElement('span'); sp.className = 'baro-part'; sp.textContent = text; return sp; };
-  $('baro-detail').append(part(f.standing), ' · ', part(`forecast: ${f.outlook}`));
+  $('baro-detail').append(part(`Now: ${f.standing}`), ' · ', part(`Forecast: ${f.outlook}`));
   $('btn-barometer').dataset.you = f.you || '';
-  $('btn-barometer').setAttribute('aria-label', `${f.headline}. ${f.you ? YOU_ARE[f.you] + '. ' : ''}${f.words}. Open the Nations screen`);
+  $('btn-barometer').setAttribute('aria-label', `${f.headline}. ${f.words}. Open the Nations screen`);
 }
 
 // The Telegrams log in the ☰ menu: every telegram so far.
@@ -990,6 +1038,7 @@ function humanSides() {
 }
 // Show the settings as they are now on the menu's buttons.
 function refreshMenu() {
+  $('btn-report').hidden = !(state && state.over);    // the report card, once the war is over
   const auto = state ? humanSides().every((side) => (state.autoAllocate || {})[side]) : true;
   $('btn-auto').textContent = `Auto budget: ${auto ? 'on' : 'off'}`;
   $('btn-auto').setAttribute('aria-pressed', String(auto));
@@ -1002,6 +1051,19 @@ function refreshMenu() {
   $('btn-reinforce').hidden = !offered;
   $('btn-reinforce').textContent = `Auto-reinforce: ${reinforce ? 'on' : 'off'}`;
   $('btn-reinforce').setAttribute('aria-pressed', String(reinforce));
+  // the idle-reserves warning at COMMIT (RULES.md §13): every level, on unless switched off
+  const warn = Boolean(state) && humanSides().every((side) => (state.idleWarning || {})[side] !== false);
+  $('btn-idle-warning').hidden = !state || !humanSides().length;
+  $('btn-idle-warning').textContent = `Idle warning: ${warn ? 'on' : 'off'}`;
+  $('btn-idle-warning').setAttribute('aria-pressed', String(warn));
+}
+// Switch the idle-reserves warning on or off for this campaign.
+function toggleIdleWarning() {
+  if (!state) return;
+  const on = !humanSides().every((side) => (state.idleWarning || {})[side] !== false);
+  state = { ...state, idleWarning: { ...(state.idleWarning || {}), ...Object.fromEntries(humanSides().map((side) => [side, on])) } };
+  persist();
+  refreshMenu();
 }
 // Auto-reinforce (Recruit, RULES.md §13): on, idle units in the rear move up toward the
 // most threatened front when you commit, as the computer would move them.
@@ -1208,6 +1270,7 @@ function redraw() {
   if (!attackOrdersNow(human)) clearSuggestions();
   refreshTargets();
   showPendingBudget();
+  showPapers();
   showCommanders();
   showTelegrams();
   refreshNationsButton();
@@ -1407,6 +1470,7 @@ let coach = null;
 // (data/tutorial.json): the Entente on Regular, a fixed seed and Auto-allocate on.
 async function startGame(guided = false) {
   if (!data) return;
+  reportDismissed = false;
   if (coach) coach.stop();
   if (guided) { setup.player = data.tutorial.side; setup.level = data.tutorial.level; }
   $('setup').hidden = true;
@@ -1495,21 +1559,24 @@ async function boot() {
   $('btn-export').addEventListener('click', exportSave);
   $('btn-import').addEventListener('click', () => $('import-file').click());
   $('import-file').addEventListener('change', (e) => importSave(e.target));
-  $('btn-back').addEventListener('click', () => { if (coach) coach.stop(); $('war-office').hidden = true; $('telegram-log').hidden = true; hideTelegram($('telegram')); telegramShown = null; $('budget').hidden = true; budgetShown = null; hideCardScreen($('commander-screen')); cardShown = null; showScreen(titleScreen); updateContinueButton(); });
+  $('btn-back').addEventListener('click', () => { if (coach) coach.stop(); $('war-office').hidden = true; $('telegram-log').hidden = true; $('paper-archive').hidden = true; $('newspaper').hidden = true; paperShown = null; $('report').hidden = true; reportDismissed = false; hideTelegram($('telegram')); telegramShown = null; $('budget').hidden = true; budgetShown = null; hideCardScreen($('commander-screen')); cardShown = null; showScreen(titleScreen); updateContinueButton(); });
   $('btn-end-phase').addEventListener('click', () => { if (state) commit(); });
   $('btn-war-office').addEventListener('click', openWarOffice);
   $('btn-nations').addEventListener('click', openWarOffice);
   $('btn-barometer').addEventListener('click', openWarOffice);
   $('btn-telegrams').addEventListener('click', openTelegramLog);
+  $('btn-archive').addEventListener('click', openArchive);
+  $('btn-report').addEventListener('click', () => showReportIfOver(true));
   $('btn-best').addEventListener('click', () => { if (state) toggleBest(); });
   $('btn-help').addEventListener('click', openHelp);
   $('btn-auto').addEventListener('click', toggleAuto);
   $('btn-reinforce').addEventListener('click', toggleReinforce);
+  $('btn-idle-warning').addEventListener('click', toggleIdleWarning);
   $('btn-fast').addEventListener('click', toggleFast);
   $('btn-guide').addEventListener('click', () => toggleGuide());
   $('btn-menu').addEventListener('click', () => openMenu($('game-menu').hidden));
   // a choice in the menu closes it (except the two settings, so you see them change)
-  for (const id of ['btn-war-office', 'btn-telegrams', 'btn-help', 'btn-back']) $(id).addEventListener('click', () => openMenu(false));
+  for (const id of ['btn-war-office', 'btn-telegrams', 'btn-archive', 'btn-report', 'btn-help', 'btn-back']) $(id).addEventListener('click', () => openMenu(false));
   // so does a tap anywhere outside it
   document.addEventListener('pointerdown', (e) => {
     if (!$('game-menu').hidden && !e.target.closest('#game-menu, #btn-menu')) openMenu(false);

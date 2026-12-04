@@ -17,6 +17,7 @@ import { hasEconomy, warOfficePhase, applyBudget } from './systems/economy.js';
 import { commandersPhase, answerQuestion } from './commanders.js';
 import { chooseOption } from './events.js';
 import { fileUnread } from './telegrams.js';
+import { newspaperPhase, printPaper } from './newspaper.js';
 
 // Clear what units did last turn and hand out this month's resources.
 // With the war economy (RULES.md §19) munitions aren't handed out: the stockpile
@@ -51,8 +52,7 @@ export function digIn(state, data) {
   if (deepened) addLog(state, `Trenches were deepened in ${deepened} territor${deepened === 1 ? 'y' : 'ies'}.`);
 }
 
-// What each automatic phase does. Phases not listed here only exist as a step in
-// the turn until their milestone arrives (see "until" in data/phases.json).
+// What each automatic phase does.
 const AUTO = {
   events: runEvents,
   commanders: commandersPhase,
@@ -61,6 +61,7 @@ const AUTO = {
   'dig-in': digIn,
   replacements: replacementsPhase,
   will: (state, data) => { if (data.victory) willPhase(state, data); },
+  newspaper: newspaperPhase,
 };
 
 const phasesOf = (data) => data.phases.phases;
@@ -78,6 +79,7 @@ function settle(state, data, record = null, probe = null) {
       recordMonth(state, data);            // the War Office's records (history.js)
       if (state.turn >= state.turns) {
         if (!state.over) { state.over = true; addLog(state, 'The armistice: the war is over.'); }
+        printPaper(state, data);           // the last paper (once a month, so no repeat)
         return state;
       }
       state.turn += 1;
@@ -96,7 +98,7 @@ function settle(state, data, record = null, probe = null) {
       continue;
     }
     if (AUTO[phase.id]) AUTO[phase.id](state, data);
-    if (state.over) return state;          // someone won
+    if (state.over) { printPaper(state, data); return state; }   // someone won: the last paper
     state.phase += 1;
     if (state.pendingChoice) return state; // a question for the player waits (events.js)
     if (state.pendingBudget) return state; // a War Office budget waits (systems/economy.js)

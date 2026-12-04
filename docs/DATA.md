@@ -251,6 +251,14 @@ with at least `munitions`), `played` (the turn has been played). `arrow` (`from`
 | `cards[].history` | A short note from docs/HISTORY.md for the full-screen card |
 
 ## `headlines.json`: newspaper headlines (RULES.md §17)
+- `papers` — one per side: `masthead`, `place`, `price`, `side` and `enemy` (the
+  {side} and {enemy} placeholders), `lightLosses`, `censor`, `withheld`, `cables`.
+- `censored` — `"type:variant"` pairs that are defeats dressed up (the PASSED BY CENSOR
+  stamp).
+- `big-event` `triggers` — `{ variant, telegram | event, side }`: a telegram key or
+  event id sent this month starts that variant; it ends `-ours` when `side` is the
+  reader's side.
+
 `types` lists the headline types by `priority` (1 = game over … 6 = quiet). Each has
 `variants`: lists of 2–3 `{head, deck}` templates. `ours` is good news for the reader's
 side, `theirs` is bad news, spun by the censor. `placeholders` lists the `{words}` the
@@ -319,3 +327,20 @@ are in docs/HISTORY.md ("Drawing the map").
 (more crater stipple the more a territory is fought over) and pencil notes (a battle with
 6 or more steps lost). Open the game with `?demo` at the end of the address to see a
 sample war (`js/ui/demo.js`).
+
+## Newspaper and report-card additions (Milestone 13)
+- `victory.json` `butchersBill`: `milestones` (1, 5, 10, 15 million), `milestoneText`
+  ("THE BUTCHER'S BILL PASSES {millions} MILLION"), and `real` (the real casualties
+  for the report card; a nation not listed is counted with its `willCountsAgainst`).
+- `victory.json` `history`: the war as it ended on 11 November 1918: `date`, `result`,
+  `cities` (box id → `entente`, `germany` or `contested`; a city not listed was held
+  by the side it started on) and `will` (one line per nation).
+- `quotes.json` triggers (js/engine/newspaper.js `quoteFires`): `game_start`,
+  `month:YYYY-MM`, `quiet_month`, `first_unit_destroyed`, `butchers_bill_total:N`,
+  `failed_attack_with_4plus_steps_lost`, `attack_in_<terrain>` (in that terrain's bad
+  months), `first_green_<nation>_reinforcement`, `<nation>_declares_war`,
+  `first_<nation>_unit_arrives`, `first_attack_in_lanes:A-B[_from:YYYY-MM]`,
+  `<box name>_attacked_in:YYYY`, `<box name>_holds_after_N_attacks`,
+  `<nation>_takes_box_in_lanes:A-B_in:YYYY`. A test checks every quote's trigger is one
+  of these.
+- `phases.json`: the `newspaper` step now prints the paper (no more `until`).

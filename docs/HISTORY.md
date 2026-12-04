@@ -226,6 +226,18 @@ disagree, the range is given. Game values derived from them are tagged [balanced
   - Ludendorff told the leadership on 29 September that the front could not hold.
   → In the game, Germany loses when its Will hits 0.
 - **Armistice, 11 November 1918:**
+  - Who held the named cities that day (the report card, `data/victory.json` "history"):
+    the Allies had retaken **Lille** (17 October), **Bruges** (19 October; Ghent on
+    11 November), **Laon** (13 October), **St-Quentin** and **Cambrai** (October).
+    **Metz** (entered 18 November) and **Strasbourg** (22 November) were still German.
+    **Sedan–Mézières** was being fought for in the last days (accounts differ on who
+    entered Sedan and when), so the game calls it "being fought for".
+    Sources: the New Zealand papers of 19–21 October 1918 (paperspast.natlib.govt.nz),
+    historyofwar.org "The Hundred Days", armyheritage.org "Sedan and the A.E.F.",
+    and the French defence ministry's "La libération de l'Alsace". The St-Quentin and
+    Cambrai dates and Strasbourg's 22 November are from general histories and weren't
+    re-checked against a source in December 2026; only who held them on the day matters
+    to the game.
   - Germany had to leave France, Belgium and Alsace-Lorraine within 15 days.
   - The Allies occupied the Rhineland.
   - Germany handed over 5,000 guns, 25,000 machine guns, 1,700 aircraft and its U-boats.

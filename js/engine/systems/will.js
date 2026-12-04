@@ -112,9 +112,11 @@ export function suddenVictory(state, data) {
 }
 
 // End the war with a result.
-function finish(state, winner, reason) {
+//   how — 'armistice', or the sudden-victory rule's "if" ('owns', 'will-zero'), and
+//   which nation's Will broke (for the last newspaper and the report card)
+function finish(state, winner, reason, how = 'armistice', nation = null) {
   state.over = true;
-  state.result = { winner, reason };
+  state.result = { winner, reason, how, nation };
   addLog(state, reason);
 }
 
@@ -125,7 +127,7 @@ export function willPhase(state, data) {
   mutinies(state, data);
   zeroWillNoAttack(state, data);
   const sudden = suddenVictory(state, data);
-  if (sudden) { finish(state, sudden.winner, sudden.reason); return; }
+  if (sudden) { finish(state, sudden.winner, sudden.reason, sudden.if, sudden.nation || null); return; }
   if (state.turn >= state.turns) {
     const a = data.victory.armistice;
     const score = armisticeScore(state, data);

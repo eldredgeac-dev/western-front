@@ -1,5 +1,5 @@
 {
-  "_about": "Newspaper headline templates (RULES.md §17), 2–3 versions of each so they don't repeat. The paper picks the highest-priority type that happened this month. 'ours' is used when the news is good for the reader's side, 'theirs' when it's bad: your own paper spins it (victories GLORIOUS, defeats STRATEGIC READJUSTMENTS). Each template has a 'head' (the big headline) and a 'deck' (the line under it). Placeholders are listed in 'placeholders'. See docs/DATA.md.",
+  "_about": "Newspaper headline templates (RULES.md §17), 2–3 versions of each so they don't repeat. The paper picks the highest-priority type that happened this month. 'big-event' 'triggers' say which telegram or event starts each variant, and whose news it is ('side': the variant ends -ours when that is the reader's side). 'censored' lists the type:variant pairs that are defeats spun by the censor (the PASSED BY CENSOR stamp). 'ours' is used when the news is good for the reader's side, 'theirs' when it's bad: your own paper spins it (victories GLORIOUS, defeats STRATEGIC READJUSTMENTS). Each template has a 'head' (the big headline) and a 'deck' (the line under it). Placeholders are listed in 'placeholders'. See docs/DATA.md.",
   "placeholders": {
     "{box}": "the territory's name, e.g. AMIENS",
     "{lane}": "the lane's name, e.g. the Somme",
@@ -9,6 +9,13 @@
     "{old}": "the outgoing commander",
     "{new}": "the new commander"
   },
+  "papers": {
+    "_about": "The reader's paper (RULES.md §17, STYLE.md §7): one per side. 'side' and 'enemy' fill the {side} and {enemy} placeholders. With two players the paper is the first side's in data/nations.json.",
+    "entente": {"masthead": "THE DAILY DISPATCH", "place": "London & Paris", "price": "ONE PENNY", "side": "the Allies", "enemy": "Germany", "lightLosses": "Our losses light", "censor": "PASSED BY CENSOR", "withheld": "Figures withheld by the censor", "cables": "CABLES FROM ABROAD"},
+    "germany": {"masthead": "DIE KRIEGSZEITUNG", "place": "Berlin", "price": "10 PFENNIG", "side": "our armies", "enemy": "the Entente", "lightLosses": "Our losses light", "censor": "PASSED BY CENSOR", "withheld": "Figures withheld by the censor", "cables": "CABLES FROM ABROAD"}
+  },
+  "censored": ["named-box-captured:theirs", "box-captured:theirs", "biggest-battle:we-were-held", "big-event:mutiny-ours",
+    "big-event:us-entry-theirs", "big-event:russia-leaves-theirs", "game-over:armistice-lost", "game-over:paris-falls-theirs", "game-over:our-collapse"],
   "types": [
     {"id": "game-over", "priority": 1, "variants": {
       "armistice-won": [
@@ -44,7 +51,12 @@
         {"head": "{box} EVACUATED IN GOOD ORDER", "deck": "Enemy pays dearly for every yard"},
         {"head": "NEW POSITIONS BEFORE {box}", "deck": "The line holds firm behind the town"}]
     }},
-    {"id": "big-event", "priority": 3, "variants": {
+    {"id": "big-event", "priority": 3,
+     "triggers": [
+       {"variant": "mutiny", "telegram": "mutiny-start", "side": "entente"},
+       {"variant": "us-entry", "telegram": "usa-entry", "side": "entente"},
+       {"variant": "russia-leaves", "event": "russia", "side": "germany"}],
+     "variants": {
       "mutiny-ours": [
         {"head": "ARMY RESTED AND REORGANISED", "deck": "New leave arrangements announced for the troops"},
         {"head": "REST FOR OUR GALLANT TROOPS", "deck": "A pause to prepare the next blow"}],

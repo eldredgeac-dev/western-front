@@ -1,4 +1,4 @@
-# Rules — Western Front 1914–18 (Version 1.11)
+# Rules — Western Front 1914–18 (Version 1.12)
 
 These rules are the source of truth. The code must do what this file says.
 
@@ -19,7 +19,9 @@ heavier from 1918 (§6, §9.1, §15, §19). Version 1.10 (V2d) adds research fro
 steel helmets, trench mortars and flamethrowers, and a limit on trench-breaking bonuses
 (§9.2, §19.1, §19.5). Version 1.11 adds help for beginners who leave their reserves
 in the rear: an advisor warning at COMMIT, and on Recruit auto-reinforce (§13); it
-changes no numbers, and Recruit was re-run in the simulator (`docs/BALANCE.md`). It has been **balance-tested**: thousands of simulated computer-vs-computer games
+changes no numbers, and Recruit was re-run in the simulator (`docs/BALANCE.md`). Version
+1.12 builds the newspaper, the Butcher's Bill line, Real Voices and the end-of-war report
+card (§16–18); none of them changes how the game plays. It has been **balance-tested**: thousands of simulated computer-vs-computer games
 (see `docs/BALANCE.md`). Numbers marked **[balanced]** were tuned by that testing. Change
 them only if playtesting shows a problem, and then re-run `tools/wfsim.py`.
 
@@ -399,8 +401,9 @@ stored in `data/victory.json`) and shows:
   the likely result is within ±2;
 - "You are winning / ahead / level / behind / losing" for one player against the
   computer;
-- the score now and the forecast **in words**, never a bare signed number: "Germany
-  ahead by 28 · forecast: Entente edge" ("edge" when the middle half of wars don't
+- the score now and the forecast **in words**, never a bare signed number, in one line:
+  "Now: Germany leads by 29 · Forecast: Entente edge (you)", where "(you)" marks the
+  player's side" ("edge" when the middle half of wars don't
   agree, "victory" when they do, "stalemate" for a likely draw);
 - a needle on a scale from the Entente (left, as on the map) to Germany (right).
 It only forecasts: the result is still decided by the score at the armistice.
@@ -435,7 +438,8 @@ follows the same rules, so the levels only change the starting conditions shown 
   when its threat (§14 step 3) is above 0. If you tap COMMIT in your orders phase with
   idle units while a front territory is weak, the advisor warns once ("3 units idle in
   the rear … while the front is weak at Verdun") and shows the weakest territory; tap
-  COMMIT again to go ahead. Units with a move ordered this turn don't count.
+  COMMIT again to go ahead. Units with a move ordered this turn don't count. The ☰ menu
+  has an **Idle warning: on/off** switch (on to start with).
 - **Auto-reinforce (Recruit only, on by default; ☰ menu to switch off):** when you
   commit, after your own moves and before your attacks, your idle rear units move toward
   the most threatened front territories exactly as the computer moves its own (§14 step
@@ -566,14 +570,24 @@ casualties is killed. This scale was calibrated so that a typical full game tota
   - 5 million (triggers the Owen quote)
   - 10 million
   - 15 million
-- **End of game report card:** your totals next to the real ones. Real Western Front
+- **End of game report card** (a full screen when the war ends, after its last
+  newspaper): the result stamped across it (**ARMISTICE** if you won, **PEACE
+  NEGOTIATED** for a draw, **DEFEAT** if you lost; with two players a decided war is
+  ARMISTICE), your totals next to the real ones, and a **Play again** button. Belgian
+  casualties are counted with France's (as Belgian losses count against French Will).
+  Your totals next to the real ones. Real Western Front
   casualties were about Germany 7.5M, France 7.9M, Britain and Empire 3.9M, USA 0.45M.
   The report card also shows your Will and cities against 11 November 1918.
   Example: *"Your war cost 16.2 million casualties, 3.5 million fewer than history."*
+  Cities: who holds each named city against who held it on 11 November 1918
+  (`data/victory.json` "history", sources in docs/HISTORY.md); Will: each nation's
+  final Will with a line on how it really stood. ☰ → Report card shows it again.
 
 ## 17. The monthly newspaper
-At the end of every turn, a newspaper front page appears before the next month starts.
-It has four parts.
+At the end of every turn, a newspaper front page appears before the next month starts
+(the Newspaper step, after National Will). When the war ends, a last paper comes out at
+once, and putting it down opens the report card. It has four parts. With two players
+the paper is the Entente's; when the computer plays both sides there is no paper.
 
 1. **Masthead:** the paper of the side you play.
    - As the Entente: **THE DAILY DISPATCH** — London & Paris.
@@ -597,18 +611,23 @@ It has four parts.
    - Your victories are "GLORIOUS". Your defeats become "STRATEGIC READJUSTMENTS".
    - Your losses are reported as "light". The **Butcher's Bill** line underneath gives
      the true numbers, in small print: *"Figures withheld by the censor: 340,000."*
+     Your side's figures sit under a black redaction bar: tap it to read the number.
+   - A defeat dressed up (the list in `data/headlines.json` "censored") gets a red
+     **PASSED BY CENSOR** stamp.
 4. **"Elsewhere in the World":** 2–3 real headlines for that month from `data/news.json`.
    These cover sports, politics, other fronts and disasters, Dec 1914 – Nov 1918.
 
-Tap anywhere to dismiss it. Keep the last 12 papers in a **Newspaper Archive** reachable
+Tap anywhere to dismiss it (COMMIT waits until you have). Keep the last 12 papers in a **Newspaper Archive** reachable
 from the menu, so the player can scroll back through their war.
 
 ## 18. Real Voices
 Short real quotes from soldiers, poets and leaders appear at key moments. The full list
 and their triggers are in `data/quotes.json`.
 
-- Each quote appears **once per game**, in italics, under the newspaper headline or on the
-  relevant event pop-up, with who said it and when.
+- Each quote appears **once per game**, in italics, under the newspaper headline, with
+  who said it and when. **One quote per paper:** a quote tied to this month's events
+  comes first; one whose trigger stays true (a unit destroyed, the Bill's total, the
+  first green troops) waits for a later paper.
 - All quotes were published before 1929, so they're public domain. When adding more,
   keep to that rule.
 - Triggers include:
