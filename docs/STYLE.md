@@ -235,8 +235,8 @@ block), not cartoon soldiers.
   (Germany, right), with a brass needle at the forecast result and a faint paper band
   for the likely range. Beside it the verdict in IM Fell ("On course for an Entente
   victory"), brass when you're ahead and stamp-red when you're behind, and one small
-  line in words: "You are behind · Germany ahead by 12 · forecast: Entente edge" (never a
-  bare signed number). No animation.
+  line in words: "Now: Germany leads by 29 · Forecast: Entente edge (you)", with "(you)"
+  on the player's side (never a bare signed number). No animation.
 - **Nations screen:**
   - Like a ledger: ruled lines, Courier numbers, and the Will bar drawn as an ink
     gauge that drains.

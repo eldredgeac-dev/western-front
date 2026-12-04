@@ -42,6 +42,7 @@ export function findUnit(state, unitId) {
 // (RULES.md §9.4), unless its type can't be rebuilt (tanks).
 export function destroyUnit(state, data, unit) {
   state.units = state.units.filter((u) => u.id !== unit.id);
+  state.unitsDestroyed = (state.unitsDestroyed || 0) + 1;   // for Real Voices (newspaper.js)
   if (unitType(data, unit).rebuild) state.pool[unit.nation] = (state.pool[unit.nation] || 0) + 1;
 }
 

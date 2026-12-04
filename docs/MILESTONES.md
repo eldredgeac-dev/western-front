@@ -202,7 +202,8 @@ Do one milestone per Claude Code session. For each one:
   - Historical changes ask "Replace X with Y?". Sacking works, with its Will cost. The
     computer follows history.
 
-- [ ] **13. Newspaper, Butcher's Bill and Real Voices**
+- [ ] **13. Newspaper, Butcher's Bill and Real Voices** (built in Version 11.8; tick after
+  the phone checks)
   - A newspaper front page appears at the end of every turn: the masthead for your side,
     a generated headline (with `data/headlines.json` templates), propaganda spin, the
     Butcher's Bill line, and 2–3 real headlines from `data/news.json`.

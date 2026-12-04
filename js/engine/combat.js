@@ -422,7 +422,9 @@ export function applyCombatResult(state, data, plan, cell) {
     state.will[plan.payer] -= data.combat.futile.will;
     will[plan.payer] = (will[plan.payer] || 0) - data.combat.futile.will;
   }
-  state.battles.push({ box: target, month: currentMonth(state), stepsLost });
+  // the battle record (battles.js), with what the newspaper needs (newspaper.js):
+  // who attacked, whether the box fell, and the attacker's own losses
+  state.battles.push({ box: target, month: currentMonth(state), stepsLost, side: plan.side, taken, attackerLost: sum(attackerLost) });
   // dugIn: an R was turned into "+1 D, no retreat" (§9.4); moves: who fell back,
   // who was cut off and who advanced (for the battle report)
   return { a, d, retreat: r, dugIn: dug && cell.r, taken, futile, attackerLost, defenderLost, retreatLost, will, stepsLost,

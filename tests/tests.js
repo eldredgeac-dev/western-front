@@ -28,6 +28,9 @@ import { recordMonth, casualties, ledger, effectsOf, scoreReason } from '../js/e
 import { unseenTelegrams, markSeen, openQuestion, fill, sendTelegram } from '../js/engine/telegrams.js';
 import { rollOutcomes, attackAdvice, bestAttacks, battleReport, phaseGuide, phaseSummary, attackableBoxes, idleWarning } from '../js/engine/explain.js';
 import { tutorialPlan } from '../js/engine/tutorial.js';
+import { paperDate, readerSide, chooseHeadline, fillHeadline, monthBill, totalCasualties, quoteFires, knownTrigger, printPaper,
+  unreadPapers, markPaperRead } from '../js/engine/newspaper.js';
+import { reportCard, stampFor, billAgainstHistory, citiesAgainstHistory, willAgainstHistory } from '../js/engine/report.js';
 import { addOrder as queueOrder, commitOrders as commitQueued } from '../js/engine/orders.js';
 import { columnAverages, ratioColumn, planAttack, oddsPreview, resolveAttack, applyCombatResult,
   barrageMax, eligibleAttackers } from '../js/engine/combat.js';
@@ -440,15 +443,20 @@ test('barometer: early on it forecasts where the war is heading, not the raw sco
   check(!f.sure && f.headline.startsWith('Too close to call'), f.headline);
   check(f.change === null, 'no change in the first month');
   // in words, never a bare signed number (the score is +28 for Germany)
-  check(f.standing === 'Germany ahead by 28', f.standing);
-  check(f.words.startsWith('Germany ahead by 28 · forecast: ') && /edge|victory|stalemate/.test(f.outlook) && !/[+−]\d/.test(f.words), f.words);
+  // as Germany: "(you)" on Germany, the first mention of the player's side
+  check(f.standing === 'Germany (you) leads by 28', f.standing);
+  check(f.words.startsWith('Now: Germany (you) leads by 28 · Forecast: ') && /edge|victory|stalemate/.test(f.outlook) &&
+    !f.outlook.includes('(you)') && !/[+−]\d/.test(f.words), f.words);
+  const e = warForecast(forecastGame('1914-12', {}, 'entente'), bundle());
+  check(e.words === `Now: Germany leads by 28 · Forecast: ${e.lean === 'entente' ? 'Entente edge (you)' : e.outlook}`, e.words);
+  check(!warForecast(forecastGame('1914-12', {}, 'both'), bundle()).words.includes('(you)'), 'two players: no "(you)"');
 });
 
 test('barometer: late in the war it says who is on course to win, and whether that is you', () => {
   // October 1918, Germany 40 Will, France and Britain 70: score about −30
   let f = warForecast(forecastGame('1918-10', { ger: 40, fra: 70, gbr: 70 }, 'entente'), bundle());
   check(f.sure && f.lean === 'entente' && f.headline === 'On course for an Entente victory' && f.you === 'winning', JSON.stringify(f));
-  check(f.words === `Entente ahead by ${Math.round(-f.score)} · forecast: Entente victory`, f.words);
+  check(f.words === `Now: Entente (you) leads by ${Math.round(-f.score)} · Forecast: Entente victory`, f.words);
   f = warForecast(forecastGame('1918-10', { ger: 40, fra: 70, gbr: 70 }, 'germany'), bundle());
   check(f.you === 'losing', 'the same war from Germany: ' + f.you);
   f = warForecast(forecastGame('1918-10', { ger: 100, fra: 60, gbr: 60 }, 'germany'), bundle());
@@ -2310,6 +2318,8 @@ test('idle reserves: the advisor warns at Commit when rear units sit idle and th
   check(w && w.text.startsWith(`ADVISOR: ${idle.length} unit`) && w.text.includes('idle in the rear') && w.weak[0] === empty, w && w.text);
   const ordered = copyOf(s); ordered.orders = idle.map((u) => ({ kind: 'move', unit: u.id, to: u.box }));
   check(idleWarning(ordered, bundle(), 'entente') === null, 'units with orders aren\'t idle');
+  const quiet = copyOf(s); quiet.idleWarning = { entente: false };
+  check(idleWarning(quiet, bundle(), 'entente') === null, 'switched off in the menu: no warning');
   const fresh = copyOf(s); for (const u of fresh.units) u.idle = 1;
   check(idleWarning(fresh, bundle(), 'entente') === null, 'one month in the rear is fine');
 });
@@ -2947,6 +2957,158 @@ test('computer: uses the Nivelle Method in April 1917 (as tools/wfsim.py), never
   check(!french || a.commanders.fra.shiftUsed, 'used on a French attack in April');
 });
 
+// ---------------------------------------------------------------- Milestone 13: the newspaper
+// The data bundle with the newspaper files.
+const paperData = () => ({ ...bundle(), commanders: data.commanders, headlines: data.headlines, quotes: data.quotes, news: data.news });
+// A month's digest (newspaper.js monthDigest) made by hand.
+const digestOf = (extra = {}) => ({ month: '1916-06', turn: 19, battles: [], telegrams: new Set(), events: new Set(), commanders: [],
+  over: false, result: null, ...extra });
+const headlineOf = (extra, reader = 'entente', state = started()) => chooseHeadline(digestOf(extra), state, paperData(), reader);
+
+test('newspaper: the date is the last day of the month, with its weekday', () => {
+  check(paperDate('1915-09') === 'Thursday, 30 September 1915', paperDate('1915-09'));
+  check(paperDate('1914-12') === 'Thursday, 31 December 1914', paperDate('1914-12'));
+  check(paperDate('1918-11') === 'Saturday, 30 November 1918', paperDate('1918-11'));
+});
+
+test('newspaper: the headline is the highest-priority thing that happened (RULES.md §17)', () => {
+  check(headlineOf({}).type === 'quiet', 'nothing happened: quiet');
+  // the biggest battle: who held whom
+  const battle = (box, side, steps, taken = false) => ({ box, side, stepsLost: steps, taken, attackerLost: steps });
+  let h = headlineOf({ battles: [battle('l06-e1', 'germany', 3), battle('l11-e1', 'germany', 8)] });
+  check(h.type === 'biggest-battle' && h.variant === 'we-held' && h.values.box === 'Verdun', 'the biggest battle: ' + JSON.stringify(h));
+  h = headlineOf({ battles: [battle('l11-e1', 'germany', 8)] }, 'germany');
+  check(h.variant === 'we-were-held', 'from Germany\'s paper the failed attack is spun: ' + h.variant);
+  // a territory taken beats a bigger battle; a named one beats both, the biggest VP first
+  h = headlineOf({ battles: [battle('l11-e1', 'germany', 12), battle('l06-g1', 'entente', 3, true)] });
+  check(h.type === 'box-captured' && h.variant === 'ours', JSON.stringify(h));
+  h = headlineOf({ battles: [battle('l06-g1', 'entente', 3, true), battle('l09-e2', 'germany', 2, true), battle('l07-e3', 'germany', 2, true)] });
+  check(h.type === 'named-box-captured' && h.variant === 'theirs' && h.values.box === 'Paris', 'Paris (15 VP) before Reims: ' + JSON.stringify(h));
+  // the big events, from their telegrams and events (data/headlines.json triggers)
+  check(headlineOf({ telegrams: new Set(['usa-entry']) }).variant === 'us-entry-ours', 'the Americans, from the Entente');
+  check(headlineOf({ telegrams: new Set(['usa-entry']) }, 'germany').variant === 'us-entry-theirs', 'the Americans, from Germany');
+  check(headlineOf({ telegrams: new Set(['mutiny-start']) }).variant === 'mutiny-ours', 'our own mutiny');
+  check(headlineOf({ events: new Set(['russia']) }, 'germany').variant === 'russia-leaves-ours', 'Russia, from Germany');
+  h = headlineOf({ commanders: [{ key: 'fra', card: 'petain', replaced: 'nivelle', how: 'chosen' }] });
+  check(h.type === 'big-event' && h.variant === 'new-commander' && h.values.old === 'Nivelle' && h.values.new === 'Pétain', JSON.stringify(h));
+  check(headlineOf({ telegrams: new Set(['usa-entry']), battles: [battle('l06-g1', 'entente', 3, true)] }).type === 'big-event', 'a big event beats a plain capture');
+});
+
+test('newspaper: the end of the war has its own headlines', () => {
+  const over = (result) => ({ over: true, result });
+  check(headlineOf(over({ winner: 'germany', how: 'owns' })).variant === 'paris-falls-theirs', 'Paris falls, Entente paper');
+  check(headlineOf(over({ winner: 'germany', how: 'owns' }), 'germany').variant === 'paris-falls-ours', 'Paris falls, German paper');
+  check(headlineOf(over({ winner: 'entente', how: 'will-zero', nation: 'ger' })).variant === 'enemy-collapse', 'Germany collapses');
+  check(headlineOf(over({ winner: 'entente', how: 'will-zero', nation: 'ger' }), 'germany').variant === 'our-collapse', 'from Berlin');
+  check(headlineOf(over({ winner: 'draw', how: 'armistice' })).variant === 'stalemate', 'a stalemate peace');
+  check(headlineOf(over({ winner: 'entente', how: 'armistice' })).variant === 'armistice-won', 'won');
+  check(headlineOf(over({ winner: 'entente', how: 'armistice' }), 'germany').variant === 'armistice-lost', 'lost');
+  const f = fillHeadline({ head: '{box} TAKEN!', deck: '{side} drive forward' }, { box: 'Amiens', side: 'the Allies' });
+  check(f.head === 'AMIENS TAKEN!' && f.deck === 'The Allies drive forward', JSON.stringify(f));
+  for (const t of data.headlines.types) for (const v of Object.keys(t.variants)) check(v, t.id);
+  for (const c of data.headlines.censored) {
+    const [type, variant] = c.split(':');
+    check(data.headlines.types.find((t) => t.id === type).variants[variant], 'censored entry exists: ' + c);
+  }
+});
+
+test('newspaper: the Butcher\'s Bill maths (RULES.md §16: 85,000 a step, to the nearest 1,000)', () => {
+  const s = copyOf(started());
+  s.lostThisTurn = { fra: 2, ger: 1, gbr: 0, bel: 1 };
+  const b = monthBill(s, paperData(), 'entente');
+  check(b.total === 4 * 85000 && b.ours === 3 * 85000 && b.theirs === 85000, JSON.stringify(b));
+  check(b.nations[0].id === 'fra' && b.nations[0].casualties === 170000 && !b.nations.some((n) => n.id === 'gbr'), 'biggest first, none for 0');
+  s.lossesTotal = { fra: 10, ger: 6 };
+  check(totalCasualties(s, paperData()) === (10 + 6 + 4) * 85000, 'the running total: earlier months + this one');
+  check(casualties(paperData(), 3).killed === 51000, 'killed: 1 in 5 of 255,000');
+});
+
+test('newspaper: Real Voices triggers (data/quotes.json), each understood', () => {
+  for (const q of data.quotes.quotes) check(knownTrigger(q.trigger), 'unknown trigger ' + q.trigger);
+  const s = copyOf(started());
+  const ctx = (extra = {}, more = {}) => ({ digest: digestOf(extra), state: s, data: paperData(), type: 'biggest-battle', total: 0, ...more });
+  const fight = (box, side, month, extra = {}) => ({ box, side, month, stepsLost: 3, taken: false, attackerLost: 1, ...extra });
+  check(quoteFires('game_start', ctx({ turn: 1 })) && !quoteFires('game_start', ctx()), 'game start');
+  check(quoteFires('month:1916-06', ctx()) && !quoteFires('month:1916-07', ctx()), 'a month');
+  check(quoteFires('quiet_month', ctx({}, { type: 'quiet' })) && !quoteFires('quiet_month', ctx()), 'a quiet month');
+  const flanders = 'first_attack_in_lanes:1-3_from:1915-05';
+  check(quoteFires(flanders, ctx({ month: '1915-06', battles: [fight('l02-e1', 'germany', '1915-06')] })), 'Flanders attack in June 1915');
+  check(!quoteFires(flanders, ctx({ month: '1915-04', battles: [fight('l02-e1', 'germany', '1915-04')] })), 'not before May 1915');
+  check(!quoteFires(flanders, ctx({ month: '1915-06', battles: [fight('l06-e1', 'germany', '1915-06')] })), 'not on the Somme');
+  check(quoteFires('verdun_attacked_in:1916', ctx({ battles: [fight('l11-e1', 'germany', '1916-06')] })), 'Verdun attacked in 1916');
+  check(!quoteFires('verdun_attacked_in:1916', ctx({ month: '1917-06', battles: [fight('l11-e1', 'germany', '1917-06')] })), 'not 1917');
+  s.battles = [1, 2, 3].map(() => fight('l11-e1', 'germany', '1916-06'));
+  check(quoteFires('verdun_holds_after_3_attacks', ctx({ battles: s.battles })), 'Verdun holds after 3 attacks');
+  const lost = copyOf(s); lost.boxes['l11-e1'].owner = 'germany';
+  check(!quoteFires('verdun_holds_after_3_attacks', { ...ctx({ battles: s.battles }), state: lost }), 'not once it fell');
+  check(quoteFires('failed_attack_with_4plus_steps_lost', ctx({ battles: [fight('l06-g1', 'entente', '1916-06', { attackerLost: 4 })] })), 'a bloody failure');
+  check(!quoteFires('failed_attack_with_4plus_steps_lost', ctx({ battles: [fight('l06-g1', 'entente', '1916-06', { attackerLost: 4, taken: true })] })), 'not if it worked');
+  check(quoteFires('attack_in_mud', ctx({ month: '1917-10', battles: [fight('l02-g1', 'entente', '1917-10')] })), 'Passchendaele mud in October');
+  check(!quoteFires('attack_in_mud', ctx({ month: '1917-06', battles: [fight('l02-g1', 'entente', '1917-06')] })), 'no mud in June');
+  check(quoteFires('butchers_bill_total:5000000', ctx({}, { total: 5000000 })) && !quoteFires('butchers_bill_total:5000000', ctx({}, { total: 4999000 })), '5 million');
+  const drive = 'ger_takes_box_in_lanes:1-6_in:1918';
+  check(quoteFires(drive, ctx({ month: '1918-04', battles: [fight('l04-e1', 'germany', '1918-04', { taken: true })] })), 'the 1918 drive');
+  check(!quoteFires(drive, ctx({ month: '1918-04', battles: [fight('l10-e1', 'germany', '1918-04', { taken: true })] })), 'not in lane 10');
+  const usa = copyOf(s); usa.usaEntry = '1916-06';
+  check(quoteFires('usa_declares_war', { ...ctx(), state: usa }) && !quoteFires('usa_declares_war', ctx()), 'the USA declares war');
+  check(!quoteFires('first_unit_destroyed', ctx()), 'no unit destroyed yet');
+});
+
+test('newspaper: a paper each month for the player, each quote once, the last 12 kept', () => {
+  let s = beginGame(newGame(data.scenario, 5, paperData(), { player: 'entente', level: 'regular' }), paperData());
+  check(!(s.papers || []).length, 'no paper before the first month ends');
+  const turn = s.turn;
+  for (let i = 0; i < 20 && s.turn === turn; i++) s = endPhase(s, paperData());
+  const first = s.papers[0];
+  check(first && first.month === '1914-12' && first.side === 'entente' && first.date === 'Thursday, 31 December 1914', JSON.stringify(first));
+  check(first.quotes.join() === 'grey-lamps' && first.head && first.cables.length >= 2 && first.cables.length <= 3, 'Grey, a headline, 2–3 cables');
+  check(unreadPapers(s).length === 1 && unreadPapers(markPaperRead(s, first.n)).length === 0, 'unread until put down');
+  for (let i = 0; i < 400 && currentMonth(s) < '1916-03' && !s.over; i++) {
+    if (s.pendingCommander) s = answerCommander(s, paperData(), s.pendingCommander[0].key, s.pendingCommander[0].offers[0]);
+    else s = s.pendingChoice ? chooseOption(s, paperData(), pendingChoice(s, paperData()).aiChoice) : endPhase(s, paperData());
+  }
+  check(s.papers.length === 12 && s.papers[11].month === '1916-02' && s.papersPrinted === 15, `${s.papers.length} kept, ${s.papersPrinted} printed`);
+  check(new Set(s.quotesUsed).size === s.quotesUsed.length, 'no quote twice');
+  check(!s.papers.some((p, i) => i && p.head === s.papers[i - 1].head), 'never the same headline two months running');
+  const ai = beginGame(newGame(data.scenario, 5, paperData(), { player: 'both' }), paperData());
+  ai.controllers = { entente: 'ai', germany: 'ai' };
+  check(printPaper(ai, paperData()) === null, 'no paper when the computer plays both sides');
+});
+
+test('newspaper: when the war ends, a last paper and the report card', () => {
+  let s = beginGame(newGame(data.scenario, 5, paperData(), { player: 'entente', level: 'regular' }), paperData());
+  s = copyOf(s); s.will.ger = 1; s.lostThisTurn.ger = 6;     // 6 steps: Germany's Will reaches 0
+  for (let i = 0; i < 20 && !s.over; i++) s = endPhase(s, paperData());
+  check(s.over && s.result.winner === 'entente' && s.result.how === 'will-zero', JSON.stringify(s.result));
+  const last = s.papers[s.papers.length - 1];
+  check(last.final && last.type === 'game-over' && last.variant === 'enemy-collapse' && /GERMANY|COLLAPSE/.test(last.head), JSON.stringify(last));
+  const r = reportCard(s, paperData());
+  check(r.stamp === 'ARMISTICE' && r.outcome === 'won' && r.early, r.stamp);
+  check(r.bill.real === 7500000 + 7900000 + 3900000 + 450000 && /fewer than history/.test(r.bill.sentence), r.bill.sentence);
+  check(r.will.find((w) => w.id === 'ger').end === 0 && /abdicated/.test(r.will.find((w) => w.id === 'ger').history), 'Will against history');
+  const lost = copyOf(s); lost.controllers = { entente: 'ai', germany: 'human' };
+  check(stampFor(lost).stamp === 'DEFEAT', 'from Germany: DEFEAT');
+  const draw = copyOf(s); draw.result = { winner: 'draw' };
+  check(stampFor(draw).stamp === 'PEACE NEGOTIATED', 'a draw');
+});
+
+test('report card: the Butcher\'s Bill and the cities against history', () => {
+  const s = copyOf(started());
+  s.lossesTotal = { ger: 10, fra: 4, bel: 2, gbr: 3 };
+  const b = billAgainstHistory(s, paperData());
+  const fra = b.rows.find((r) => r.id === 'fra');
+  check(fra.yours === 6 * 85000 && /Belgium/.test(fra.name), 'Belgium counted with France: ' + JSON.stringify(fra));
+  check(b.yours === 19 * 85000 && b.sentence === `Your war cost 1.6 million casualties, ${((b.real - b.yours) / 1e6).toFixed(1)} million fewer than history.`, b.sentence);
+  s.lossesTotal = { ger: 120, fra: 110, gbr: 60, usa: 10 };
+  check(/more than history/.test(billAgainstHistory(s, paperData()).sentence), 'more than history');
+  const c = citiesAgainstHistory(started(), paperData());
+  const row = (name) => c.rows.find((r) => r.name === name);
+  check(row('Lille').yours === 'germany' && row('Lille').history === 'entente', 'Lille: German-held in 1914, retaken by 11 November 1918');
+  check(row('Metz').history === 'germany' && row('Paris').history === 'entente' && row('Paris').vp === 15, 'Metz German, Paris French');
+  check(c.rows[0].name === 'Paris' && c.same < c.total, 'biggest first; the 1914 line differs from 1918');
+  check(willAgainstHistory(started(), paperData()).every((w) => w.history), 'a note for every nation at war');
+});
+
 export async function runAll(loadJson, loadText) {
   const results = [];
   try {
@@ -2964,6 +3126,8 @@ export async function runAll(loadJson, loadText) {
     data.events = await loadJson('data/events.json');
     data.ai = await loadJson('data/ai.json');
     data.headlines = await loadJson('data/headlines.json');
+    data.quotes = await loadJson('data/quotes.json');
+    data.news = await loadJson('data/news.json');
     data.economy = await loadJson('data/economy.json');
     data.tutorial = await loadJson('data/tutorial.json');
     data.help = await loadJson('data/help.json');

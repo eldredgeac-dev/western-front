@@ -756,10 +756,9 @@ html, body {
 .baro-text { display: grid; min-width: 0; line-height: 1.2; }
 .baro-headline { font: 1.02rem var(--font-place); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .baro-detail { font-size: 0.8rem; color: var(--paper-dark); }   /* may wrap between its parts on a narrow phone */
-.baro-part, .baro-you { white-space: nowrap; }
+.baro-part { white-space: nowrap; }
 .barometer[data-you="winning"] .baro-headline, .barometer[data-you="ahead"] .baro-headline { color: var(--brass); }
 .barometer[data-you="losing"] .baro-headline, .barometer[data-you="behind"] .baro-headline { color: var(--stamp-red); }
-.baro-you { font-weight: 700; color: var(--telegram); }
 
 /* ---------- The phase guide strip: one line saying what you can do now (tap it for the
    full sentence), and Best attacks in your attack phase ---------- */
@@ -1055,3 +1054,75 @@ body.coaching .locator { display: none; }
 .slip-card-shift { display: flex; flex-direction: column; align-items: flex-start; width: 100%; margin: 8px 0 0; text-align: left; color: var(--ink); border-color: var(--ink); }
 .slip-card-shift[aria-pressed="true"] { background: var(--brass); color: var(--leather); }
 .slip-card-shift-text { font-size: 0.9rem; font-weight: 400; }
+
+/* ---------- The monthly newspaper (RULES.md §17, STYLE.md §7, js/ui/newspaper.js).
+   Aged paper, a Playfair masthead with a thin double rule, one giant headline, two
+   narrow columns that become one on a folded phone. It drops onto the desk with a
+   slight tilt and settles: no spinning. */
+.paper-host { z-index: 24; }
+.paper-desk { min-height: 100%; display: flex; flex-direction: column; align-items: center; cursor: pointer; outline: none; }
+.paper {
+  width: 100%; max-width: 620px; margin: 6px auto 8px; padding: 12px 14px 14px;
+  background: var(--paper); color: var(--ink); border-radius: 2px; box-shadow: 0 3px 14px var(--leather);
+  font: 0.95rem/1.4 var(--font-ui); position: relative;
+}
+.paper-archive .paper { margin: 14px 0; box-shadow: none; border: 1px solid var(--paper-dark); }
+.paper-arrive { animation: paper-drop 0.45s ease-out; }
+@keyframes paper-drop {
+  from { transform: translateY(-24px) rotate(2deg); opacity: 0; }
+  60% { transform: translateY(2px) rotate(-0.5deg); opacity: 1; }
+  to { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .paper-arrive { animation: none; } }
+.paper-mast { text-align: center; border-bottom: 3px double var(--ink); padding-bottom: 4px; }
+.paper-place { margin: 0; font: 0.75rem var(--font-type); letter-spacing: 0.25em; text-transform: uppercase; color: var(--ink-faded); }
+.paper-name { margin: 2px 0; font: 900 clamp(1.6rem, 8vw, 2.6rem)/1.05 var(--font-title); letter-spacing: 0.02em; }
+.paper-dateline { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0 0; padding-top: 3px;
+  border-top: 1px solid var(--ink); font: 0.78rem var(--font-type); }
+.paper-head { margin: 10px 0 2px; font: 900 clamp(1.7rem, 9vw, 2.8rem)/1.02 var(--font-title); text-align: center; overflow-wrap: anywhere; }
+.paper-deck { margin: 0 0 8px; font: italic 1.02rem/1.3 var(--font-place); text-align: center; }
+.paper-stamp {
+  display: table; margin: 0 4px 6px auto; padding: 2px 8px;
+  border: 3px double var(--stamp-red); color: var(--stamp-red); font: 700 0.8rem var(--font-type);
+  letter-spacing: 0.15em; transform: rotate(-8deg); opacity: 0.85; pointer-events: none;
+}
+.paper-quote { margin: 8px 0; padding-top: 6px; border-top: 1px solid var(--ink); }
+.paper-quote-text { margin: 0; font: italic 1.05rem/1.35 var(--font-place); }
+.paper-quote-who { margin-top: 2px; font-size: 0.8rem; text-align: right; color: var(--ink-faded); }
+.paper-quote-note { margin: 2px 0 0; font-size: 0.75rem; color: var(--ink-faded); text-align: right; }
+.paper-cols { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 8px; border-top: 1px solid var(--ink); padding-top: 8px; }
+@media (min-width: 520px) { .paper-cols { grid-template-columns: 1fr 1fr; } .paper-cables { border-left: 1px solid var(--ink); padding-left: 10px; } }
+.paper-col-head { margin: 0 0 4px; font: 700 0.85rem var(--font-type); letter-spacing: 0.15em; }
+.paper-bill { border: 1px solid var(--ink); padding: 6px 8px; font: 0.85rem/1.45 var(--font-type); }
+.paper-bill-light { margin: 0; font-weight: 700; }
+.paper-bill-line { margin: 2px 0; }
+.paper-bill-list { margin: 2px 0; padding-left: 16px; }
+.paper-small { margin: 4px 0 0; font-size: 0.75rem; color: var(--ink-faded); }
+.paper-milestone { margin: 6px 0 0; padding-top: 4px; border-top: 1px dashed var(--ink); font-weight: 700; }
+.paper-cable { margin: 0 0 6px; font-size: 0.85rem; line-height: 1.3; }
+.paper-cable-date { font: 700 0.75rem var(--font-type); }
+.paper-dismiss { margin: 0 0 12px; color: var(--telegram); font: 0.9rem var(--font-place); text-align: center; }
+/* the censor's black bar: tap to read the figure (a 44 px tap area around a thin bar) */
+.redaction {
+  display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); margin: 0; padding: 0 2px;
+  border: none; background: none; color: inherit; font: inherit; cursor: pointer; vertical-align: middle;
+}
+.redaction-text { background: var(--ink); color: var(--ink); padding: 0 3px; border-radius: 1px; }
+.redaction.revealed .redaction-text { background: none; color: var(--stamp-red); text-decoration: underline; }
+
+/* ---------- The END-OF-WAR REPORT CARD */
+.report-host { z-index: 26; }
+.report { max-width: 720px; }
+.report-stamp {
+  display: inline-block; margin: 14px 0 6px; padding: 4px 14px;
+  border: 4px double var(--stamp-red); color: var(--stamp-red);
+  font: 900 clamp(1.8rem, 10vw, 3rem)/1.05 var(--font-title); letter-spacing: 0.06em; transform: rotate(-4deg);
+}
+.report-draw { border-color: var(--ink); color: var(--ink); }
+.report-reason { margin: 4px 0 8px; font: 1.1rem/1.35 var(--font-place); }
+.report-table { width: 100%; border-collapse: collapse; margin: 6px 0; font: 0.85rem/1.4 var(--font-type); }
+.report-table th { text-align: left; border-bottom: 1px solid var(--ink); font-weight: 700; }
+.report-table td, .report-table th { padding: 3px 4px; vertical-align: top; }
+.report-table td + td, .report-table th + th { text-align: right; }
+.report-bill tr:last-child td { border-top: 1px solid var(--ink); font-weight: 700; }
+.report-map { color: var(--ink); border-color: var(--ink); }

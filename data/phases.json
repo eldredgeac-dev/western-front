@@ -1,5 +1,5 @@
 {
-  "_about": "The phases of each turn, in order (RULES.md §7). 'side' + 'kind' phases wait for orders (move or attack); 'auto' phases run by themselves when End Phase reaches them. Some auto phases only log a note until their milestone arrives (see 'until'). See docs/DATA.md. A move phase with 'attackPhase' is one orders phase for a player: moves and attacks are queued together and carried out with one COMMIT (moves first, then that attack phase's attacks); 'ordersName' is what the screen calls it (RULES.md §7).",
+  "_about": "The phases of each turn, in order (RULES.md §7). 'side' + 'kind' phases wait for orders (move or attack); 'auto' phases run by themselves when End Phase reaches them. See docs/DATA.md. A move phase with 'attackPhase' is one orders phase for a player: moves and attacks are queued together and carried out with one COMMIT (moves first, then that attack phase's attacks); 'ordersName' is what the screen calls it (RULES.md §7).",
   "phases": [
     {"id": "events", "name": "Events and reinforcements", "auto": true},
     {"id": "commanders", "name": "Commanders", "auto": true},
@@ -12,6 +12,6 @@
     {"id": "dig-in", "name": "Dig in", "auto": true},
     {"id": "replacements", "name": "Replacements", "auto": true},
     {"id": "will", "name": "National Will and victory", "auto": true},
-    {"id": "newspaper", "name": "Newspaper", "auto": true, "until": "Milestone 13"}
+    {"id": "newspaper", "name": "Newspaper", "auto": true}
   ]
 }

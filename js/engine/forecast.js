@@ -33,9 +33,9 @@ function sideOf(data, score) {
 //   lean       — 'germany', 'entente' or 'draw': where the median war ends
 //   sure       — true when even the middle half of wars agree on the result
 //   headline   — e.g. "On course for an Entente victory", "Too close to call, leaning Germany"
-//   standing   — who leads on the score now, in words: "Germany ahead by 28", "Level on the score"
+//   standing   — who leads on the score now: "Germany leads by 28", "level"
 //   outlook    — the forecast in a word or two: "Entente edge", "German victory", "stalemate"
-//   words      — both together: "Germany ahead by 28 · forecast: Entente edge"
+//   words      — the line: "Now: Germany leads by 28 · Forecast: Entente edge (you)"
 //   you        — for one player against the computer: 'winning', 'ahead', 'level', 'behind'
 //                or 'losing' (null with two players)
 export function warForecast(state, data) {
@@ -58,20 +58,32 @@ export function warForecast(state, data) {
   else if (sure) headline = `On course for ${article(lean)} ${adjective(lean)} victory`;
   else if (lean === 'draw') headline = 'Heading for a stalemate peace';
   else headline = `Too close to call, leaning ${name(lean)}`;
-  // in plain words, never a bare signed number: "Germany ahead by 28 · forecast: Entente edge"
+  // One clear line in words, never a bare signed number:
+  //   "Now: Germany leads by 29 · Forecast: Entente edge (you)"
+  // "(you)" marks the first mention of the player's side (one player only).
   const a = data.victory.armistice;
+  const player = humanSide(state);
+  let tagged = false;
+  const you = (side, text) => { if (side !== player || tagged) return text; tagged = true; return `${text} (you)`; };
   const ahead = Math.round(Math.abs(score));
-  const standing = ahead === 0 ? 'Level on the score' : `${name(score > 0 ? a.aboveMargin : a.belowMargin)} ahead by ${ahead}`;
-  const outlook = lean === 'draw' ? 'stalemate' : `${adjective(lean)} ${sure ? 'victory' : 'edge'}`;
-  const words = `${standing} · forecast: ${outlook}`;
+  const leader = score > 0 ? a.aboveMargin : a.belowMargin;
+  const standing = ahead === 0 ? 'level' : `${you(leader, name(leader))} leads by ${ahead}`;
+  const outlook = lean === 'draw' ? 'stalemate' : you(lean, `${adjective(lean)} ${sure ? 'victory' : 'edge'}`);
+  const words = `Now: ${standing} · Forecast: ${outlook}`;
   return { score, change, projected, low, high, lean, sure, headline, standing, outlook, words, you: youAre(state, lean, sure) };
+}
+
+// The one player's side against the computer, or null (two players, or none).
+function humanSide(state) {
+  const humans = Object.entries(state.controllers || {}).filter(([, c]) => c === 'human').map(([side]) => side);
+  return humans.length === 1 ? humans[0] : null;
 }
 
 // From the player's side, when one player plays against the computer.
 function youAre(state, lean, sure) {
-  const humans = Object.entries(state.controllers || {}).filter(([, c]) => c === 'human').map(([side]) => side);
-  if (humans.length !== 1) return null;
+  const player = humanSide(state);
+  if (!player) return null;
   if (lean === 'draw') return 'level';
-  if (lean === humans[0]) return sure ? 'winning' : 'ahead';
+  if (lean === player) return sure ? 'winning' : 'ahead';
   return sure ? 'losing' : 'behind';
 }

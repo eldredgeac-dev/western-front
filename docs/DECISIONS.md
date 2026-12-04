@@ -994,6 +994,60 @@ I'll change it.
      "Germany" without "the"). 229 pass. Checked in a 390 × 844 touch browser: the
      warning, the menu switch, the barometer line, and the Pershing card greying COMMIT.
 
+### Milestone 13: the newspaper, the Butcher's Bill, Real Voices, the report card (Version 11.8, RULES.md 1.12)
+174. **First, two small things you asked for.** ☰ → **Idle warning: on/off** (on to start
+     with, every level, saved with the campaign). The barometer is one line: "Now:
+     Germany leads by 29 · Forecast: Entente edge (you)". "(you)" goes on the first
+     mention of your side, so as the Entente in 1914 it's on the forecast, and once
+     you lead it's on "Now". With two players there's no "(you)".
+175. **The report card comes first** (your priority). When the war ends, the last paper
+     comes out at once ("COLLAPSE BEHIND THE ENEMY LINES", "PARIS FALLS!" …). Putting it
+     down opens a full screen: the stamp (ARMISTICE / PEACE NEGOTIATED / DEFEAT), the
+     reason, the Butcher's Bill against the real figures with the "Your war cost …"
+     sentence, each nation's Will with a line on how it stood on 11 November 1918, the
+     named cities against that day, then **Play again** (the New Campaign screen) and
+     **Look at the map**. ☰ → Report card brings it back. With two players a decided
+     war is stamped ARMISTICE.
+176. **11 November 1918** (data/victory.json "history", HISTORY.md): the Allies had
+     Lille, Bruges, Laon, St-Quentin and Cambrai back; Germany still held Metz and
+     Strasbourg; Sedan–Mézières is "being fought for" (sources disagree on the day) and
+     counts as matching either way. The Will lines are words, not numbers, because
+     there were no real Will figures.
+177. **The paper** (RULES.md §17, STYLE.md §7): masthead per side (THE DAILY DISPATCH,
+     London & Paris, ONE PENNY / DIE KRIEGSZEITUNG, Berlin, 10 PFENNIG) with the double
+     rule and the date of the month's last day; one giant headline and its deck; a
+     boxed Courier Butcher's Bill ("Our losses light", your side's figures under black
+     bars you tap to read, "Figures withheld by the censor", the war's total and any
+     milestone); CABLES FROM ABROAD (2–3 from data/news.json); a red PASSED BY CENSOR
+     stamp on a defeat dressed up. It drops with a slight tilt and settles (none with
+     Reduce Motion). COMMIT waits until it's put down, and cards and telegrams come
+     after it. ☰ → Newspaper archive: the last 12.
+178. **Headline choice** follows the §17 priorities. Interpretations: "the biggest
+     battle" is the most steps lost; mutinies, US entry and Russia come from their
+     telegram or event that month (the `triggers` in data/headlines.json, so no names in
+     the engine); a commander change is a new card that replaced another. The version
+     of a headline is picked by its own seeded stream (never the game's dice) and never
+     repeats last month's headline.
+179. **Real Voices:** one quote per paper, so each gets its moment. I first allowed two,
+     and December 1914 printed Grey next to Owen's 'Futility' (a unit had been
+     destroyed). Now a quote tied to the month goes first and a "lasting" one
+     (first unit destroyed, the 5 million Bill, Kitchener's first green troops) waits
+     for a later month. Quotes show in the paper only, not on telegrams.
+180. **The Butcher's Bill line** is this month's casualties by nation at 85,000 a step,
+     to the nearest 1,000, biggest first; milestones at 1, 5, 10 and 15 million appear
+     once each. The Nations screen already had the running totals.
+181. **Records added (no rule change):** each battle now also notes who attacked,
+     whether the territory fell and the attacker's losses; a count of units destroyed;
+     and how the war ended (`state.result.how`). Older saves work: they simply have no
+     papers yet.
+182. **Tests:** 8 new (the paper's date; headline priorities and spin; the end-of-war
+     headlines; the Bill maths; every quote trigger understood and the main ones firing
+     and not firing; a paper each month with Grey first, 12 kept, no quote twice; the
+     last paper and the report card; the Bill and cities against history) and the
+     barometer and idle-warning tests extended. 237 pass. Checked in a 390 × 844 touch
+     browser: the paper, the redaction bar, the archive, ending a war, the report card,
+     Play again. Speed: PERFORMANCE.md, no change beyond noise.
+
 ## Questions for you (milestone 12)
 5. **Approve the AI fix in decision 128? — answered: yes.** Applied. With 200 wars the
    game's engine went from Germany 57 / Entente 33 / draw 11 to **45 / 37 / 18**, inside
@@ -1078,6 +1132,15 @@ iPhone:
       or tumbles, and telegrams appear without sliding up.
 - [ ] **The share sheet.** Title screen → Export save opens the share sheet; save to
       Files, then Import save that file: the game opens at the same point.
+
+New in Version 11.8 (not yet played through):
+- [ ] **The newspaper.** Commit to the end of December 1914: THE DAILY DISPATCH drops onto
+      the desk with Grey's words. Tap a black bar in the Butcher's Bill: the figure
+      shows and the paper stays. Tap the paper: it goes, then the month's cards and
+      telegrams. ☰ → Newspaper archive. Folded and unfolded: do the columns read well?
+- [ ] **The report card.** Play a war to its end (or let Germany's Will run out): the last
+      paper, then the stamp and the tables. Play again opens New Campaign.
+- [ ] **The barometer line and ☰ → Idle warning** read as you asked.
 
 ### Ticked by the browser playthrough (Version 11.6)
 - [x] **The war barometer (Version 11.6).** Hard-refresh; the title should say Version

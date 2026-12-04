@@ -264,8 +264,9 @@ export function battleReport(data, action) {
 // months while front territories are weak. null when there's nothing to say, or when
 // auto-reinforce (Recruit) will move them up anyway.
 //   → { units: [unit ids], weak: [box ids, most threatened first], text }
+//   The player can switch it off in the ☰ menu: state.idleWarning[side] === false.
 export function idleWarning(state, data, side) {
-  if (!data.ai || autoReinforceOn(state, data, side)) return null;
+  if (!data.ai || autoReinforceOn(state, data, side) || (state.idleWarning || {})[side] === false) return null;
   const idle = idleRearUnits(state, data, side);
   const weak = weakFront(state, data, side);
   if (!idle.length || !weak.length) return null;
