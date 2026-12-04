@@ -16,12 +16,17 @@ import { recordMonth } from './history.js';
 import { hasEconomy, warOfficePhase, applyBudget } from './systems/economy.js';
 import { commandersPhase, answerQuestion } from './commanders.js';
 import { chooseOption } from './events.js';
+import { fileUnread } from './telegrams.js';
 
 // Clear what units did last turn and hand out this month's resources.
 // With the war economy (RULES.md §19) munitions aren't handed out: the stockpile
 // carries over, and the War Office phase adds to it (systems/economy.js).
 function startOfTurn(state, data) {
-  for (const u of state.units) { u.moved = false; u.railed = false; u.attacked = false; }
+  for (const u of state.units) {
+    // months in a row it hasn't moved (idle reserves, RULES.md §13; ai.js idleRearUnits)
+    u.idle = u.moved || u.railed ? 0 : (u.idle || 0) + 1;
+    u.moved = false; u.railed = false; u.attacked = false;
+  }
   state.attackedBoxes = [];
   state.lostDefending = {};             // steps lost defending each box (Falkenhayn, commanders.js)
   for (const id of Object.keys(state.lostThisTurn)) state.lostThisTurn[id] = 0;
@@ -117,7 +122,11 @@ export function endPhase(state, data, options = {}) {
   const next = copyState(state);
   next.phase += 1;
   next.orders = [];
-  return settle(next, data, options.record || null, options.probe || null);
+  const sent = (state.telegrams || []).length;
+  const after = settle(next, data, options.record || null, options.probe || null);
+  // the month ended: file the telegrams the player left unread (telegrams.js)
+  if (after.turn > state.turn) fileUnread(after, sent);
+  return after;
 }
 
 // The current phase record from data/phases.json.

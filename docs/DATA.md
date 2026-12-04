@@ -237,7 +237,8 @@ with at least `munitions`), `played` (the turn has been played). `arrow` (`from`
 |---|---|
 | `skills` | Attack-score weights per skill (`standard`, `expert`): `attackWill` (W), `lossWeight`, `minColumn` ("2:1"), `noise` (random jitter, as in `tools/wfsim.py`), `munitionCost`, `stopLoss` (stop when expected losses pass RP + this), `nearbyVpShare` (expert) |
 | `move` | When a unit leaves a front box (`keepThreatAbove`) and which front boxes get filled (`fillThreatAbove`) |
-| `levels` | The 4 difficulty levels: `playerWill`, `aiWill`, `aiResources` (× munitions and RP), `aiSkill`, `advisor` |
+| `idle` | Idle reserves (RULES.md §13): `turns` (a rear unit unmoved this many months or more is idle, 2) and `weakThreatAbove` (a front box with threat above this is weak, 0) |
+| `levels` | The 4 difficulty levels: `playerWill`, `aiWill`, `aiResources` (× munitions and RP), `aiSkill`, `advisor`, `autoReinforce` (Recruit: idle rear units move up when you commit; on unless switched off in the ☰ menu) |
 | `urges` | Historical attacks: `side` or `nation`, months `from`–`to`, a `box` or `lanes`, and the `bonus` |
 
 ## `commanders.json`: commander cards (RULES.md §15) [balanced]

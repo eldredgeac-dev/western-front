@@ -755,7 +755,8 @@ html, body {
 .baro-needle { position: absolute; top: -2px; width: 4px; height: 18px; margin-left: -2px; background: var(--brass); box-shadow: 0 0 0 1px var(--leather); }
 .baro-text { display: grid; min-width: 0; line-height: 1.2; }
 .baro-headline { font: 1.02rem var(--font-place); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.baro-detail { font-size: 0.8rem; color: var(--paper-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.baro-detail { font-size: 0.8rem; color: var(--paper-dark); }   /* may wrap between its parts on a narrow phone */
+.baro-part, .baro-you { white-space: nowrap; }
 .barometer[data-you="winning"] .baro-headline, .barometer[data-you="ahead"] .baro-headline { color: var(--brass); }
 .barometer[data-you="losing"] .baro-headline, .barometer[data-you="behind"] .baro-headline { color: var(--stamp-red); }
 .baro-you { font-weight: 700; color: var(--telegram); }

@@ -221,6 +221,11 @@ block), not cartoon soldiers.
     action, with a **SKIP** button.
 - **Events:** arrive as **telegrams**: a strip of telegram paper with
   "TELEGRAM — URGENT" at the top and typed text, sliding up from the bottom.
+  A decision (the U-boats, the Hindenburg Line) always comes before the other
+  telegrams, and commander cards come before any telegram. Telegrams left unread
+  when the month ends are filed in the Telegrams log (☰ → Telegrams), not carried
+  into the next month. A card (a question, or one that only tells you something,
+  like Pershing arriving) blocks COMMIT until it's closed.
 - **Commander cards:**
   - Cream card stock, a portrait oval with a silhouette, the name in IM Fell, and
     the dates.
@@ -230,7 +235,8 @@ block), not cartoon soldiers.
   (Germany, right), with a brass needle at the forecast result and a faint paper band
   for the likely range. Beside it the verdict in IM Fell ("On course for an Entente
   victory"), brass when you're ahead and stamp-red when you're behind, and one small
-  line: "You are behind · Armistice Score +12.0 (▼ 2.5 this month)". No animation.
+  line in words: "You are behind · Germany ahead by 12 · forecast: Entente edge" (never a
+  bare signed number). No animation.
 - **Nations screen:**
   - Like a ledger: ruled lines, Courier numbers, and the Will bar drawn as an ink
     gauge that drains.

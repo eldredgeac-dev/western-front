@@ -1,4 +1,4 @@
-# Rules — Western Front 1914–18 (Version 1.10)
+# Rules — Western Front 1914–18 (Version 1.11)
 
 These rules are the source of truth. The code must do what this file says.
 
@@ -17,7 +17,9 @@ with Offensive Points: an attack costs **Industry** from the munitions stockpile
 now holds 6, each nation makes at most 3 attacks a month, and the Entente's barrages get
 heavier from 1918 (§6, §9.1, §15, §19). Version 1.10 (V2d) adds research from 1915:
 steel helmets, trench mortars and flamethrowers, and a limit on trench-breaking bonuses
-(§9.2, §19.1, §19.5). It has been **balance-tested**: thousands of simulated computer-vs-computer games
+(§9.2, §19.1, §19.5). Version 1.11 adds help for beginners who leave their reserves
+in the rear: an advisor warning at COMMIT, and on Recruit auto-reinforce (§13); it
+changes no numbers, and Recruit was re-run in the simulator (`docs/BALANCE.md`). It has been **balance-tested**: thousands of simulated computer-vs-computer games
 (see `docs/BALANCE.md`). Numbers marked **[balanced]** were tuned by that testing. Change
 them only if playtesting shows a problem, and then re-run `tools/wfsim.py`.
 
@@ -396,7 +398,10 @@ stored in `data/victory.json`) and shows:
 - "Too close to call, leaning …" when they don't; "Heading for a stalemate peace" when
   the likely result is within ±2;
 - "You are winning / ahead / level / behind / losing" for one player against the
-  computer, the score now and its change since last month;
+  computer;
+- the score now and the forecast **in words**, never a bare signed number: "Germany
+  ahead by 28 · forecast: Entente edge" ("edge" when the middle half of wars don't
+  agree, "victory" when they do, "stalemate" for a likely draw);
 - a needle on a scale from the Entente (left, as on the map) to Germany (right).
 It only forecasts: the result is still decided by the score at the armistice.
 
@@ -415,7 +420,7 @@ follows the same rules, so the levels only change the starting conditions shown 
 
 | Level | Your Will | Computer's Will | Computer's Industry and Manpower | Computer plays like | Advisor |
 |---|---|---|---|---|---|
-| **Recruit** | +15 | — | ×0.8 | Standard | On: warns before futile attacks and points out weak boxes |
+| **Recruit** | +15 | — | ×0.8 | Standard | On: warns before futile attacks and points out weak boxes; auto-reinforce |
 | **Regular** | — | — | ×1.0 | Standard | Odds preview only |
 | **Veteran** | — | +5 | ×1.15 | Standard | Odds preview only |
 | **Field Marshal** | — | +10 | ×1.3 | Expert | Odds preview only |
@@ -425,6 +430,16 @@ follows the same rules, so the levels only change the starting conditions shown 
 - **Advisor (Recruit):** before confirming an attack at 1:1 or worse, show "This attack
   will probably fail and cost 3 Will. Attack anyway?" Highlight any friendly front box
   that's empty or has fewer than 3 steps.
+- **Idle reserves (every level):** a unit in a rear territory (one not touching the
+  enemy) that hasn't moved for **2 months or more** is idle. A front territory is weak
+  when its threat (§14 step 3) is above 0. If you tap COMMIT in your orders phase with
+  idle units while a front territory is weak, the advisor warns once ("3 units idle in
+  the rear … while the front is weak at Verdun") and shows the weakest territory; tap
+  COMMIT again to go ahead. Units with a move ordered this turn don't count.
+- **Auto-reinforce (Recruit only, on by default; ☰ menu to switch off):** when you
+  commit, after your own moves and before your attacks, your idle rear units move toward
+  the most threatened front territories exactly as the computer moves its own (§14 step
+  3). Belgian units never move. With it on, the idle-reserves warning isn't needed.
 
 **Which side to start with:**
 - **The Entente is more forgiving.** A beginner as the Entente wins about as often as a

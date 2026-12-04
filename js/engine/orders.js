@@ -25,6 +25,7 @@ import { copyState, currentMonth } from './state.js';
 import { findUnit, sideOfUnit } from './units.js';
 import { moveUnit, railMove, moveTargets, addLog, unitLabel } from './moves.js';
 import { planAttack, oddsPreview, resolveAttack, spendForAttack } from './combat.js';
+import { autoReinforceOn, reinforceIdle } from './ai.js';
 
 // The attack phase that goes with the phase we're in (its index in data/phases.json),
 // or -1 if this isn't a move phase with one.
@@ -160,9 +161,19 @@ export function commitOrders(state, data) {
   const actions = [];
   const queue = state.orders || [];
   const combined = ordersPhase(s, data);
+  // Auto-reinforce (RULES.md §13, Recruit): after the player's own moves and before the
+  // attacks, idle rear units move up as the computer would move them (ai.js).
+  const phase = ((data.phases && data.phases.phases) || [])[s.phase];
+  let reinforceSide = phase && phase.kind === 'move' && data.ai && autoReinforceOn(s, data, phase.side) ? phase.side : null;
+  const reinforce = () => {
+    if (!reinforceSide) return;
+    reinforceIdle(s, data, reinforceSide, (action, now) => actions.push({ ...action, after: snapshot(now) }));
+    reinforceSide = null;                     // once
+  };
   // moves first (addOrder keeps them first; this also sorts an older saved queue)
   const sorted = combined ? [...queue.filter((o) => o.kind === 'move'), ...queue.filter((o) => o.kind !== 'move')] : queue;
   for (const order of sorted) {
+    if (order.kind !== 'move') reinforce();
     if (order.kind !== 'move' && combined) intoAttackPhase(s, data);
     try {
       if (order.kind === 'move') {
@@ -181,6 +192,7 @@ export function commitOrders(state, data) {
       actions.push({ kind: 'skipped', order, reason: err.message });
     }
   }
+  reinforce();
   if (combined) intoAttackPhase(s, data);
   s.orders = [];
   return { state: s, actions };

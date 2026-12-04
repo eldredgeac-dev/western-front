@@ -42,11 +42,23 @@ export function sentBefore(state, key) {
   return (state.telegrams || []).some((t) => t.key === key);
 }
 
-// The telegrams the player hasn't seen yet, oldest first. A question that hasn't
-// been answered always counts as unseen, so it can't be missed.
+// The telegrams the player hasn't seen yet: an unanswered question first (a decision
+// always comes on top), then the rest oldest first. A question that hasn't been
+// answered always counts as unseen, so it can't be missed.
 export function unseenTelegrams(state) {
   const seen = state.telegramsSeen || 0;
-  return (state.telegrams || []).filter((t) => t.n > seen || (t.choice && !t.choice.answer));
+  const open = (t) => Boolean(t.choice && !t.choice.answer);
+  const list = (state.telegrams || []).filter((t) => t.n > seen || open(t));
+  return [...list.filter(open), ...list.filter((t) => !open(t))];
+}
+
+// When a month ends, the telegrams the player didn't read are filed in the Telegrams
+// log instead of piling up into the next month (changes `state`). `upTo` is how many
+// telegrams there were when the player ended the month: any sent after that (the
+// computer's turn, next month's events) are still new. Questions are never filed
+// unanswered (unseenTelegrams keeps them).
+export function fileUnread(state, upTo) {
+  state.telegramsSeen = Math.max(state.telegramsSeen || 0, upTo);
 }
 
 // The player has read every telegram up to number `n`. Returns a NEW state.

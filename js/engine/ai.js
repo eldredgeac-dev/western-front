@@ -13,7 +13,7 @@
 import { currentMonth, copyState } from './state.js';
 import { unitsIn, stackRoom, sideOfNation, nationOf, unitType } from './units.js';
 import { indexBoxes } from './boxes.js';
-import { moveUnit, railMove, railTargets, mergeUnits, mergeReason } from './moves.js';
+import { moveUnit, railMove, railTargets, mergeUnits, mergeReason, addLog } from './moves.js';
 import { threat } from './systems/replacements.js';
 import { eligibleAttackers, oddsPreview, resolveAttack, barrageMax } from './combat.js';
 import { next as rngNext } from './rng.js';
@@ -93,12 +93,13 @@ const unitsAt = (state, ids) => Object.fromEntries(ids.map((id) => [id, state.un
 
 // Work out the two passes on `plan` (a copy of the state). Returns, in the order the
 // pieces last moved, { id, from, to, rail }.
-function planMoves(plan, data, side) {
+// `only` (optional): a Set of unit ids; only those pieces move (auto-reinforce).
+function planMoves(plan, data, side, only = null) {
   const cfg = data.ai.move;
   const boxes = boxesOf(data);
   const front = new Set(frontBoxes(plan, data, side));
-  const ids = plan.units.filter((u) => sideOfNation(data, u.nation) === side &&
-    !(nationOf(data, u.nation).traits || []).some((t) => t.kind === 'cannot-attack')).map((u) => u.id);
+  const ids = plan.units.filter((u) => sideOfNation(data, u.nation) === side && mobile(data, u) &&
+    (!only || only.has(u.id))).map((u) => u.id);
   const moves = new Map();                               // unit id → { id, from, to, rail }
   const stepped = new Set();                             // pieces that took a road step
   const note = (u, from, rail) => {
@@ -136,19 +137,69 @@ function planMoves(plan, data, side) {
 // it never changes what the computer decides.
 export function aiMove(state, data, side, record = null) {
   aiMerge(state, data, side, record);
-  let todo = planMoves(copyState(state), data, side);
-  // Give the real orders. A box can still be full for a moment (a piece that left it in
-  // the plan hasn't left yet), so anything that fails is tried again after the rest.
+  giveOrders(state, data, side, planMoves(copyState(state), data, side), record);
+}
+
+// Give the real orders for planned moves. Returns how many were made. A box can still
+// be full for a moment (a piece that left it in the plan hasn't left yet), so anything
+// that fails is tried again after the rest.
+function giveOrders(state, data, side, todo, record) {
+  let made = 0;
   for (let round = 0; round < 3 && todo.length; round++) {
     const left = [];
     for (const m of todo) {
       const order = m.rail ? (s) => railMove(s, data, m.id, m.to) : (s) => moveUnit(s, data, m.id, m.to);
-      if (apply(state, order)) { if (record) record({ kind: m.rail ? 'rail' : 'move', side, unit: m.id, from: m.from, to: m.to }, state); }
+      if (apply(state, order)) { made += 1; if (record) record({ kind: m.rail ? 'rail' : 'move', side, unit: m.id, from: m.from, to: m.to }, state); }
       else left.push(m);
     }
     if (left.length === todo.length) break;
     todo = left;
   }
+  return made;
+}
+
+// A piece the computer may move (not a nation that can't attack, like Belgium).
+const mobile = (data, u) => !(nationOf(data, u.nation).traits || []).some((t) => t.kind === 'cannot-attack');
+
+// ---------------------------------------------------------------- idle reserves
+// (RULES.md §13) A side's pieces in rear territories (not touching the enemy) that
+// haven't moved for data.ai.idle.turns months or more, haven't moved this month, and
+// have no move queued in state.orders. Belgian pieces don't count.
+export function idleRearUnits(state, data, side) {
+  const front = new Set(frontBoxes(state, data, side));
+  const queued = new Set((state.orders || []).filter((o) => o.kind === 'move').map((o) => o.unit));
+  const turns = (data.ai.idle || {}).turns || 2;
+  return state.units.filter((u) => sideOfNation(data, u.nation) === side && mobile(data, u) && !front.has(u.box) &&
+    (u.idle || 0) >= turns && !u.moved && !u.railed && !queued.has(u.id));
+}
+
+// The side's weak front territories, most threatened first: threat (RULES.md §14)
+// above data.ai.idle.weakThreatAbove.
+export function weakFront(state, data, side) {
+  const above = (data.ai.idle || {}).weakThreatAbove || 0;
+  return frontBoxes(state, data, side).map((b) => ({ b, t: threat(state, data, b) }))
+    .filter((x) => x.t > above).sort((a, b) => b.t - a.t).map((x) => x.b);
+}
+
+// Is auto-reinforce on for this side? Only for a person's side on a level that offers
+// it (Recruit); the player can switch it off (state.autoReinforce, the ☰ menu).
+export function autoReinforceOn(state, data, side) {
+  if ((state.controllers || {})[side] !== 'human') return false;
+  const level = ((data.ai || {}).levels || []).find((l) => l.id === state.level);
+  if (!level || !level.autoReinforce) return false;
+  const choice = (state.autoReinforce || {})[side];
+  return choice === undefined ? true : Boolean(choice);
+}
+
+// Auto-reinforce (RULES.md §13, Recruit): send the side's idle rear pieces toward the
+// most threatened front territories with the computer's own move logic (planMoves).
+// Changes `state`; `record` as for aiMove. Returns how many pieces moved.
+export function reinforceIdle(state, data, side, record = null) {
+  const idle = idleRearUnits(state, data, side);
+  if (!idle.length) return 0;
+  const made = giveOrders(state, data, side, planMoves(copyState(state), data, side, new Set(idle.map((u) => u.id))), record);
+  if (made) addLog(state, `Auto-reinforce: ${made} idle unit${made === 1 ? '' : 's'} moved up from the rear.`);
+  return made;
 }
 
 // ---------------------------------------------------------------- 3. attack
