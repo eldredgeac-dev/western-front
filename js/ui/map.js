@@ -337,11 +337,33 @@ export function createMapView(container, svg, { nations, boxNameFn, noteNameFn, 
   // does without redrawing the map underneath (docs/PERFORMANCE.md).
   const pulseSvg = svgEl('svg', { class: 'map-svg zoomable overlay-svg', 'aria-hidden': 'true', viewBox: svg.getAttribute('viewBox') });
   container.appendChild(pulseSvg);
+  // A brass map pin stuck in the selected territory's town (docs/STYLE.md §13). It
+  // lives in its own see-through layer, so it stays still while the outline pulses,
+  // and it's drawn at the same size on screen at any zoom (scaled by --u).
+  const pinSvg = svgEl('svg', { class: 'map-svg zoomable overlay-svg pin-svg', 'aria-hidden': 'true', viewBox: svg.getAttribute('viewBox') });
+  container.appendChild(pinSvg);
+  function pin(boxId) {
+    pinSvg.replaceChildren();
+    if (!boxId || !byId[boxId]) return;
+    let [x, y] = anchor(boxId);
+    // on the board the pieces stand on the anchor: the pin goes by their left edge
+    if (pieceSize) { x -= pieceSize * 0.8; y += pieceSize * 0.05; }
+    const at = svgEl('g', { transform: `translate(${x},${y})` });
+    const p = svgEl('g', { class: 'map-pin' });
+    p.append(
+      svgEl('ellipse', { cx: 1.5, cy: 0.5, rx: 3, ry: 1.2, class: 'map-pin-shadow' }),
+      svgEl('path', { d: 'M0 0 L4 -14', class: 'map-pin-needle' }),
+      svgEl('circle', { cx: 4.6, cy: -16.5, r: 5.2, class: 'map-pin-head' }),
+      svgEl('circle', { cx: 3.2, cy: -18, r: 1.4, class: 'map-pin-shine' }));
+    at.appendChild(p);
+    pinSvg.appendChild(at);
+  }
   function select(boxId) {
     pulseSvg.replaceChildren();
     press(null);
     if (boxId) pulseSvg.appendChild(svgEl('use', { href: shapeRef(boxId), class: 'selected-outline' }));
     pulseSvg.classList.toggle('pulsing', Boolean(boxId));
+    pin(boxId);
   }
   // Instant feedback while a finger is down on a territory (js/ui/zoom.js onPress): the
   // brass outline goes on at once, before the tap is decided; null takes it off again.

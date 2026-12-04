@@ -26,7 +26,9 @@ const ease = (t) => t * t * (3 - 2 * t);
 //     describe(action)     — { title, label, sideName } words for an action
 //     fast()               — is fast mode on?
 //     focus(boxA, boxB)    — bring these territories into view if they're off screen
+//     sound(name)          — play a sound (js/ui/sound.js): whistle, barrage, typewriter
 export function createPlayback(view) {
+  const sound = (name) => { if (view.sound) view.sound(name); };
   let skipAll = false;
   let skipNow = null;           // finishes the animation running now
   let playing = false;
@@ -103,6 +105,7 @@ export function createPlayback(view) {
   async function playAttack(a) {
     const r = a.result;
     const words = view.describe(a);
+    if (a.munitions > 0 && !skipAll) sound('barrage');      // heard in fast mode too
     if (!view.fast()) {
       if (a.munitions > 0 && !skipAll) {
         view.mapView.puffs(a.target);
@@ -110,6 +113,7 @@ export function createPlayback(view) {
         await wait(600);
         view.mapArea.classList.remove('shake');
       }
+      if (!skipAll) sound('typewriter');                     // the slip is typed
       await rollDice(r, words);
       await wait(700);                       // a moment to read the result
     }
@@ -192,7 +196,11 @@ export function createPlayback(view) {
   // Play `actions` back. When it's over (or skipped) the caller redraws the real state.
   async function play(actions) {
     const list = groups(actions);
-    if (!list.length || reduceMotion()) return;
+    if (!list.length) return;
+    if (reduceMotion()) {                     // nothing moves, but you still hear the guns
+      if (list.some((g) => g.type === 'attack')) sound('barrage');
+      return;
+    }
     playing = true; skipAll = false;
     view.bar.hidden = false;
     try {
@@ -206,6 +214,7 @@ export function createPlayback(view) {
           : null;
         if (before) view.showBoard(before);
         const arrows = view.mapView.drawOrders(g.actions.map(arrowOf));
+        if (g.type === 'attack') sound('whistle');          // over the top
         await wait(view.fast() ? 250 : 600);
         for (const [i, a] of g.actions.entries()) {
           if (skipAll) break;

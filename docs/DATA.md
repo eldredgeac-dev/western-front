@@ -264,6 +264,24 @@ with at least `munitions`), `played` (the turn has been played). `arrow` (`from`
 side, `theirs` is bad news, spun by the censor. `placeholders` lists the `{words}` the
 game fills in.
 
+A type may also have `bySide`: `{ <paper's side>: { <variant>: [templates] } }`, used
+instead of `variants` for that paper. The game-over type uses it so the last paper
+always says the result in that paper's words (RULES.md §17): an Entente win reads
+GERMANY YIELDS / ACCEPTS, a German win PEACE ON GERMAN TERMS, a draw AN UNEASY PEACE
+(a test checks every ending on both papers).
+
+## `manifest.webmanifest` and the icons (Milestone 14)
+Not game content, but files the phone reads: the app's name, the full-screen
+(`standalone`) launch, the dark desk colour, and the icons in `img/` (`icon-180.png`
+for the iPhone home screen, `icon-192.png`, `icon-512.png`, `favicon.svg`,
+`favicon-32.png`). The icons are drawn in `img/icon.svg` and `img/favicon.svg` in
+palette colours and made into PNGs by `node tools/build-icons.mjs`.
+
+## `sounds/` (Milestone 6)
+The sounds in `js/ui/sound.js` (`SOUNDS`: each one's loudness), one MP3 each, under
+100 KB, with its source and licence in `sounds/CREDITS.md` (`tests/run.mjs` checks).
+They're made by `python3 tools/build-sounds.py`.
+
 ## `news.json`: real world news (RULES.md §17)
 An object keyed by month (`"1914-12"` … `"1918-11"`). Each month is a list of
 `{ "date": "Dec 8", "headline": "..." }`, shown in the newspaper's "Elsewhere in the

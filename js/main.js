@@ -24,6 +24,7 @@ import { oddsPreview, eligibleAttackers, barrageMax } from './engine/combat.js';
 import { frontBoxes, autoReinforceOn } from './engine/ai.js';
 import { queueCheck, addOrder, cancelOrder, commitOrders, snapshot, attackBoard, stagingBox, ordersPhase, addGroupMove } from './engine/orders.js';
 import { createPlayback } from './ui/animate.js';
+import { createSound } from './ui/sound.js';
 import { ledger } from './engine/history.js';
 import { unreadPapers, markPaperRead } from './engine/newspaper.js';
 import { reportCard } from './engine/report.js';
@@ -77,9 +78,12 @@ let attack = null;
 let selectedOrder = null;
 // Plays a committed turn back on the map (js/ui/animate.js); made in showMap().
 let playback = null;
-// Settings kept on this phone: { fast: true } for fast mode (STYLE.md §8).
+// Settings kept on this phone: { fast: true } for fast mode (STYLE.md §8); { sound:
+// false } with sound off and { wind: true } for the background wind (STYLE.md §9).
 const SETTINGS_KEY = 'western-front-settings';
 let settings = readSettings();
+// The sounds (js/ui/sound.js): on unless switched off; nothing loads until the first tap.
+const sound = createSound({ version: VERSION, isOn: () => settings.sound !== false, background: () => Boolean(settings.wind) });
 function readSettings() {
   try {
     return JSON.parse(getStorage()?.getItem(SETTINGS_KEY) || '{}') || {};
@@ -441,6 +445,7 @@ function showCommanders() {
     const key = `q ${ask.key} ${state.turn}`;
     if (cardShown === key && !host.hidden) return;
     cardShown = key;
+    sound.play('paper');
     const cur = cardById(data.engine, ask.current);
     const names = ask.offers.map((id) => cardById(data.engine, id).name);
     const rules = data.engine.commanders.rules;
@@ -460,6 +465,7 @@ function showCommanders() {
     const key = `n ${x.n}`;
     if (cardShown === key && !host.hidden) return;
     cardShown = key;
+    sound.play('paper');
     const card = cardById(data.engine, x.card);
     const old = x.replaced ? cardById(data.engine, x.replaced) : null;
     const sideName = (data.engine.nations.sides.find((sd) => sd.id === sideOfHolder(data.engine, x.key)) || {}).name;
@@ -498,6 +504,7 @@ function showPapers() {
   const paper = unread[0];
   if (paperShown === paper.n && !host.hidden) return;
   paperShown = paper.n;
+  sound.play('paper');
   showPaper(host, paper, paperLook(), {
     last: paper.final,
     onClose: () => {
@@ -516,6 +523,7 @@ function showReportIfOver(force = false) {
   const host = $('report');
   if (!state || !state.over || gameScreen.hidden || (playback && playback.isPlaying())) return;
   if (unreadPapers(state).length || (reportDismissed && !force) || (!host.hidden && !force)) return;
+  if (!force) sound.play('bell');      // the war is over: a single church bell
   showReport(host, reportCard(state, data.engine), data.engine.nations.sides, {
     onPlayAgain: () => { host.hidden = true; reportDismissed = false; showScreen(titleScreen); updateContinueButton(); showSetup(); },
     onClose: () => { host.hidden = true; reportDismissed = true; },
@@ -586,6 +594,7 @@ function showTelegrams() {
   const still = telegramShown !== null;          // the first of a batch slides up; the rest replace it
   telegramIndex = still ? telegramIndex + 1 : 1;
   telegramShown = t.n;
+  sound.play('telegraph');
   showTelegram(host, t, {
     place: { index: telegramIndex, count: telegramIndex + list.length - 1 },
     monthName: monthLabel, still,
@@ -959,6 +968,7 @@ function confirmAttack() {
     refreshPanel();
     return;
   }
+  sound.play('typewriter');            // the order is typed onto the slip
   persist();
   attack = null;
   mapView.clearPlannedAttack();
@@ -1022,6 +1032,35 @@ function dropOrder(i) {
 function toggleFast() {
   settings.fast = !settings.fast;
   saveSettings();
+  showFastMode();
+  refreshMenu();
+}
+// Fast mode on the page: css/style.css turns the small animations off under it.
+function showFastMode() {
+  document.body.classList.toggle('fast-mode', Boolean(settings.fast));
+}
+// The sound button on the top bar: sound on or off, kept on this phone.
+function toggleSound() {
+  settings.sound = settings.sound === false;
+  saveSettings();
+  sound.unlock();
+  sound.refresh();
+  showSoundButton();
+  refreshMenu();
+}
+function showSoundButton() {
+  const on = settings.sound !== false;
+  const b = $('btn-sound');
+  b.classList.toggle('off', !on);
+  b.setAttribute('aria-pressed', String(on));
+  b.setAttribute('aria-label', on ? 'Sound on (tap to switch off)' : 'Sound off (tap to switch on)');
+}
+// ☰ → Background sound: a low wind and far-off guns behind everything (off at first).
+function toggleWind() {
+  settings.wind = !settings.wind;
+  saveSettings();
+  sound.unlock();
+  sound.refresh();
   refreshMenu();
 }
 
@@ -1044,6 +1083,9 @@ function refreshMenu() {
   $('btn-auto').setAttribute('aria-pressed', String(auto));
   $('btn-fast').textContent = `Fast mode: ${settings.fast ? 'on' : 'off'}`;
   $('btn-fast').setAttribute('aria-pressed', String(Boolean(settings.fast)));
+  $('btn-wind').textContent = `Background sound: ${settings.wind ? 'on' : 'off'}`;
+  $('btn-wind').setAttribute('aria-pressed', String(Boolean(settings.wind)));
+  $('btn-wind').disabled = settings.sound === false;
   // Auto-reinforce (RULES.md §13): only offered on a level that has it (Recruit)
   const level = state ? data.engine.ai.levels.find((l) => l.id === state.level) : null;
   const offered = Boolean(level && level.autoReinforce && humanSides().length);
@@ -1122,7 +1164,7 @@ function showMap() {
     playback = createPlayback({
       mapView, mapArea: $('map-area'), bar: $('playback'), barLabel: $('playback-label'), skip: $('btn-skip'),
       slip: $('playback-slip'), showBoard, lookFor, describe: describeAction, fast: () => Boolean(settings.fast),
-      focus: focusOn,
+      focus: focusOn, sound: (name) => sound.play(name),
     });
     $('btn-zoom-in').addEventListener('click', () => zoom.zoomIn());
     $('btn-zoom-out').addEventListener('click', () => zoom.zoomOut());
@@ -1253,7 +1295,7 @@ function redraw() {
   mapView.drawUnits(state.units, lookFor);
   // the locator shows the campaign map, so keep its colours and front line up to date
   if (viewName !== 'map') views.map.view.update(state, month, monthLabel(month), null);
-  gameTitle.textContent = monthLabel(month);
+  setDate(monthLabel(month));
   const phase = phaseOf(state, orderData());
   $('phase-label').textContent = state.over ? 'The war is over'
     : (phase ? (phase.ordersName && humanPhase() ? phase.ordersName : phase.name) : '');
@@ -1379,12 +1421,24 @@ async function playTurn(actions) {
   refreshPanel();
   if (reports.length) openSheet(true);
 }
+// The date in the top bar. When the month changes it flips over like a desk calendar
+// (STYLE.md §8, 0.4 s; not in fast mode or with Reduce Motion, css/style.css).
+function setDate(text) {
+  if (gameTitle.textContent === text) return;
+  const flip = Boolean(gameTitle.textContent) && !gameScreen.hidden;
+  gameTitle.textContent = text;
+  if (!flip) return;
+  gameTitle.classList.remove('date-flip');
+  void gameTitle.offsetWidth;            // restart the animation
+  gameTitle.classList.add('date-flip');
+}
+
 // Draw the map as it was partway through a turn (a snapshot from js/engine/orders.js).
 function showBoard(snap) {
   const view = { ...state, boxes: snap.boxes, units: snap.units };
   mapView.update(view, snap.month, monthLabel(snap.month), null);
   mapView.drawUnits(snap.units, lookFor);
-  gameTitle.textContent = monthLabel(snap.month);
+  setDate(monthLabel(snap.month));
 }
 // If a territory is off screen (or hidden under the sheet on a folded phone), move
 // the map so it sits in the part of the map you can see.
@@ -1586,9 +1640,18 @@ async function boot() {
   $('btn-reinforce').addEventListener('click', toggleReinforce);
   $('btn-idle-warning').addEventListener('click', toggleIdleWarning);
   $('btn-fast').addEventListener('click', toggleFast);
+  $('btn-wind').addEventListener('click', toggleWind);
+  $('btn-sound').addEventListener('click', toggleSound);
+  showSoundButton();
+  showFastMode();
+  // a phone only lets a page make sound after a tap: get ready on the first one
+  document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
+  document.addEventListener('keydown', () => sound.unlock(), { capture: true });
+  // a tap anywhere finishes the date flip at once (every animation can be skipped)
+  document.addEventListener('pointerdown', () => gameTitle.classList.remove('date-flip'));
   $('btn-guide').addEventListener('click', () => toggleGuide());
   $('btn-menu').addEventListener('click', () => openMenu($('game-menu').hidden));
-  // a choice in the menu closes it (except the two settings, so you see them change)
+  // a choice in the menu closes it (except the settings, so you see them change)
   for (const id of ['btn-war-office', 'btn-telegrams', 'btn-archive', 'btn-report', 'btn-help', 'btn-back']) $(id).addEventListener('click', () => openMenu(false));
   // so does a tap anywhere outside it
   document.addEventListener('pointerdown', (e) => {

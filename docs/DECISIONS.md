@@ -1048,6 +1048,58 @@ I'll change it.
      browser: the paper, the redaction bar, the archive, ending a war, the report card,
      Play again. Speed: PERFORMANCE.md, no change beyond noise.
 
+### Small paper fixes, home-screen polish (14) and feel and sound (6) (Version 11.9, RULES.md 1.13)
+183. **"The war so far" is censored** like the month's figure: when your own losses this
+     month are withheld, the running total sits under a black bar too (tap to read). A
+     month with no losses of yours shows it plainly. The paper records this as
+     `totalWithheld`.
+184. **The last headline says the result,** in each paper's words (data/headlines.json
+     `bySide`, RULES.md §17). The Dispatch: "ARMISTICE — GERMANY YIELDS" / "GERMANY
+     ACCEPTS THE ALLIED TERMS" for a win, "PEACE ON GERMAN TERMS" for a loss. The
+     Kriegszeitung: "PEACE ON GERMAN TERMS" for a win, "ARMISTICE — GERMANY ACCEPTS
+     TERMS · Our army stands undefeated in the field" for a loss. Both: "AN UNEASY PEACE"
+     for a draw. A loss is spun and stamped PASSED BY CENSOR, but never pretends to be a
+     win. A test runs every ending (score, Paris, Will collapse, draw) on both papers.
+185. **Home screen (Milestone 14):** `manifest.webmanifest` (full screen, the dark desk
+     colour), the iPhone icon, and a favicon, which fixes the console 404. The icon is a
+     scrap of the campaign map on the leather desk: the red front line, a river, and a
+     blue and a grey pin. It's drawn as SVG in palette colours and made into PNGs by
+     `tools/build-icons.mjs` (a building tool, like perf.mjs). The status bar sits over
+     the dark desk. The page is dark from its very first frame, so there's no white
+     flash. While the data loads, the title says "Unfolding the map…". The version
+     number is in brass under the buttons. No service worker. Safari's launch pictures
+     (one per iPhone size) are in Later ideas. The second scenario (Spring 1918) in
+     Milestone 14 isn't built, since you didn't ask for it this time.
+186. **Sounds (STYLE.md §9):** this machine can't reach freesound or Wikimedia, so I
+     synthesised each sound for the game: a distant barrage, a trench whistle, typewriter
+     clacks, a paper rustle, telegraph clicks, a church bell and an optional wind with
+     far guns. They're made from noise and sine waves (`tools/build-sounds.py`) and
+     dedicated CC0, all 4–67 KB. `sounds/CREDITS.md` says how to swap in a real CC0
+     recording; a test checks every file is there, under 100 KB and credited. The brass
+     speaker on the top bar turns sound on or off; ☰ → Background sound adds the wind
+     (off to start). They play with the audio session "ambient", so the silent switch
+     mutes them and your music keeps playing. Nothing is fetched until your first tap.
+187. **When each sound plays:** the whistle as an attack group starts in the playback;
+     the barrage on each attack with munitions (in fast mode too, and once with Reduce
+     Motion, where nothing moves); the typewriter when you add an attack and when the
+     dice slip comes up; the rustle with each newspaper and commander card; telegraph
+     clicks with each telegram; the bell once, when the report card first opens.
+188. **Motion (STYLE.md §8):** milestone 10 had built the barrage, dice, losses and
+     capture. New: the Will gauge starts at last month's level and drains or fills
+     (0.4 s; before, it was redrawn each time, so it never moved). The date in the top
+     bar flips down like a calendar page when the month changes (0.4 s; a tap finishes
+     it). Fast mode now also stops the gauge, the date flip, the paper's drop and the
+     telegram slide. Reduce Motion stops all of them. The losses' "pips going hollow one
+     by one" is in Later ideas: the red "−2" already floats up.
+189. **Interface details (STYLE.md §13):** a warm lamp glow from the top left on the
+     desk; a wax seal in the nation's colour on each commander card, with the initial
+     pressed in; a drop cap on the newspaper's quote and old-style numbers in its type;
+     a brass map pin in the selected territory (on its town in the map view, beside the
+     pieces on the board).
+190. **Tests:** 4 new (the last headline for every ending on both papers; the
+     war-so-far censoring; the home-screen files; the sounds) plus a browser check at
+     344, 390 and 800 wide. 241 pass. Speed: PERFORMANCE.md.
+
 ## Questions for you (milestone 12)
 5. **Approve the AI fix in decision 128? — answered: yes.** Applied. With 200 wars the
    game's engine went from Germany 57 / Entente 33 / draw 11 to **45 / 37 / 18**, inside
@@ -1141,6 +1193,19 @@ New in Version 11.8 (not yet played through):
 - [ ] **The report card.** Play a war to its end (or let Germany's Will run out): the last
       paper, then the stamp and the tables. Play again opens New Campaign.
 - [ ] **The barometer line and ☰ → Idle warning** read as you asked.
+
+New in Version 11.9:
+- [ ] **The home screen.** In Safari: Share → Add to Home Screen. The icon is the map
+      scrap with the red line. Open it from the home screen: it fills the screen with
+      no Safari bars, the status bar sits over the dark desk, and the title shows
+      "Version 11.9" in brass.
+- [ ] **Sound.** Tap New Campaign (sounds load on that first tap), then commit an attack:
+      a whistle and a barrage. The paper rustles; a telegram clicks. The speaker on the
+      top bar turns it off and on. **With the silent switch on, the game is silent.**
+      ☰ → Background sound: a low wind with far guns, which stops when you leave the app.
+- [ ] **The last paper** (with the report card): it says GERMANY YIELDS, PEACE ON GERMAN
+      TERMS or AN UNEASY PEACE, matching the result.
+- [ ] **Reduce Motion again:** the date doesn't flip and the Will gauge doesn't drain.
 
 ### Ticked by the browser playthrough (Version 11.6)
 - [x] **The war barometer (Version 11.6).** Hard-refresh; the title should say Version

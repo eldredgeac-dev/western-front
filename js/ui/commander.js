@@ -61,6 +61,16 @@ function quality(kind, part) {
   return box;
 }
 
+// The wax seal pressed onto the card's corner, in the nation's colour, with the
+// commander's initial in it (docs/STYLE.md §13). Only decoration.
+function seal(facts, color) {
+  const s = el('span', 'card-seal');
+  s.setAttribute('aria-hidden', 'true');
+  s.style.setProperty('--seal', color || 'var(--ink-faded)');
+  s.appendChild(el('span', 'card-seal-mark', monogram(facts.name)));
+  return s;
+}
+
 // One commander card.
 //   facts — from cardFacts()
 //   opts  — { monthName, color, compact } (compact leaves out the history note)
@@ -79,6 +89,7 @@ export function cardElement(facts, { monthName, color, compact = false }) {
   card.appendChild(quality('strength', facts.strength));
   card.appendChild(quality('flaw', facts.flaw));
   if (!compact && facts.history) card.appendChild(el('p', 'card-history', facts.history));
+  card.appendChild(seal(facts, color));
   return card;
 }
 

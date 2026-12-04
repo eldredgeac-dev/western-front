@@ -58,14 +58,19 @@ notes, deep trenches and a planned attack.
 - `css/`: styles (the look is set by `docs/STYLE.md`)
 - `js/`: code (`js/engine/` is the game logic and never touches the page)
 - `data/`: game content as JSON
-- `img/`: the campaign map, made by `tools/build-map.mjs`
+- `img/`: the campaign map, made by `tools/build-map.mjs`, and the app icons, made by
+  `tools/build-icons.mjs` (`manifest.webmanifest` tells the phone about them)
+- `sounds/`: the sounds, made by `tools/build-sounds.py` (see `sounds/CREDITS.md`)
 - `fonts/`: free OFL fonts (see `fonts/CREDITS.md`)
 - `tests/`: tests
 - `docs/`: rules, history, style, balance and plan
-- `tools/`: the Python balance simulator and the map builder
+- `tools/`: the Python balance simulator, the map, icon and sound builders, and the
+  speed test
 
 ## Credits
 - **Map data:** Natural Earth (public domain).
 - **Elevation:** Terrarium tiles from AWS Open Data (Mapzen; SRTM, ETOPO1, EU-DEM and
   others).
 - **Fonts:** SIL Open Font License (`fonts/CREDITS.md`).
+- **Sounds:** made for this game and dedicated to the public domain, CC0
+  (`sounds/CREDITS.md`).
