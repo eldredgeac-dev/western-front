@@ -75,6 +75,26 @@ const ruleChecks = [
     const html = read('index.html');
     return html.includes('width=device-width, initial-scale=1, viewport-fit=cover') ? [] : ['index.html'];
   }],
+
+  // Milestone 14: added to the home screen, the game opens full screen with its icon.
+  ['rule: home screen — manifest, icons and favicon are linked and exist (relative paths)', () => {
+    const html = read('index.html');
+    const problems = [];
+    for (const tag of ['rel="manifest" href="./manifest.webmanifest"', 'rel="apple-touch-icon" href="./img/icon-180.png"',
+      'rel="icon" href="./img/favicon.svg"', 'name="apple-mobile-web-app-capable" content="yes"']) {
+      if (!html.includes(tag)) problems.push('index.html: ' + tag);
+    }
+    let m = {};
+    try { m = JSON.parse(read('manifest.webmanifest')); } catch (e) { problems.push('manifest.webmanifest: ' + e.message); }
+    if (m.display !== 'standalone') problems.push('manifest display');
+    if (m.start_url !== './') problems.push('manifest start_url');
+    const files = [...(m.icons || []).map((i) => i.src), './img/icon-180.png', './img/favicon.svg', './img/favicon-32.png'];
+    for (const f of files) {
+      if (!f.startsWith('./')) problems.push('not relative: ' + f);
+      try { read(f.slice(2)); } catch (e) { problems.push('missing ' + f); }
+    }
+    return problems;
+  }],
 ];
 
 // Node reads the data files straight from disk.

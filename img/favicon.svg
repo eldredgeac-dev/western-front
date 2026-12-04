@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!-- The tab icon: the app icon (img/icon.svg) simplified to read at 16–32 pixels. -->
+  <rect width="32" height="32" rx="4" fill="#E8DCC0"/>
+  <path d="M2 21 C10 18 14 24 20 21 S27 18 30 20" fill="none" stroke="#5F7F95" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M14 1 L19 8 L14 14 L20 20 L15 26 L18 31" fill="none" stroke="#8E1B1B" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="7.5" cy="11" r="3.6" fill="#6F8FAF" stroke="#2B241C" stroke-width="1"/>
+  <circle cx="25" cy="10" r="3.6" fill="#6B6E63" stroke="#2B241C" stroke-width="1"/>
+</svg>

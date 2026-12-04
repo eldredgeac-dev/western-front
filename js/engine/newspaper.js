@@ -7,6 +7,7 @@
 // A paper is a plain object:
 //   { n, month, side, date, type, variant, head, deck, censored, final,
 //     bill: { total, nations: [{ id, name, casualties, ours }], ours, theirs },
+//     total, totalWithheld (your own losses are under the censor's bar this month),
 //     milestone, quotes: [quote ids], cables: [{ date, headline }] }
 // Everything comes from data/headlines.json, data/news.json and data/quotes.json; the
 // engine knows no place names. Only the reader's side and the wording change with the
@@ -128,6 +129,14 @@ function pickTemplate(list, random, lastHead, values) {
   let i = Math.floor(random() * list.length);
   if (list.length > 1 && fillHeadline(list[i], values).head === lastHead) i = (i + 1) % list.length;
   return list[i];
+}
+
+// The versions of a headline for this paper: a type may give its own versions per
+// paper ("bySide", used by the final paper so the headline always says the result,
+// spun for that paper's readers); otherwise the shared "variants".
+export function templatesFor(type, variant, reader) {
+  const own = type.bySide && type.bySide[reader] && type.bySide[reader][variant];
+  return own || type.variants[variant];
 }
 
 // Is this headline spun by the censor (a defeat dressed up)? data/headlines.json "censored".
@@ -273,14 +282,16 @@ export function printPaper(state, data) {
   const random = wordingStream(state, 1);
   const type = data.headlines.types.find((t) => t.id === pick.type);
   const last = state.papers[state.papers.length - 1];
-  const template = pickTemplate(type.variants[pick.variant], random, last ? last.head : null, pick.values);
+  const template = pickTemplate(templatesFor(type, pick.variant, reader), random, last ? last.head : null, pick.values);
   const { head, deck } = fillHeadline(template, pick.values);
   const total = totalCasualties(state, data);
+  const bill = monthBill(state, data, reader);
   const paper = {
     n: (state.papersPrinted || 0) + 1, month, side: reader, date: paperDate(month),
     type: pick.type, variant: pick.variant, head, deck,
     censored: isCensored(data, pick.type, pick.variant), final: Boolean(state.over),
-    bill: monthBill(state, data, reader), total,
+    bill, total,
+    totalWithheld: bill.ours > 0,      // the censor hides the war-to-date figure too
     milestone: billMilestone(state, data, total),
     quotes: quotesFor(state, data, { digest, state, data, type: pick.type, total }),
     cables: cablesFor(data, month, random),

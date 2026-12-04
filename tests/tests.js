@@ -28,7 +28,7 @@ import { recordMonth, casualties, ledger, effectsOf, scoreReason } from '../js/e
 import { unseenTelegrams, markSeen, openQuestion, fill, sendTelegram } from '../js/engine/telegrams.js';
 import { rollOutcomes, attackAdvice, bestAttacks, battleReport, phaseGuide, phaseSummary, attackableBoxes, idleWarning } from '../js/engine/explain.js';
 import { tutorialPlan } from '../js/engine/tutorial.js';
-import { paperDate, readerSide, chooseHeadline, fillHeadline, monthBill, totalCasualties, quoteFires, knownTrigger, printPaper,
+import { paperDate, readerSide, chooseHeadline, fillHeadline, templatesFor, monthBill, totalCasualties, quoteFires, knownTrigger, printPaper,
   unreadPapers, markPaperRead } from '../js/engine/newspaper.js';
 import { reportCard, stampFor, billAgainstHistory, citiesAgainstHistory, willAgainstHistory } from '../js/engine/report.js';
 import { addOrder as queueOrder, commitOrders as commitQueued } from '../js/engine/orders.js';
@@ -3090,6 +3090,46 @@ test('newspaper: when the war ends, a last paper and the report card', () => {
   check(stampFor(lost).stamp === 'DEFEAT', 'from Germany: DEFEAT');
   const draw = copyOf(s); draw.result = { winner: 'draw' };
   check(stampFor(draw).stamp === 'PEACE NEGOTIATED', 'a draw');
+});
+
+test('newspaper: the final headline always says the result, spun for each paper', () => {
+  // every way the war can end × both papers: an Entente win reads GERMANY YIELDS/ACCEPTS,
+  // a German win PEACE ON GERMAN TERMS, a draw AN UNEASY PEACE — every version of it
+  const s = copyOf(started());
+  const nationOf = (side) => data.nations.nations.find((n) => n.side === side).id;
+  const ends = [
+    { winner: 'entente', how: 'score' }, { winner: 'germany', how: 'score' }, { winner: 'draw', how: 'score' },
+    { winner: 'germany', how: 'owns' },
+    { winner: 'entente', how: 'will-zero', nation: nationOf('germany') },
+    { winner: 'germany', how: 'will-zero', nation: nationOf('entente') },
+  ];
+  const want = { entente: /GERMANY (YIELDS|ACCEPTS)/, germany: /GERMAN TERMS/, draw: /UNEASY PEACE/ };
+  const type = data.headlines.types.find((t) => t.id === 'game-over');
+  for (const result of ends) {
+    for (const reader of ['entente', 'germany']) {
+      const pick = chooseHeadline({ ...digestOf(), over: true, result }, s, paperData(), reader);
+      for (const t of templatesFor(type, pick.variant, reader)) {
+        const { head } = fillHeadline(t, pick.values);
+        check(want[result.winner].test(head), `${result.winner} by ${result.how}, ${reader} paper: ${head}`);
+      }
+    }
+  }
+  // other types still use the shared versions
+  const quiet = data.headlines.types.find((t) => t.id === 'quiet');
+  check(templatesFor(quiet, 'any', 'germany') === quiet.variants.any, 'no bySide: the shared variants');
+});
+
+test('newspaper: "The war so far" is withheld when your own losses are', () => {
+  const s = copyOf(started());
+  s.controllers = { entente: 'human', germany: 'ai' };
+  s.lostThisTurn = { fra: 2, ger: 1 };
+  const p = printPaper(s, paperData());
+  check(p.bill.ours > 0 && p.totalWithheld === true, 'own losses this month: withheld');
+  const t = copyOf(started());
+  t.controllers = { entente: 'human', germany: 'ai' };
+  t.lostThisTurn = { ger: 2 }; t.lossesTotal = { fra: 5 };
+  const q = printPaper(t, paperData());
+  check(q.bill.ours === 0 && q.totalWithheld === false && q.total > 0, 'only enemy losses this month: shown');
 });
 
 test('report card: the Butcher\'s Bill and the cities against history', () => {

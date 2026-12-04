@@ -657,8 +657,15 @@ html, body {
 .chart-key { display: inline-flex; align-items: center; gap: 6px; }
 .chart-readout { color: var(--ink-faded); }
 @media (prefers-reduced-motion: reduce) { .will-fill { transition: none; } }
-/* The version line on the title screen: small and quiet. */
+/* The version line on the title screen: the number in brass, the note small and quiet. */
 .version-note { margin-top: 4px; font-size: 0.8rem; color: var(--ink-faded); }
+.version-number { font-family: 'Courier Prime', monospace; font-weight: 700; font-size: 0.9rem; letter-spacing: 0.04em; color: var(--brass); }
+/* While the game data loads: a short line with a pen-nib dot that breathes slowly. */
+.loading-note { color: var(--paper-dark); font-style: italic; }
+.loading-note[hidden] { display: none; }
+.loading-pen { display: inline-block; width: 6px; height: 6px; margin-right: 8px; vertical-align: middle; border-radius: 50%; background: var(--brass); animation: loading-breathe 1.2s ease-in-out infinite alternate; }
+@keyframes loading-breathe { from { opacity: 0.25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .loading-pen { animation: none; } }
 
 /* ---------- The war economy (RULES.md §19): the War Office budget page, the
    munitions stockpile as shells, research progress bars. Same ledger paper. ---------- */

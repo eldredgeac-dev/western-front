@@ -1547,8 +1547,21 @@ function wireSheet() {
   });
 }
 
+// The version on the title screen, so you can check the phone has the latest one:
+// the number stands out, the note after it is smaller.
+function showVersion() {
+  const [first, ...rest] = VERSION_LABEL.split(' · ');
+  const note = $('version-note');
+  note.replaceChildren();
+  const strong = document.createElement('strong');
+  strong.className = 'version-number';
+  strong.textContent = first;
+  note.append(strong);
+  if (rest.length) note.append(document.createElement('br'), rest.join(' · '));
+}
+
 async function boot() {
-  $('version-note').textContent = VERSION_LABEL;
+  showVersion();
   updateContinueButton();
   newGameButton.addEventListener('click', showSetup);
   $('btn-begin').addEventListener('click', () => startGame(false));
@@ -1591,6 +1604,8 @@ async function boot() {
     showTitleQuote();
   } catch (err) {
     showLoadError(err);
+  } finally {
+    $('loading-note').hidden = true;    // loaded (or failed, which says so)
   }
 }
 

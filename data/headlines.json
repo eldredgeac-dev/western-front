@@ -40,6 +40,47 @@
       "our-collapse": [
         {"head": "TALKS OPEN WITH THE ENEMY", "deck": "The nation has given all it can"},
         {"head": "A PEACE IS SOUGHT", "deck": "Ministers meet through the night"}]
+    },
+    "_bySide": "The final paper per paper: it always says the result (an Entente win reads GERMANY YIELDS or ACCEPTS, a German win PEACE ON GERMAN TERMS, a draw AN UNEASY PEACE), spun for that paper's readers. Used instead of 'variants' for that paper.",
+    "bySide": {
+      "entente": {
+        "armistice-won": [
+          {"head": "ARMISTICE — GERMANY YIELDS", "deck": "The guns fall silent at the eleventh hour; bells ring across the land"},
+          {"head": "GERMANY ACCEPTS THE ALLIED TERMS", "deck": "Cease-fire on all fronts this morning"}],
+        "enemy-collapse": [
+          {"head": "GERMANY YIELDS — HER WILL IS BROKEN", "deck": "The home front breaks; envoys cross the lines"},
+          {"head": "GERMANY ACCEPTS THE ALLIED TERMS", "deck": "The enemy can fight no more"}],
+        "paris-falls-ours": [
+          {"head": "PARIS STANDS — GERMANY YIELDS", "deck": "The enemy accepts the Allied terms"}],
+        "armistice-lost": [
+          {"head": "PEACE ON GERMAN TERMS", "deck": "An honourable settlement; our armies stand unbroken in the field"}],
+        "our-collapse": [
+          {"head": "PEACE ON GERMAN TERMS", "deck": "The nation has given all it can; ministers met through the night"}],
+        "paris-falls-theirs": [
+          {"head": "PARIS GIVEN UP — PEACE ON GERMAN TERMS", "deck": "The government asks for an armistice to spare the capital"}],
+        "stalemate": [
+          {"head": "AN UNEASY PEACE", "deck": "Neither side yields; the lines stand where they stood"},
+          {"head": "AN UNEASY PEACE — THE GUNS FALL SILENT", "deck": "Diplomats meet to settle the frontiers"}]
+      },
+      "germany": {
+        "armistice-won": [
+          {"head": "PEACE ON GERMAN TERMS", "deck": "The enemy accepts; bells ring across the Reich"},
+          {"head": "VICTORY — PEACE ON GERMAN TERMS", "deck": "Cease-fire on all fronts this morning"}],
+        "enemy-collapse": [
+          {"head": "PEACE ON GERMAN TERMS — THE ENEMY CAN FIGHT NO MORE", "deck": "Envoys cross the lines under a white flag"}],
+        "paris-falls-ours": [
+          {"head": "PARIS FALLS! PEACE ON GERMAN TERMS", "deck": "Our columns enter the enemy capital; the Entente asks for terms"}],
+        "armistice-lost": [
+          {"head": "ARMISTICE — GERMANY ACCEPTS TERMS", "deck": "Our army stands undefeated in the field"},
+          {"head": "THE GUNS FALL SILENT — GERMANY ACCEPTS TERMS", "deck": "An honourable peace; the army comes home unbroken"}],
+        "our-collapse": [
+          {"head": "GERMANY YIELDS TO SPARE THE NATION", "deck": "The homeland has given all it can; the army stands unbeaten"}],
+        "paris-falls-theirs": [
+          {"head": "GERMANY ACCEPTS TERMS", "deck": "The struggle could not be carried further"}],
+        "stalemate": [
+          {"head": "AN UNEASY PEACE", "deck": "Neither side yields; the lines stand where they stood"},
+          {"head": "AN UNEASY PEACE — THE GUNS FALL SILENT", "deck": "Diplomats meet to settle the frontiers"}]
+      }
     }},
     {"id": "named-box-captured", "priority": 2, "variants": {
       "ours": [

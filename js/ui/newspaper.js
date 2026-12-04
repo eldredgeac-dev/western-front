@@ -56,7 +56,10 @@ function billBox(paper, paperData) {
       box.appendChild(small);
     }
   }
-  box.appendChild(el('p', 'paper-small', `The war so far: ${num(paper.total)}.`));
+  // the war-to-date figure is withheld too when your own losses are (tap to read it)
+  const sofar = el('p', 'paper-small');
+  sofar.append('The war so far: ', paper.totalWithheld ? redacted(num(paper.total)) : num(paper.total), '.');
+  box.appendChild(sofar);
   if (paper.milestone) box.appendChild(el('p', 'paper-milestone', paper.milestone));
   return box;
 }
