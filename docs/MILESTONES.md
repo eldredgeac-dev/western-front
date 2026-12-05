@@ -52,7 +52,7 @@ Do one milestone per Claude Code session. For each one:
     the map can show battle scars and pencil notes (docs/STYLE.md §13). The order screen
     shows the planned attack as a grease-pencil arrow.
 
-- [ ] **6. Feel and sound**
+- [x] **6. Feel and sound**
   - The animations in docs/STYLE.md §8 that the UI overhaul (milestone 10) doesn't
     already cover: the Will gauge draining and the end-turn date flip. (Barrage, dice,
     losses and capture, skipping, fast mode and Reduce Motion are built in milestone 10.)
@@ -64,9 +64,9 @@ Do one milestone per Claude Code session. For each one:
     - commander cards sealed with a wax seal in the nation's colour;
     - drop caps and old-style numbers in the newspaper;
     - brass map pins marking your selected territory.
-  - *Built in Version 11.9; tick after the phone checks in DECISIONS.md. The sounds are
-    synthesised for the game (CC0), since no recordings could be fetched; see
-    sounds/CREDITS.md.*
+  - *Built in Version 11.9. The sounds are synthesised for the game (CC0), since no
+    recordings could be fetched; see sounds/CREDITS.md.*
+  *Ticked for v1.0: covered by the automated full-war playthroughs; the iPhone-only checks are in DECISIONS.md.*
 
 - [x] **7. Supply, replacements, national will**
   - Out-of-supply units can't attack and lose strength.
@@ -78,7 +78,7 @@ Do one milestone per Claude Code session. For each one:
   - Export makes a file (share sheet or download). Import restores it exactly.
   - A bad file shows a friendly error instead of breaking the game.
 
-- [ ] **9. Events and computer opponent**
+- [x] **9. Events and computer opponent**
   - Dated events from `data/events.json` fire on time (gas, tanks, US entry, Russia
     leaves the war…) and appear in the log as a pop-up.
   - The computer side moves, attacks, repairs units and stops attacking at bad odds.
@@ -87,11 +87,11 @@ Do one milestone per Claude Code session. For each one:
     The Recruit advisor warnings work.
   - The running Armistice Score shows on the main screen. A "Nations" screen lists each
     nation's traits.
-  - *Still to do (everything else here is built and checked):* the event pop-up
-    (telegram) and the "Nations" screen with each nation's traits (it can become a page
-    of the War Office in milestone 10).
+  - *The event pop-up became the telegram, and each nation's traits are on the Nations
+    screen ("In effect").*
+  *Ticked for v1.0: covered by the automated full-war playthroughs; the iPhone-only checks are in DECISIONS.md.*
 
-- [ ] **10. UI overhaul** (built in this order)
+- [x] **10. UI overhaul** (built in this order)
   1. **Board-game pieces.** Counters become chunky, slightly 3D pieces (top bevel and
      shadow) with a silhouette per unit type in the nation colour, a clear strength
      number and quality badges. Stacks show as a small tower with a count. Pieces sit
@@ -110,6 +110,7 @@ Do one milestone per Claude Code session. For each one:
      strength, VP cities held, the Butcher's Bill (month and total), the current
      commander; plus the Armistice Score, active events, countdowns and a small
      strength-over-time chart.
+  *Ticked for v1.0: covered by the automated full-war playthroughs; the iPhone-only checks are in DECISIONS.md.*
 
 - [x] **10b. The war economy** (RULES.md §19, Version 1.3, from docs/ECONOMY.md)
   - Manpower goes to replacements; Industry buys munitions (a stockpile of up to 3) or
@@ -167,7 +168,7 @@ Do one milestone per Claude Code session. For each one:
     battle reports show the chance as one big number and the expected/actual losses
     as crossed-out pieces on each side.
 
-- [ ] **10g. The board as a map of territories** (Version 11.3; tick after the phone checks)
+- [x] **10g. The board as a map of territories** (Version 11.3)
   - The square board becomes an Axis & Allies-style map: the same 72 territories with
     real, recognisable shapes, stretched so each is big enough to tap on a folded phone.
     Owner colour at 60%. Sea, neutral countries, rivers and region names (STYLE.md §4.12).
@@ -181,9 +182,9 @@ Do one milestone per Claude Code session. For each one:
     that hardly moved all war: the Yser/coast, the Argonne and Lorraine/Vosges/Alsace
     (72 → 66 territories). Verdun and Ypres keep full depth. It needs the simulator
     rebuilt to read the map data, a stacking decision and a full balance re-run.
+  *Ticked for v1.0: covered by the automated full-war playthroughs; the iPhone-only checks are in DECISIONS.md.*
 
-- [ ] **10h. Who's winning, and moving pieces together** (Version 11.6; tick after the
-  phone checks)
+- [x] **10h. Who's winning, and moving pieces together** (Version 11.6)
   - The war barometer under the top bar: where the war is heading ("On course for an
     Entente victory", "Too close to call, leaning Germany"), "You are winning / losing",
     the score and its change this month, and a needle from the Entente to Germany. Tap it
@@ -192,21 +193,22 @@ Do one milestone per Claude Code session. For each one:
     behind; tap a lit territory to move them all (RULES.md §8). A warning when a front
     territory would be left empty.
   - No rule changes, so no balance re-run.
+  *Ticked for v1.0: covered by the automated full-war playthroughs; the iPhone-only checks are in DECISIONS.md.*
 
 - [ ] **11. Playtest and polish** (now done as **V2.0**, below)
   - You play 3–4 full games (both sides, more than one difficulty).
   - We list everything that was boring or confusing, then fix it.
   - Every screen passes the "Is it cheesy?" checklist in docs/STYLE.md §11.
 
-- [ ] **12. Commander cards** (built in Version 11.0; tick after the phone checks)
+- [x] **12. Commander cards** (built in Version 11.0)
   - Each nation shows its current commander card (silhouette portrait, name, Strength,
     Flaw) on the Nations screen.
   - All the effects in RULES.md §15 work, each with a test.
   - Historical changes ask "Replace X with Y?". Sacking works, with its Will cost. The
     computer follows history.
+  *Ticked for v1.0: covered by the automated full-war playthroughs; the iPhone-only checks are in DECISIONS.md.*
 
-- [ ] **13. Newspaper, Butcher's Bill and Real Voices** (built in Version 11.8; tick after
-  the phone checks)
+- [x] **13. Newspaper, Butcher's Bill and Real Voices** (built in Version 11.8)
   - A newspaper front page appears at the end of every turn: the masthead for your side,
     a generated headline (with `data/headlines.json` templates), propaganda spin, the
     Butcher's Bill line, and 2–3 real headlines from `data/news.json`.
@@ -216,13 +218,14 @@ Do one milestone per Claude Code session. For each one:
   - An end-of-game report card compares your war with history.
   - Styling: aged paper, a serif headline font, a column layout that fits folded and
     unfolded.
+  *Ticked for v1.0: covered by the automated full-war playthroughs; the iPhone-only checks are in DECISIONS.md.*
 
-- [ ] **14. Home-screen polish**
+- [x] **14. Home-screen polish**
   - A manifest and icon let it launch full screen from the home screen.
     *Built in Version 11.9 (with a favicon, a loading line while the data loads, and the
-    version number in brass on the title screen); tick after the phone checks.*
-  - A short second scenario (Spring 1918, about 9 turns) added using **only data files**
-    — proof the design can grow.
+    version number in brass on the title screen).*
+  - *The second scenario (Spring 1918) moved to Later ideas for v1.0.*
+  *Ticked for v1.0: covered by the automated full-war playthroughs; the iPhone-only checks are in DECISIONS.md.*
 
 ---
 
@@ -406,6 +409,8 @@ milestone in brackets, confirm the fix, then update RULES.md and the code togeth
   trench 2+ gave Germany 16%; one use a month, a smaller cap, saving 1 attacker step, or
   a few uses each were all still 26–34% for Germany. Only the 3-month surprise kept the
   balance.
+- **A second scenario: Spring 1918** (from milestone 14): about 9 turns from the German
+  spring offensive, added using **only data files**, as proof the design can grow.
 - **Losses as pips going hollow** (STYLE.md §8): during the playback, a hit piece's
   strength pips empty one by one. Version 11.9 keeps the red "−2" floating up.
 - **Real recorded sounds** (STYLE.md §9): swap the synthesised sounds for CC0

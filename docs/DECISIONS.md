@@ -1137,6 +1137,19 @@ I'll change it.
      ☰ → Telegrams as always. This was there before Version 12.0; the playthrough only
      caught it in about one war in four, since the seed changes each game.
 
+### Release v1.0 (Version 12.1, no rule changes)
+198. **Milestones ticked for v1.0:** 6, 9, 10, 10g, 10h, 12, 13 and 14, as covered by two
+     automated full wars (Entente/Regular at 390 wide, Germany/Veteran at 800 wide, 48
+     months each, no errors). Milestone 11 (your own playtest) stays open. Milestone 14's
+     second scenario (Spring 1918) wasn't built, so it moved to Later ideas. Milestone
+     9's last items (the event pop-up, the nations' traits) had been built as the
+     telegrams and the Nations screen's "In effect".
+199. **The phone checks** are now one short list of what only the real iPhone can show:
+     pinch, fold, Reduce Motion, the share sheet, the home screen and sound.
+200. **Numbering:** the release is **v1.0** (Version 1 of the game, the Western Front
+     only). The version on the title screen goes up to 12.1 as usual (after the playtest tools' 12.0), so phones fetch
+     the new files. A changelog is at the top of README.md.
+
 ## Questions for you (milestone 12)
 5. **Approve the AI fix in decision 128? — answered: yes.** Applied. With 200 wars the
    game's engine went from Germany 57 / Entente 33 / draw 11 to **45 / 37 / 18**, inside
@@ -1210,39 +1223,36 @@ I'll change it.
    before changing anything.
 
 ## Check on my phone
-A full playthrough in a phone-sized touch browser (390 × 844, Version 11.6, December
-2026) covered every check further down, so they're ticked. Only these need the real
-iPhone:
+Two automated full wars in a phone-sized touch browser (Version 11.9, December 2026)
+covered everything else up to then: the Entente on Regular at 390 × 844 and Germany on
+Veteran at 800 × 844, each 48 months to November 1918. Each had 48 papers, the commander
+cards and 15 telegrams, a last headline matching the result, the report card, all the
+sounds and icons loading, and no errors. Only these need the real iPhone (plus the
+playtest tools of Version 12.0, listed after them, which came later):
 - [ ] **Safari pinch.** Pinch in and out on the board and the map: only the map zooms
       (never the whole page), it stays smooth, and pieces stay clear of the town names.
-- [ ] **Fold and unfold.** With the board, the barometer, the Nations screen and a card
-      open in turn: each re-fits, and unfolded the panel sits beside the map.
+- [ ] **Fold and unfold.** With the board, the barometer, the Nations screen, a card and
+      the newspaper open in turn: each re-fits, and unfolded the panel sits beside the map.
 - [ ] **Reduce Motion** (Settings → Accessibility → Motion): commit a turn; nothing slides
-      or tumbles, and telegrams appear without sliding up.
+      or tumbles, telegrams and the paper appear without moving, the date doesn't flip.
 - [ ] **The share sheet.** Title screen → Export save opens the share sheet; save to
       Files, then Import save that file: the game opens at the same point.
+- [ ] **The home screen.** Share → Add to Home Screen: the map-scrap icon; opened from
+      there it fills the screen, the status bar sits over the dark desk, and the title
+      says Version 12.1.
+- [ ] **Sound on the phone.** You hear the whistle and barrage when you commit an attack;
+      the silent switch silences the game; ☰ → Background sound stops when you leave
+      the app.
 
-New in Version 11.8 (not yet played through):
-- [ ] **The newspaper.** Commit to the end of December 1914: THE DAILY DISPATCH drops onto
-      the desk with Grey's words. Tap a black bar in the Butcher's Bill: the figure
-      shows and the paper stays. Tap the paper: it goes, then the month's cards and
-      telegrams. ☰ → Newspaper archive. Folded and unfolded: do the columns read well?
-- [ ] **The report card.** Play a war to its end (or let Germany's Will run out): the last
-      paper, then the stamp and the tables. Play again opens New Campaign.
-- [ ] **The barometer line and ☰ → Idle warning** read as you asked.
-
-New in Version 11.9:
-- [ ] **The home screen.** In Safari: Share → Add to Home Screen. The icon is the map
-      scrap with the red line. Open it from the home screen: it fills the screen with
-      no Safari bars, the status bar sits over the dark desk, and the title shows
-      "Version 11.9" in brass.
-- [ ] **Sound.** Tap New Campaign (sounds load on that first tap), then commit an attack:
-      a whistle and a barrage. The paper rustles; a telegram clicks. The speaker on the
-      top bar turns it off and on. **With the silent switch on, the game is silent.**
-      ☰ → Background sound: a low wind with far guns, which stops when you leave the app.
-- [ ] **The last paper** (with the report card): it says GERMANY YIELDS, PEACE ON GERMAN
-      TERMS or AN UNEASY PEACE, matching the result.
-- [ ] **Reduce Motion again:** the date doesn't flip and the Will gauge doesn't drain.
+### Ticked by the full-war playthroughs (Version 11.9, for release v1.0 in 12.1)
+- [x] **The newspaper** every month: masthead, headline, the censor's bars (tap to read),
+      cables, the archive; it waits for you before COMMIT, then cards and telegrams.
+- [x] **The report card:** the last paper, then the stamp, the Bill, Will and cities
+      against history; Play again opens New Campaign.
+- [x] **The last paper matches the result** on both papers.
+- [x] **The barometer line and ☰ → Idle warning.**
+- [x] **Sound wiring:** every sound file is fetched after the first tap and plays without
+      an error; the top-bar switch turns it off and on.
 
 New in Version 12.0 (the playtest tools):
 - [ ] **A field note.** Hard-refresh; the title says "Version 12.0". In a war, tap ☰ →

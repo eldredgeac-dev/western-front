@@ -10,6 +10,35 @@ uses plain HTML, CSS and JavaScript with no build step.
 The rules are in [`docs/RULES.md`](docs/RULES.md) and the build plan is in
 [`docs/MILESTONES.md`](docs/MILESTONES.md).
 
+## Changelog
+
+### v1.0 — 5 December 2026 (game Version 12.1)
+Version 1 is complete: the Western Front, December 1914 to November 1918, as either side
+against the computer, or two players on one phone.
+- **The war:** 48 monthly turns on a map of 72 territories; road and rail moves; attacks
+  on a combat table with barrages, trenches and retreats; supply, replacements and
+  National Will; dated events (gas, tanks, the Americans, Russia leaving); a balanced
+  computer opponent on four levels (`docs/BALANCE.md`).
+- **The war economy:** Manpower and Industry each month, munitions, research from 1915
+  and new units (RULES.md §19).
+- **Commanders:** a card for each nation's commander, with historical changes you can
+  accept or refuse, and sacking.
+- **The board:** an Axis & Allies-style map of territories and the campaign map; orders
+  as grease-pencil arrows, played out after COMMIT; the war barometer; the Nations
+  screen (the War Office).
+- **The newspaper:** a front page each month, spun by the censor, with the Butcher's
+  Bill, real voices of the war and cables from abroad, and an end-of-war report card
+  against history.
+- **Feel and sound:** barrage, dice and captures animated (all skippable, fast mode,
+  Reduce Motion respected); sounds with a top-bar switch and optional background wind.
+- **On the phone:** made for the iPhone folded or unfolded; add it to the home screen
+  and it opens full screen with its own icon; autosave, with Export and Import.
+- **Playtest tools:** field notes (☰ → Field note), Copy for Claude, a bug bundle file
+  and a turn timer on the report card, for reporting what you find while playing.
+
+Built in 14 milestones (`docs/MILESTONES.md`). The one still open is milestone 11, your
+own playtest. Every design decision is in `docs/DECISIONS.md`.
+
 ## Turn on GitHub Pages (one time)
 1. On GitHub, open the repo and go to **Settings** → **Pages**.
 2. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
