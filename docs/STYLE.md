@@ -68,7 +68,7 @@ them with `@font-face`. Don't load from a CDN, so the game works offline later.
 | Map place names, commander cards, the rules book | **IM Fell English** (and IM Fell English SC for small caps) | A real 17th–19th century typeface, so it looks hand-set |
 | Interface text, buttons, panels | **Source Serif 4** | Readable at small sizes on a phone |
 | Dispatches, telegrams, combat reports, the Butcher's Bill | **Courier Prime** | Typewriter |
-| Pencil notes on the map (§13) | **Reenie Beanie** | A staff officer's handwriting. Only for annotations on the map |
+| Pencil notes on the map (§13) | **Reenie Beanie** | A staff officer's handwriting. Only for annotations on the map, and the field notes (§6) |
 
 **Rules:**
 - Interface text is at least 15px on the phone.
@@ -226,6 +226,13 @@ block), not cartoon soldiers.
   when the month ends are filed in the Telegrams log (☰ → Telegrams), not carried
   into the next month. A card (a question, or one that only tells you something,
   like Pershing arriving) blocks COMMIT until it's closed.
+- **Field notes** (the playtest, V2-PLAN.md §3.1; ☰ → Field note, ☰ → Field notes):
+  - A slip of telegram paper on the desk, turned a little askew, with ruled lines in
+    faint river blue. The note is written in the pencil hand (Reenie Beanie, at least
+    28px so it reads on the phone); the tag (version, side, difficulty, month, phase)
+    is typed along the top in Courier.
+  - The list is a ledger page with the filed slips, newest first; each has Edit and
+    Delete (Delete asks "Tap again to delete" instead of a pop-up).
 - **Commander cards:**
   - Cream card stock, a portrait oval with a silhouette, the name in IM Fell, and
     the dates.

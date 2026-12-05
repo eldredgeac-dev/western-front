@@ -17,7 +17,7 @@ import { historicalCommanders, applyCardResources } from './commanders.js';
 //   8: buying units with Industry (RULES.md §19.9): production, purchased, ordered
 //   9: attacks cost Industry (V2c): resources.op becomes resources.attacks (attacks left)
 //  10: research from 1915 (V2d): techAt, the month each tech was researched
-export const STATE_VERSION = 10;
+export const STATE_VERSION = 11;
 
 // Build a brand-new game from a scenario (data/scenarios/*.json).
 //   seed — any whole number; it drives every dice roll (js/engine/rng.js)
@@ -76,6 +76,7 @@ export function newGame(scenario, seed, data = {}, options = {}) {
     cardNews: [],             // commander cards that arrived, for the full-screen card
     cardNewsSeen: 0,          // how many of them the player has seen
     lostDefending: {},        // steps lost defending each box this month (Falkenhayn's card)
+    playTime: {},             // real time spent on each month, in ms (js/engine/timer.js)
     log: [],
   };
   if (data.nations) {
@@ -219,6 +220,10 @@ export function migrateState(saved, scenario, data) {
     // Version 10 records when each tech was researched. Older techs don't need it (only
     // the new trench weapons do), so the old ones count from the month they're loaded.
     state.techAt = Object.fromEntries((state.techs || []).map((id) => [id, currentMonth(state)]));
+  }
+  if (version < 11) {
+    // Version 11 (V2.0) added the turn timer. Older games start timing from now.
+    state.playTime = {};
   }
   state.version = STATE_VERSION;
   return state;

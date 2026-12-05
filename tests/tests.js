@@ -30,6 +30,9 @@ import { rollOutcomes, attackAdvice, bestAttacks, battleReport, phaseGuide, phas
 import { tutorialPlan } from '../js/engine/tutorial.js';
 import { paperDate, readerSide, chooseHeadline, fillHeadline, templatesFor, monthBill, totalCasualties, quoteFires, knownTrigger, printPaper,
   unreadPapers, markPaperRead } from '../js/engine/newspaper.js';
+import { addPlayTime, playPace, paceText, IDLE_MS } from '../js/engine/timer.js';
+import { NOTES_KEY, BUNDLE_KIND, readNotes, writeNotes, noteTag, addNote, editNote, deleteNote, noteWhen, gameSummary,
+  claudeText, bugBundle, bundleName } from '../js/notes.js';
 import { reportCard, stampFor, billAgainstHistory, citiesAgainstHistory, willAgainstHistory } from '../js/engine/report.js';
 import { addOrder as queueOrder, commitOrders as commitQueued } from '../js/engine/orders.js';
 import { columnAverages, ratioColumn, planAttack, oddsPreview, resolveAttack, applyCombatResult,
@@ -3147,6 +3150,110 @@ test('report card: the Butcher\'s Bill and the cities against history', () => {
   check(row('Metz').history === 'germany' && row('Paris').history === 'entente' && row('Paris').vp === 15, 'Metz German, Paris French');
   check(c.rows[0].name === 'Paris' && c.same < c.total, 'biggest first; the 1914 line differs from 1918');
   check(willAgainstHistory(started(), paperData()).every((w) => w.history), 'a note for every nation at war');
+});
+
+// ---------------------------------------------------------------- V2.0: playtest tools
+// Field notes (js/notes.js) and the turn timer (js/engine/timer.js), V2-PLAN.md §3.1.
+const MIN = 60 * 1000;
+// A one-player game (Germany on Recruit) at the start of its first orders phase.
+const playtestGame = () => beginGame(newGame(data.scenario, 11, bundle(), { player: 'germany', level: 'recruit' }), bundle());
+
+test('turn timer: gaps between taps add up per month; a gap over 5 minutes is ignored', () => {
+  let s = playtestGame();
+  check(JSON.stringify(s.playTime) === '{}' && playPace(s).average === null, 'a new war has no time yet');
+  s = addPlayTime(s, null, 1000);                  // the first tap: nothing to add
+  check(JSON.stringify(s.playTime) === '{}', 'first tap adds nothing');
+  s = addPlayTime(s, 0, 2 * MIN);                  // 2 minutes
+  s = addPlayTime(s, 2 * MIN, 3 * MIN);            // +1 minute
+  const before = s;
+  s = addPlayTime(s, 3 * MIN, 3 * MIN + IDLE_MS + 1);   // put down for just over 5 minutes
+  check(s === before, 'an idle gap changes nothing');
+  s = addPlayTime(s, 10 * MIN, 10 * MIN + IDLE_MS);     // exactly 5 minutes still counts
+  check(s.playTime['1914-12'] === 8 * MIN, JSON.stringify(s.playTime));
+  check(addPlayTime(s, 5 * MIN, 4 * MIN) === s, 'time running backwards adds nothing');
+  // the next month gets its own count
+  const next = { ...s, turn: 2 };
+  const t = addPlayTime(next, 0, MIN);
+  check(t.playTime['1915-01'] === MIN && t.playTime['1914-12'] === 8 * MIN, JSON.stringify(t.playTime));
+  check(s.playTime['1915-01'] === undefined, 'the old state is unchanged');
+  const p = playPace(t);
+  check(p.months === 2 && p.minutes === 9 && p.average === 4.5, JSON.stringify(p));
+  check(paceText(t) === '4.5 minutes per month on average (2 months timed)', paceText(t));
+  check(addPlayTime({ ...t, over: true }, 0, MIN).playTime['1915-01'] === MIN, 'nothing timed once the war is over');
+});
+
+test('turn timer: kept in the save, shown on the report card; old saves start with none', () => {
+  const s = addPlayTime(playtestGame(), 0, 3 * MIN);
+  const back = readSave(saveText(s), data.scenario, bundle());
+  check(back.ok && back.state.playTime['1914-12'] === 3 * MIN, 'saved and loaded');
+  const old = copyOf(s); old.version = 10; delete old.playTime;
+  const up = migrateState(old, data.scenario, bundle());
+  check(up.version === STATE_VERSION && JSON.stringify(up.playTime) === '{}' && checkState(up, bundle()).length === 0, 'old save upgraded');
+  const r = reportCard({ ...s, over: true, result: { winner: 'germany', reason: 'test' } }, paperData());
+  check(r.pace.average === 3 && r.pace.months === 1 && /3 minutes per month/.test(r.pace.text), JSON.stringify(r.pace));
+});
+
+test('field notes: kept on the phone, tagged, edited and deleted; broken storage reads as none', () => {
+  const store = fakeStore();
+  check(readNotes(store).length === 0, 'none yet');
+  const s = playtestGame();
+  const tag = noteTag(s, bundle(), '12.0');
+  check(tag.version === '12.0' && tag.side === 'Germany' && tag.level === 'Recruit' && tag.month === '1914-12' &&
+    tag.phase === 'German turn', JSON.stringify(tag));
+  check(noteTag(started(), bundle(), '12.0').side === 'Two players' && noteTag(started(), bundle(), '12.0').level === '—', 'two players');
+  let notes = addNote([], '  The budget page is confusing  ', tag, '2026-12-05T10:00:00.000Z');
+  notes = addNote(notes, '   ', tag, 'x');                       // blank: nothing added
+  notes = addNote(notes, 'Good barrage sound', tag, '2026-12-05T10:05:00.000Z');
+  check(notes.length === 2 && notes[0].id === 1 && notes[1].id === 2 && notes[0].text === 'The budget page is confusing', JSON.stringify(notes));
+  check(notes[0].side === 'Germany' && notes[0].at === '2026-12-05T10:00:00.000Z', 'tag and time kept');
+  check(writeNotes(store, notes) && JSON.parse(store.raw[NOTES_KEY]).length === 2, 'written');
+  check(JSON.stringify(readNotes(store)) === JSON.stringify(notes), 'read back');
+  const edited = editNote(notes, 1, 'The budget page is clear now');
+  check(edited[0].text === 'The budget page is clear now' && edited[0].month === '1914-12' && notes[0].text !== edited[0].text, 'edited (the old list unchanged)');
+  check(editNote(notes, 2, '  ').length === 1, 'blanked = deleted');
+  check(deleteNote(notes, 1).map((n) => n.id).join() === '2', 'deleted');
+  check(addNote(deleteNote(notes, 1), 'again', tag, 'x').at(-1).id === 3, 'ids never repeat');
+  check(noteWhen(notes[0]) === 'December 1914 · German turn', noteWhen(notes[0]));
+  // broken or blocked storage never crashes
+  check(readNotes({ getItem: () => 'not json' }).length === 0, 'bad JSON');
+  check(readNotes({ getItem: () => '{"a":1}' }).length === 0, 'not a list');
+  check(readNotes({ getItem: () => { throw new Error('blocked'); } }).length === 0, 'blocked');
+  check(readNotes(null).length === 0 && writeNotes(null, notes) === false, 'no storage');
+  check(writeNotes({ setItem: () => { throw new Error('full'); } }, notes) === false, 'full');
+});
+
+test('field notes: Copy for Claude gives one Markdown block with the settings, every note and a game summary', () => {
+  let s = addPlayTime(playtestGame(), 0, 2 * MIN);
+  const tag = noteTag(s, bundle(), '12.0');
+  const notes = addNote(addNote([], 'Too many taps\nto rail', tag, 'a'), 'Loved the paper', tag, 'b');
+  const text = claudeText(notes, s, paperData(), { version: '12.0', settings: { fast: true } });
+  const g = gameSummary(s, paperData());
+  check(g.month === 'December 1914' && g.will.find((w) => w.name === 'Germany').will === s.will.ger, JSON.stringify(g.will));
+  check(g.units.length === 2 && g.units.every((u) => u.pieces > 0 && u.steps >= u.pieces), JSON.stringify(g.units));
+  check(text.startsWith('## Western Front field notes'), 'a Markdown heading');
+  for (const want of ['**Version:** 12.0', '**Game:** Germany, Recruit', 'fast mode on', 'sound on', 'auto budget on',
+    '**Now:** December 1914 (month 1 of 48)', `Germany ${s.will.ger}`, '**Armistice Score:**', `Germany ${g.units[1].pieces} pieces`,
+    '**Pace:** 2 minutes per month on average (1 month timed)', '### Notes (2)',
+    '1. **December 1914 · ', '(Germany, Recruit, v12.0): Too many taps / to rail', '2. **December 1914']) {
+    check(text.includes(want), `missing "${want}" in:\n${text}`);
+  }
+  check(!text.includes('Two players'), 'one player');
+  check(claudeText([], null, paperData(), { version: '12.0' }).includes('no war in progress'), 'works with no game');
+  check(claudeText([], s, paperData(), { version: '12.0' }).includes('No notes yet.'), 'no notes');
+});
+
+test('field notes: the bug bundle holds the notes, a loadable save and the version', () => {
+  const s = endPhase(playtestGame(), bundle());
+  const notes = addNote([], 'Stuck on the budget', noteTag(s, bundle(), '12.0'), 'a');
+  const b = JSON.parse(JSON.stringify(bugBundle(notes, s, paperData(), { version: '12.0', settings: { fast: false },
+    device: { userAgent: 'test', width: 390, height: 844 }, now: '2026-12-05T10:00:00.000Z' })));
+  check(b.kind === BUNDLE_KIND && b.version === '12.0' && b.createdAt === '2026-12-05T10:00:00.000Z', 'stamped');
+  check(b.notes.length === 1 && b.notes[0].text === 'Stuck on the budget' && b.device.width === 390, 'notes and phone');
+  check(b.summary.startsWith('## Western Front field notes'), 'the Copy-for-Claude text too');
+  const back = readSave(JSON.stringify(b.save), data.scenario, bundle());
+  check(back.ok && JSON.stringify(back.state) === JSON.stringify(s), 'the save inside loads as the same game: ' + back.error);
+  check(bundleName(s) === 'western-front-bug-1914-12.json' && bundleName(null) === 'western-front-bug-no-game.json', bundleName(s));
+  check(bugBundle(notes, null, paperData(), { version: '12.0' }).save === null, 'no game: no save');
 });
 
 export async function runAll(loadJson, loadText) {

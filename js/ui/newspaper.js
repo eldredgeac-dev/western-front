@@ -208,6 +208,16 @@ export function showReport(host, r, sides, { onPlayAgain, onClose }) {
     ...r.cities.rows.map((c) => [`${c.name} (${c.vp})`, ownerText(sides, c.yours), ownerText(sides, c.history)])], 'report-cities'));
   page.appendChild(cities);
 
+  // the turn timer (js/engine/timer.js): how long the months took to play
+  if (r.pace) {
+    const pace = el('section', 'ledger-section');
+    pace.appendChild(el('h3', 'ledger-heading', 'The pace of play'));
+    pace.appendChild(el('p', 'ledger-line', r.pace.average === null
+      ? 'No months were timed in this war.'
+      : `Average minutes per month: ${r.pace.average} (${r.pace.months} month${r.pace.months === 1 ? '' : 's'} timed, ${r.pace.minutes} minutes in all; time with the phone put down for over 5 minutes isn’t counted).`));
+    page.appendChild(pace);
+  }
+
   const again = el('button', 'btn btn-primary card-button', 'Play again');
   again.type = 'button';
   again.addEventListener('click', onPlayAgain);
