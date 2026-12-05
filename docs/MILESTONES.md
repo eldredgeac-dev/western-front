@@ -253,7 +253,8 @@ V2.0 build tools ─► Alex plays ─► fixes ─► GATE A ─► V2.1 design
     wish; the table is shown before fixing.
   - Acceptance:
     - [ ] Field notes, Copy for Claude, the bug bundle and the turn timer all work on the iPhone.
-    - [ ] `ui_playthrough.py --all` is in the repo and passes.
+    - [x] `ui_playthrough.py --all` is in the repo and passes. *(Version 12.2: fixed seeds,
+          so it repeats exactly; a run passes on reaching the report card.)*
     - [ ] Alex has finished at least 2 full wars.
     - [ ] No P1 or P2 left open. Top P3s fixed.
     - [ ] The mid-war average is ≤ 2.5 minutes per month. If it's slower, the slow screens
