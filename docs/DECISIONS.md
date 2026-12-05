@@ -1150,6 +1150,21 @@ I'll change it.
      only). The version on the title screen goes up to 12.1 as usual (after the playtest tools' 12.0), so phones fetch
      the new files. A changelog is at the top of README.md.
 
+### Repeatable playthrough runs (Version 12.2, no rule changes)
+201. **`tools/ui_playthrough.py` passes on how the war ends, not how long it lasts** (your
+     decision). A run passes when the war reaches the report card (an early defeat
+     counts), **Play again** opens New Campaign, and there are no console, page or HTTP
+     errors. The 40-paper rule is gone; each run prints its number of papers and who won
+     (read from the saved game, with the reason).
+202. **Fixed seeds:** `--seed N` fixes the game's random seed for one run. The game reads
+     it as `?seed=N` in its address (`parseSeed` in js/engine/rng.js: a whole number from
+     1 to 2147483646, anything else ignored; without it each game picks its own seed as
+     before). `--all` uses seeds 1914–1917, one per run. Two `--all` runs in a row gave
+     identical logs: 4/4 pass, the Entente on Recruit (48 papers, Germany won), the
+     Entente on Regular (9 papers, Germany won early), Germany on Regular (48, the
+     Entente won), two players (48, the Entente won). CLAUDE.md's checklist says the same.
+203. **Tests:** 1 new (the seed from the address). 247 pass.
+
 ## Questions for you (milestone 12)
 5. **Approve the AI fix in decision 128? — answered: yes.** Applied. With 200 wars the
    game's engine went from Germany 57 / Entente 33 / draw 11 to **45 / 37 / 18**, inside

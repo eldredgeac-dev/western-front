@@ -97,7 +97,11 @@ docs/RULES.md  HISTORY.md  MILESTONES.md  DATA.md  STYLE.md
 ## Pull-request checklist
 - All tests pass (`node tests/run.mjs`).
 - Before every pull request, run `python3 tools/ui_playthrough.py --all` against a local
-  server; all runs must pass. (Serve the game with `python3 -m http.server 8765` first.
+  server; all runs must pass. A run passes when the war reaches the report card (an early
+  defeat counts), Play again opens New Campaign, and there are no console, page or HTTP
+  errors; the number of papers and who won are only printed. `--all` uses fixed seeds,
+  so it repeats exactly; `--seed N` fixes the seed for a single run (the game reads it
+  as `?seed=N` in its address). (Serve the game with `python3 -m http.server 8765` first.
   It needs Python Playwright: `pip install playwright --break-system-packages`. If
   Playwright's own browser is missing, the script uses `$WF_BROWSER` or
   `/opt/pw-browsers/chromium`, or run `python3 -m playwright install chromium`.)

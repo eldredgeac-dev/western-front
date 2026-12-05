@@ -4,15 +4,21 @@ touch-enabled browser, and fails if anything breaks.
 
 It's a regression check for docs/V2-PLAN.md. Run it before every pull request.
 It doesn't judge strategy: it presses COMMIT every month, answers every telegram,
-commander card and choice, reads every newspaper, and checks that the war reaches
-the report card with no JavaScript errors and no missing files.
+commander card and choice, and reads every newspaper.
+
+A run PASSES when:
+  - the war reaches the report card (however it ends: an early defeat counts),
+  - Play again opens the New Campaign screen,
+  - there are no console or page errors, and no HTTP errors (missing files).
+It prints how many papers came out and who won, but neither decides the result.
 
 Usage (from the repo root):
     python3 -m http.server 8765 &          # serve the game
     pip install playwright --break-system-packages   # once, if needed
     python3 tools/ui_playthrough.py --side entente --level regular
     python3 tools/ui_playthrough.py --side both
-    python3 tools/ui_playthrough.py --all   # the standard set (see SUITE)
+    python3 tools/ui_playthrough.py --side germany --seed 1916   # the same war every time
+    python3 tools/ui_playthrough.py --all   # the standard set (see SUITE), fixed seeds
 
 If Playwright's own browser isn't downloaded (or doesn't match the pip version), the
 script falls back to a Chromium it can find: $WF_BROWSER, then /opt/pw-browsers/chromium
@@ -23,11 +29,15 @@ Options:
     --side     entente | germany | both
     --level    recruit | regular | veteran | field-marshal
     --width    viewport width in CSS px (390 = folded phone, 760 = unfolded)
+    --seed     fix the game's random seed (a whole number, 1–2147483646), so the run
+               repeats exactly; it's passed to the game as "?seed=" in the address.
+               Without it each run is a different war. --all always uses the fixed
+               seeds in SUITE.
     --browser  path to a Chrome/Chromium binary (default: Playwright's own)
     --shots    folder for screenshots of every new screen (optional)
 
 Exit code 0 = pass, 1 = fail. Prints a short log: each choice made, each telegram
-and paper headline, the report card, and any errors.
+and paper headline, the report card, the number of papers, who won, and any errors.
 
 Choices it makes (so runs are repeatable): appoints the historical commander,
 Unrestricted U-boats, falls back to the Hindenburg Line, otherwise the first option.
@@ -37,12 +47,20 @@ import argparse, asyncio, os, re, sys, time
 # Chromium builds to try when Playwright's own browser is missing (see the header).
 FALLBACK_BROWSERS = [os.environ.get("WF_BROWSER"), "/opt/pw-browsers/chromium"]
 
-SUITE = [  # (side, level, width)
-    ("entente", "recruit", 390),
-    ("entente", "regular", 390),
-    ("germany", "regular", 390),
-    ("both", "regular", 760),
+SUITE = [  # (side, level, width, seed): fixed seeds, so --all repeats exactly
+    ("entente", "recruit", 390, 1914),
+    ("entente", "regular", 390, 1915),
+    ("germany", "regular", 390, 1916),
+    ("both", "regular", 760, 1917),
 ]
+SIDE_NAMES = {"entente": "the Entente", "germany": "Germany", "draw": "nobody (a draw)"}
+
+
+def with_seed(url, seed):
+    """The game's address with "?seed=" added (js/main.js reads it)."""
+    if seed is None:
+        return url
+    return url + ("&" if "?" in url else "?") + f"seed={seed}"
 NAV = {"btn-menu", "btn-end-phase", "btn-barometer", "btn-guide", "btn-best", "btn-nations",
        "btn-view", "btn-zoom-in", "btn-zoom-out", "btn-zoom-fit", "sheet-handle", "btn-skip"}
 PREFER = ["appoint", "unrestricted", "fall back", "accept", "replace", "confirm",
@@ -50,7 +68,7 @@ PREFER = ["appoint", "unrestricted", "fall back", "accept", "replace", "confirm"
 OVERLAYS = ["#commander-screen", "#war-office", "#budget"]
 
 
-async def play(url, side, level, width, browser_path=None, shots=None):
+async def play(url, side, level, width, browser_path=None, shots=None, seed=None):
     from playwright.async_api import async_playwright
     log, errs = [], []
     async with async_playwright() as p:
@@ -71,7 +89,7 @@ async def play(url, side, level, width, browser_path=None, shots=None):
         page.on("console", lambda m: errs.append("console: " + m.text) if m.type == "error" else None)
         page.on("pageerror", lambda e: errs.append("page error: " + str(e)))
         page.on("response", lambda r: errs.append(f"HTTP {r.status} {r.url}") if r.status >= 400 else None)
-        await page.goto(url)
+        await page.goto(with_seed(url, seed))
         await page.wait_for_timeout(1500)
         await page.click("#btn-new-game")
         await page.click(f"[data-side={side}]")
@@ -82,7 +100,7 @@ async def play(url, side, level, width, browser_path=None, shots=None):
         await page.click("#btn-menu"); await page.click("#btn-fast"); await page.click("#btn-menu")
 
         seen, papers, shot_n, last, stuck = set(), 0, 0, "", 0
-        report, play_again_ok = None, False
+        report, play_again_ok, winner = None, False, None
         t0 = time.time()
 
         async def snap(tag):
@@ -101,6 +119,9 @@ async def play(url, side, level, width, browser_path=None, shots=None):
             if await page.is_visible("#report"):
                 report = (await page.inner_text("#report")).replace("\n", " | ")
                 await snap("report")
+                # who won, from the saved game (before Play again starts a new one)
+                winner = await page.evaluate("""()=>{try{const s=JSON.parse(localStorage.getItem('western-front-save'));
+                    const r=(s.state||s).result||{};return [r.winner||null,r.reason||''];}catch(e){return [null,''];}}""")
                 btn = await page.query_selector('#report button:has-text("Play again"), #report button:has-text("PLAY AGAIN")')
                 if btn:
                     await btn.click(); await page.wait_for_timeout(600)
@@ -183,11 +204,19 @@ async def play(url, side, level, width, browser_path=None, shots=None):
         elapsed = round(time.time() - t0)
         await b.close()
 
-    ok = bool(report) and play_again_ok and not errs and papers >= 40
-    print(f"\n=== {side} / {level} / {width}px : {'PASS' if ok else 'FAIL'} ({elapsed}s, {papers} papers)")
+    # PASS: the report card was reached, Play again works, and nothing went wrong.
+    # The number of papers and who won are only printed (an early defeat still passes).
+    ok = bool(report) and play_again_ok and not errs
+    who, why = winner or (None, "")
+    won = SIDE_NAMES.get(who, "unknown") if report else "no result (the war didn't end)"
+    seed_text = f" / seed {seed}" if seed is not None else ""
+    print(f"\n=== {side} / {level} / {width}px{seed_text} : {'PASS' if ok else 'FAIL'} "
+          f"({elapsed}s, {papers} papers, won by {won})")
     for l in log:
         print(l)
     print("  report card:", (report or "NONE")[:400])
+    print("  papers:", papers)
+    print("  won by:", won + (f" ({why})" if why else ""))
     print("  play again opens New Campaign:", play_again_ok)
     print("  errors:", errs[:10] if errs else "none")
     return ok
@@ -201,10 +230,13 @@ def main():
     ap.add_argument("--width", type=int, default=390)
     ap.add_argument("--browser", default=None)
     ap.add_argument("--shots", default=None)
+    ap.add_argument("--seed", type=int, default=None, help="fix the game's random seed (1-2147483646)")
     ap.add_argument("--all", action="store_true", help="run the standard SUITE")
     a = ap.parse_args()
-    runs = SUITE if a.all else [(a.side, a.level, a.width)]
-    results = [asyncio.run(play(a.url, s, l, w, a.browser, a.shots)) for s, l, w in runs]
+    if a.seed is not None and not 1 <= a.seed <= 2147483646:
+        ap.error("--seed must be a whole number from 1 to 2147483646")
+    runs = SUITE if a.all else [(a.side, a.level, a.width, a.seed)]
+    results = [asyncio.run(play(a.url, s, l, w, a.browser, a.shots, seed)) for s, l, w, seed in runs]
     print(f"\n{sum(results)}/{len(results)} passed")
     sys.exit(0 if all(results) else 1)
 

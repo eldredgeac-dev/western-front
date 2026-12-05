@@ -7,7 +7,7 @@ import { warForecast } from '../js/engine/forecast.js';
 import { battleCounts, bigBattles, scarLevel, shortMonth } from '../js/engine/battles.js';
 import { unitsIn, stepsIn, stackRoom, unitType } from '../js/engine/units.js';
 import { moveTargets, railTargets, moveUnit, railMove, splitUnit, splitReason, mergeUnits, mergeReason, movableIn, groupTargets } from '../js/engine/moves.js';
-import { next as rngNext, rollD6, roll2d6 } from '../js/engine/rng.js';
+import { next as rngNext, rollD6, roll2d6, parseSeed } from '../js/engine/rng.js';
 import { resourcesFor } from '../js/engine/resources.js';
 import { beginGame, endPhase, phaseOf, digIn, submitBudget, answerEvent, answerCommander } from '../js/engine/turn.js';
 import { commandersPhase, applyCardResources, historicalCommanders, currentCard, successors, questionDue, sackReason,
@@ -3093,6 +3093,13 @@ test('newspaper: when the war ends, a last paper and the report card', () => {
   check(stampFor(lost).stamp === 'DEFEAT', 'from Germany: DEFEAT');
   const draw = copyOf(s); draw.result = { winner: 'draw' };
   check(stampFor(draw).stamp === 'PEACE NEGOTIATED', 'a draw');
+});
+
+test('rng: a seed from the address (?seed=) is a whole number from 1 to 2147483646', () => {
+  check(parseSeed('1914') === 1914 && parseSeed(' 7 ') === 7 && parseSeed('2147483646') === 2147483646, 'whole numbers');
+  for (const bad of ['', '0', '-5', '3.5', 'abc', '2147483647', '99999999999', null, undefined]) {
+    check(parseSeed(bad) === null, 'refused: ' + bad);
+  }
 });
 
 test('newspaper: the final headline always says the result, spun for each paper', () => {
