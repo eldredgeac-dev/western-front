@@ -34,3 +34,13 @@ export function pick(rngState, list) {
   const { value, rng } = next(rngState);
   return { item: list[Math.floor(value * list.length)], rng };
 }
+
+// A seed written as text (the "?seed=" in the game's address, used by
+// tools/ui_playthrough.py so a test war plays out the same every time).
+// A whole number from 1 to 2147483646 is used as it is; anything else gives null
+// (the game then picks its own seed).
+export function parseSeed(text) {
+  if (typeof text !== 'string' || !/^\d{1,10}$/.test(text.trim())) return null;
+  const n = Number(text.trim());
+  return n >= 1 && n <= 2147483646 ? n : null;
+}

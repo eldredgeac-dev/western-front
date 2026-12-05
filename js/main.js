@@ -25,6 +25,7 @@ import { frontBoxes, autoReinforceOn } from './engine/ai.js';
 import { queueCheck, addOrder, cancelOrder, commitOrders, snapshot, attackBoard, stagingBox, ordersPhase, addGroupMove } from './engine/orders.js';
 import { createPlayback } from './ui/animate.js';
 import { createSound } from './ui/sound.js';
+import { parseSeed } from './engine/rng.js';
 import { ledger } from './engine/history.js';
 import { unreadPapers, markPaperRead } from './engine/newspaper.js';
 import { reportCard } from './engine/report.js';
@@ -1613,8 +1614,10 @@ async function startGame(guided = false) {
   $('setup').hidden = true;
   document.querySelector('.title-buttons').hidden = false;
   // The seed only has to be different each game; every roll then goes
-  // through the seeded rng.js (from Milestone 5).
-  state = newGame(data.scenario, guided ? data.tutorial.seed : Date.now() % 2147483647, data.engine, { ...setup });
+  // through the seeded rng.js (from Milestone 5). "?seed=1234" in the address fixes
+  // it, so a test war (tools/ui_playthrough.py) plays out the same every time.
+  const fixed = parseSeed(new URLSearchParams(window.location.search).get('seed') || '');
+  state = newGame(data.scenario, guided ? data.tutorial.seed : (fixed || Date.now() % 2147483647), data.engine, { ...setup });
   if (guided) state.autoAllocate[setup.player] = true;
   selectedBox = null;
   selectedUnits = [];
