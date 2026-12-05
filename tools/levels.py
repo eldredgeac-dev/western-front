@@ -6,10 +6,11 @@ BASE=dict()
 # Extra key=value pairs change tools/wfsim.py's DEFAULT settings (numbers only),
 # e.g. python3 tools/levels.py attack_ip=0 stock_cap=3 mun_target=3 heavy_barrage_e=0 (Version 1.8)
 #   python3 tools/levels.py --only Recruit   runs one level only
+#   python3 tools/levels.py heavy_art=C ha_capset=2220   V2.1 heavy artillery (text values)
 ONLY=None
 ARGS=[a for a in sys.argv[1:] if not a.startswith('--')]
 if '--only' in sys.argv: ONLY=sys.argv[sys.argv.index('--only')+1]; ARGS=[a for a in ARGS if a!=ONLY]
-BASE.update({k: float(v) if '.' in v else int(v) for k, v in (a.split('=') for a in ARGS)})
+BASE.update({k: (v if k in ('heavy_art', 'ha_capset') else float(v) if '.' in v else int(v)) for k, v in (a.split('=') for a in ARGS)})
 LEVELS={ # player will bonus, ai will bonus, ai resource mult, ai skill, auto-reinforce (data/ai.json)
  'Recruit':      (15, 0, 0.8,'standard', True),
  'Regular':      (0, 0, 1.0, 'standard', False),

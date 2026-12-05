@@ -201,6 +201,44 @@ disagree, the range is given. Game values derived from them are tagged [balanced
 - **Combined arms:** artillery, tanks, aircraft and infantry working together in the
   Hundred Days (Aug–Nov 1918).
 
+## Heavy artillery (V2.1, checked 5 December 2026; sources below)
+Checked before designing the Heavy artillery piece (docs/V2-PLAN.md §4). Each claim in
+the plan, what the sources say, and what it means for the game.
+- **Germany's heavy howitzers in 1914–15** (the §4 trait): *confirmed.* Germany went to
+  war with a modern heavy field howitzer (the 15 cm sFH 02, then the sFH 13); France and
+  Britain had no equivalent field piece. Over half the German heavy field howitzers had
+  recoil mechanisms, against under a tenth of the Allied ones in France and Flanders.
+  One specialist study argues the edge mattered little in the first weeks of mobile war
+  and most from autumn 1914, when they outranged Allied field guns at the start of
+  trench warfare. → It fits the trait's Dec 1914 – Dec 1915 window.
+- **The French heavy artillery build-up:** *confirmed, with dates refined.* Joffre
+  ordered 400 Saint-Chamond 155 mm howitzers in June 1915; delays kept them out of
+  service until autumn 1916. After Verdun, a new artillery programme (May 1916) roughly
+  doubled the number of French artillery regiments. The 155 mm GPF gun became the
+  standard French heavy gun from 1917.
+  - Numbers: 688 heavy guns for mobile war in 1914 and **5,749** heavy guns in use at the
+    Armistice (1914-1918-online); a contemporary figure gives 800 and "6,000". "About
+    6,000" stands.
+  - Note: the game's "Heavy artillery programme" research (§19.5) is listed as never
+    having happened historically. A programme did happen (1915–16); the research is
+    better read as a *bigger, earlier* programme than the real one. No change proposed.
+- **The Somme preliminary bombardment:** *confirmed.* A seven-day bombardment from
+  24 June 1916 by about 1,537 guns (1,010 field guns and howitzers, 182 heavy guns, 245
+  heavy howitzers and about 100 French pieces), firing about 1.5 million shells. It
+  failed to cut the wire or destroy the dugouts: the guns were spread too thinly, about
+  two thirds of the shells were shrapnel, and many were duds. The heavy howitzers were
+  manned by the Royal Garrison Artillery's siege batteries; no source checked gives how
+  many siege batteries fired, so the game uses no number for them.
+  → Game: **more guns don't add up** (one bonus per attack), and guns help only with
+  shells (a barrage is required).
+- **Bruchmüller's 1918 barrages:** *confirmed.* Operation Michael opened at 4:40 a.m. on
+  21 March 1918 with a bombardment of about five hours, in three phases (command and
+  communications, then counter-battery, then the front-line positions), fired without
+  the usual registration shots so as to keep surprise, then a creeping barrage. About
+  6,500 guns and 3,500 mortars fired over a million shells in those five hours.
+  → Game: short, prepared, precise: a gun supports **one** attack a month, and the
+  player has to bring it up first (road move 1).
+
 ## Home front and national will
 - **Blockade:**
   - German imports fell about 55% by 1915, and rationing began in January 1915.
@@ -345,6 +383,22 @@ How the campaign map (`img/map-west.svg`) was made, and how accurate each part i
   - Western Front Association, Liquid fire on the Western Front: https://www.westernfrontassociation.com/world-war-i-articles/2008/may/liquid-fire-on-the-western-front/
   - 1914-1918-online, flamethrower: https://encyclopedia.1914-1918-online.net/article/flamethrower/
   - National Archives, Liquid fire: https://www.nationalarchives.gov.uk/education/resources/medicine-on-the-western-front-part-two/liquid-fire/
+- Heavy artillery (V2.1):
+  - Tactical Notebook, heavy field howitzers 1914–15, part I: https://tacticalnotebook.substack.com/p/heavy-field-howitzers-1914-1915-part
+  - Tactical Notebook, heavy field howitzers, part XII: https://tacticalnotebook.substack.com/p/heavy-field-howitzers-xii-7e5
+  - Wikipedia, 15 cm sFH 02: https://en.wikipedia.org/wiki/15_cm_sFH_02
+  - 1914-1918-online, Artillery: https://encyclopedia.1914-1918-online.net/article/artillery
+  - Wikipedia, French artillery during WWI: https://en.wikipedia.org/wiki/French_artillery_during_World_War_I
+  - GlobalSecurity, French arms production: https://www.globalsecurity.org/military/world/europe/fr-industry-2-production.htm
+  - Wikipedia, Canon de 155 C modèle 1915 St. Chamond: https://en.wikipedia.org/wiki/Canon_de_155_C_mod%C3%A8le_1915_St._Chamond
+  - Wikipedia, Canon de 155 mm GPF: https://en.wikipedia.org/wiki/Canon_de_155_mm_GPF
+  - Weapons and Warfare, French artillery 1916: https://weaponsandwarfare.com/?p=11305
+  - Great War Forum, Somme artillery (citing Farndale's history of the Royal Artillery): https://www.greatwarforum.org/blogs/entry/1260-somme-artillery/
+  - National Army Museum, the Battle of the Somme: https://www.nam.ac.uk/explore/battle-somme
+  - Imperial War Museum, what happened during the Battle of the Somme: https://www.iwm.org.uk/history/what-happened-during-the-battle-of-the-somme
+  - Wikipedia, Operation Michael: https://en.wikipedia.org/wiki/Operation_Michael
+  - World History Encyclopedia, German Spring Offensive: https://www.worldhistory.org/article/2898/german-spring-offensive
+  - The Tank Museum, Operation Michael: https://tankmuseum.org/operation-michael/
 - Game-design ideas borrowed (mechanics only): Paths of Glory (trenches stop retreats,
   mixed-nation attacks cost more), Axis & Allies 1914 (stalemate), COIN solo bots
   (priority-list AI).

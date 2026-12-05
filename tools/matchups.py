@@ -13,7 +13,8 @@ CASES = [('Standard vs Standard', 'standard', 'standard'), ('Expert vs Expert', 
 
 if __name__ == '__main__':
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 200
-    cfg = {k: float(v) if '.' in v else int(v) for k, v in (a.split('=') for a in sys.argv[2:])}
+    # numbers, or text for heavy_art / ha_capset (e.g. heavy_art=C ha_capset=2220)
+    cfg = {k: (v if k in ('heavy_art', 'ha_capset') else float(v) if '.' in v else int(v)) for k, v in (a.split('=') for a in sys.argv[2:])}
     out = sweep([(name, g, e, cfg) for name, g, e in CASES], n=n, chunks=4)
     for (name, g, e), m in out:
         print(f"| {name} | {m['G']:.0%} | {m['E']:.0%} | {m['D']:.0%} | mutinies {m['mutiny']:.0%} |")

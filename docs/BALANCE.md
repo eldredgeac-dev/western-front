@@ -686,3 +686,118 @@ reinforce only moves pieces the player left idle, and those stand-ins already mo
 theirs. For a passive Entente it's the difference between a coin flip and a likely win.
 A passive Germany still loses: Germany has to attack (the Kaiserschlacht deadline), and
 moving reserves up doesn't do that for you.
+
+## V2.1 heavy artillery: Variants A–D in the simulator (5 December 2026, **waiting for Gate B**)
+Not in the game yet, and RULES.md is unchanged. `tools/wfsim.py` has the piece behind
+`heavy_art` (`''` off, the default, plays Version 1.11 exactly: 60 fixed-seed wars gave
+identical results), `ha_capset` (`'3320'` or `'2220'`: war limits GER/FRA/GBR/USA; France
++2 with the Heavy artillery programme) and `ha_stack` (1: a gun doesn't count towards
+stacking, at most 1 gun a box; 0: a gun is one of the 3 pieces). `python3 tools/artillery.py
+heavy_art=B ha_capset=3320` prints the full §4.2 metric set for one setting.
+
+**How the simulator plays the guns** (V2-PLAN.md §4.1–§4.3; the gaps the plan leaves are
+in DECISIONS.md, questions 10–11): 2 steps, 6 IP + 1 MP, no combat strength, road move 1
+(a leftover rail move otherwise). +1 column to one attack a month into a territory next to
+it, only with a barrage of at least 1, outside the +2 trench-breaking limit. Retreats
+with the defenders or is captured (+1 Will to the captor). Falls back if left alone next
+to the enemy. The computer buys guns after topping up munitions and before research once
+it has planned attacks (counting attacks the gun's +1 would make worth taking), moves
+them next to its top 3 targets (B and D: or its 3 most threatened territories), and always
+fires a barrage of at least 1 when a gun supports. Variant B: an attack into a territory
+next to an enemy gun gets −1 column if that gun's nation has a munition (spent); a gun
+can do this once a month as well as its one supported attack.
+
+**Engine estimate** = the simulator's Standard vs Standard plus the V2d gap between the
+game's engine and the simulator (engine 34 / 56 / 11 against 38 / 47 / 15): Germany −4,
+Entente +9, draw −4. Only a rough guide; the real js-par 200 needs the build.
+
+
+#### Win / draw / loss (Germany / Entente / draw, %)
+
+| Setup | Std v Std (600) | engine estimate | Exp v Exp (600) | Turtle G | Turtle E | Beginner G | Beginner E | Reckless G | Reckless E |
+|---|---|---|---|---|---|---|---|---|---|
+| Baseline (V1.11) | 38 / 47 / 15 | 33 / 56 / 11 | 28 / 53 / 18 | 0 / 100 / 0 | 100 / 0 / 0 | 6 / 88 / 6 | 55 / 40 / 6 | 0 / 100 / 0 | 82 / 17 / 1 |
+| A 3/3/2/0 | 26 / 60 / 13 | 22 / 69 / 9 | 16 / 71 / 13 | 0 / 100 / 0 | 100 / 0 / 0 | 8 / 83 / 10 | 52 / 39 / 9 | 0 / 100 / 0 | 73 / 26 / 2 |
+| A 2/2/2/0 | 29 / 59 / 12 | 25 / 67 / 8 | 19 / 69 / 13 | 0 / 100 / 0 | 100 / 0 / 0 | 8 / 84 / 9 | 54 / 36 / 10 | 0 / 100 / 0 | 75 / 24 / 2 |
+| B 3/3/2/0 | 40 / 46 / 15 | 35 / 54 / 11 | 28 / 58 / 14 | 0 / 100 / 0 | 100 / 0 / 0 | 6 / 88 / 6 | 52 / 42 / 6 | 0 / 100 / 0 | 74 / 24 / 2 |
+| B 2/2/2/0 | 38 / 47 / 15 | 33 / 56 / 11 | 28 / 59 / 12 | 0 / 100 / 0 | 100 / 0 / 0 | 4 / 90 / 6 | 51 / 41 / 8 | 0 / 100 / 0 | 75 / 24 / 2 |
+| C 3/3/2/0 | 26 / 56 / 18 | 22 / 65 / 14 | 26 / 60 / 15 | 0 / 100 / 0 | 100 / 0 / 0 | 17 / 74 / 8 | 55 / 36 / 10 | 0 / 100 / 0 | 78 / 21 / 1 |
+| C 2/2/2/0 | 24 / 58 / 17 | 20 / 67 / 13 | 25 / 57 / 18 | 0 / 100 / 0 | 100 / 0 / 0 | 16 / 74 / 10 | 55 / 38 / 8 | 0 / 100 / 0 | 78 / 21 / 2 |
+| D 3/3/2/0 | 55 / 28 / 18 | 50 / 36 / 14 | 49 / 34 / 17 | 0 / 100 / 0 | 100 / 0 / 0 | 8 / 88 / 4 | 60 / 32 / 8 | 0 / 100 / 0 | 80 / 19 / 1 |
+| D 2/2/2/0 | 53 / 30 / 18 | 48 / 38 / 14 | 46 / 36 / 18 | 0 / 100 / 0 | 100 / 0 / 0 | 8 / 86 / 5 | 61 / 32 / 7 | 0 / 100 / 0 | 78 / 22 / 0 |
+| A, guns count in stack | 35 / 50 / 15 | 31 / 58 / 11 | 30 / 55 / 15 | 0 / 100 / 0 | 100 / 0 / 0 | 6 / 82 / 12 | 55 / 38 / 8 | 0 / 100 / 0 | 75 / 24 / 0 |
+| D, guns count in stack | 64 / 22 / 15 | 59 / 30 / 11 | 58 / 25 / 17 | 0 / 100 / 0 | 100 / 0 / 0 | 12 / 76 / 12 | 68 / 25 / 6 | 0 / 100 / 0 | 79 / 21 / 0 |
+
+#### Stalemate and pace (Standard vs Standard, 600 wars)
+
+| Setup | Captures 1915 / 16 / 17 / 18 | vs baseline 1915–17 | Attacks a war | Mutinies | Months |
+|---|---|---|---|---|---|
+| Baseline (V1.11) | 14.3 / 11.4 / 15.0 / 9.8 | +0% / +0% / +0% | 75 | 72% | 47.9 |
+| A 3/3/2/0 | 14.6 / 12.2 / 18.3 / 14.5 | +2% / +7% / +22% | 85 | 81% | 47.7 |
+| A 2/2/2/0 | 14.5 / 12.2 / 18.0 / 13.4 | +2% / +7% / +20% | 84 | 81% | 47.6 |
+| B 3/3/2/0 | 14.4 / 11.3 / 15.5 / 9.9 | +1% / -1% / +3% | 76 | 76% | 47.8 |
+| B 2/2/2/0 | 14.4 / 11.3 / 15.6 / 10.0 | +1% / -1% / +4% | 76 | 77% | 47.8 |
+| C 3/3/2/0 | 10.7 / 11.7 / 18.5 / 14.9 | -25% / +3% / +24% | 80 | 79% | 47.9 |
+| C 2/2/2/0 | 10.7 / 11.6 / 18.4 / 15.1 | -25% / +1% / +23% | 80 | 80% | 47.9 |
+| D 3/3/2/0 | 7.6 / 7.6 / 14.8 / 10.2 | -47% / -34% / -1% | 63 | 80% | 47.9 |
+| D 2/2/2/0 | 7.6 / 7.7 / 15.1 / 10.3 | -47% / -33% / +1% | 63 | 82% | 47.9 |
+| A, guns count in stack | 14.6 / 11.7 / 16.7 / 11.8 | +2% / +2% / +12% | 80 | 80% | 47.7 |
+| D, guns count in stack | 7.4 / 7.7 / 14.4 / 9.0 | -48% / -33% / -4% | 61 | 77% | 48.0 |
+
+#### Industry thrown away (IP a year, 1915 / 16 / 17 / 18) and guns
+
+| Setup | France | French 1917–18 vs baseline | Britain | Germany | Guns bought G / F / B | Guns lost a war G / E | Attacks with gun support G / E | Defensive fire a war G / E |
+|---|---|---|---|---|---|---|---|---|
+| Baseline (V1.11) | 0 / 8 / 52 / 33 | +0% | 0 / 1 / 12 / 31 | 1 / 6 / 6 / 1 | 0.0 / 0.0 / 0.0 | 0.0 / 0.0 | 0% / 0% | 0.0 / 0.0 |
+| A 3/3/2/0 | 0 / 3 / 23 / 27 | -42% | 0 / 1 / 5 / 20 | 0 / 2 / 1 / 0 | 2.4 / 4.9 / 1.9 | 1.3 / 1.4 | 42% / 43% | 0.0 / 0.0 |
+| A 2/2/2/0 | 0 / 3 / 29 / 29 | -32% | 0 / 1 / 5 / 20 | 0 / 3 / 2 / 0 | 1.8 / 3.9 / 1.9 | 1.0 / 1.2 | 36% / 42% | 0.0 / 0.0 |
+| B 3/3/2/0 | 0 / 4 / 26 / 29 | -36% | 0 / 1 / 6 / 24 | 0 / 3 / 2 / 0 | 2.4 / 4.8 / 1.9 | 0.9 / 1.1 | 35% / 35% | 2.8 / 8.5 |
+| B 2/2/2/0 | 0 / 4 / 31 / 29 | -29% | 0 / 1 / 6 / 23 | 0 / 3 / 2 / 1 | 1.8 / 3.9 / 1.9 | 0.8 / 0.9 | 31% / 35% | 2.5 / 8.3 |
+| C 3/3/2/0 | 0 / 3 / 25 / 27 | -39% | 0 / 1 / 5 / 20 | 0 / 3 / 2 / 0 | 2.7 / 4.9 / 2.0 | 2.7 / 1.3 | 69% / 48% | 0.0 / 0.0 |
+| C 2/2/2/0 | 0 / 3 / 31 / 27 | -32% | 0 / 1 / 5 / 20 | 0 / 3 / 2 / 0 | 1.9 / 4.0 / 1.9 | 2.5 / 1.3 | 67% / 47% | 0.0 / 0.0 |
+| D 3/3/2/0 | 0 / 7 / 32 / 28 | -30% | 0 / 1 / 8 / 27 | 3 / 5 / 3 / 1 | 2.3 / 4.8 / 1.8 | 1.6 / 1.0 | 67% / 43% | 4.5 / 9.6 |
+| D 2/2/2/0 | 0 / 7 / 36 / 28 | -25% | 0 / 1 / 7 / 26 | 3 / 5 / 4 / 1 | 1.8 / 3.9 / 1.9 | 1.6 / 0.9 | 64% / 42% | 4.4 / 9.2 |
+| A, guns count in stack | 0 / 3 / 26 / 30 | -34% | 0 / 1 / 6 / 23 | 0 / 3 / 2 / 0 | 2.4 / 4.9 / 1.9 | 0.9 / 0.7 | 33% / 25% | 0.0 / 0.0 |
+| D, guns count in stack | 0 / 6 / 33 / 31 | -25% | 0 / 1 / 9 / 29 | 3 / 5 / 4 / 1 | 2.4 / 4.8 / 1.8 | 1.6 / 0.8 | 52% / 23% | 3.5 / 4.3 |
+
+#### Difficulty (player win %, 80 wars a row): careful GER / careful ENT / beginner GER / beginner ENT
+
+| Setup | Recruit | Regular | Veteran | Field Marshal | Steps down? |
+|---|---|---|---|---|---|
+| Baseline (V1.11) | 81 / 82 / 16 / 71 | 39 / 48 / 6 / 41 | 24 / 36 / 4 / 32 | 4 / 14 / 0 / 16 | yes |
+| A 3/3/2/0 | 76 / 96 / 36 / 79 | 32 / 54 / 6 / 40 | 15 / 38 / 4 / 38 | 4 / 24 / 0 / 21 | yes |
+| A 2/2/2/0 | 78 / 92 / 38 / 81 | 28 / 59 / 5 / 38 | 21 / 40 / 2 / 32 | 1 / 22 / 0 / 18 | yes |
+| B 3/3/2/0 | 78 / 92 / 25 / 79 | 41 / 45 / 4 / 45 | 27 / 28 / 1 / 39 | 9 / 30 / 0 / 12 | no |
+| B 2/2/2/0 | 78 / 92 / 24 / 76 | 38 / 50 / 1 / 45 | 21 / 39 / 1 / 40 | 4 / 28 / 0 / 16 | yes |
+| C 3/3/2/0 | 84 / 94 / 44 / 81 | 26 / 54 / 18 / 31 | 11 / 29 / 9 / 26 | 1 / 15 / 0 / 6 | yes |
+| C 2/2/2/0 | 79 / 86 / 44 / 84 | 30 / 56 / 19 / 31 | 18 / 29 / 8 / 26 | 1 / 14 / 0 / 4 | yes |
+| D 3/3/2/0 | 84 / 86 / 36 / 72 | 57 / 18 / 10 / 35 | 34 / 11 / 4 / 28 | 9 / 1 / 0 / 9 | yes |
+| D 2/2/2/0 | 89 / 85 / 36 / 72 | 48 / 29 / 11 / 34 | 34 / 16 / 5 / 29 | 4 / 2 / 0 / 10 | yes |
+
+**Against the healthy ranges and the §4.2 checks:**
+
+| | Std v Std 35–55, draws < 25 | Exp v Exp | Reckless/turtle < 20 | Levels step down | Captures ±15% 1915–17 | French waste −30% | Engine estimate in range |
+|---|---|---|---|---|---|---|---|
+| Baseline | yes | no (G 28) | yes (17) | yes | — | — | no (G 33, E 56) |
+| A | no | no | no (26, 24) | yes | no (1917 +22%) | yes / yes | no |
+| B 3/3/2/0 | yes | no (G 28, E 58) | no (24) | 80-war noise (FM 30 > Vet 28) | **yes** | **yes (−36%)** | just (35 / 54) |
+| B 2/2/2/0 | yes | no | no (24) | yes | **yes** | no (−29%) | no (G 33) |
+| C | no (G 24–26) | no | no (21) | yes | no (1915 −25%, 1917 +24%) | yes / yes | no |
+| D 3/3/2/0 | no (E 28) | no (E 34) | yes (19) | yes | no (1915 −47%, 1916 −34%) | yes (−30%) | yes (50 / 36) |
+| D 2/2/2/0 | no (E 30) | yes (46 / 36) | no (22) | yes | no (−47%, −33%) | no (−25%) | yes (48 / 38) |
+
+**What it shows:**
+- **A breaks the stalemate** in 1917–18 (+22% captures in 1917) and is an Entente bonus:
+  France and Britain have the spare Industry to buy every gun they're allowed.
+- **Defensive fire (B) cancels that.** With it, captures stay within 3% of today's in every
+  year, and Germany gains 2 points. The Entente fires in defence 3 times as often as
+  Germany (8.5 against 2.8 a war): its spare shells now defend as well as attack.
+- **C hurts Germany.** Two guns support only two German attacks a month, while the 1915
+  trait helped every one: 1915 captures fall 25% and Germany wins 24–26%.
+- **D swings hard to Germany** (55 / 28 / 18). Its two starting guns fire in defence
+  from December 1914, before France has any, and Entente attacks in 1915–16 fall by a
+  third to a half. That fixes the lean, but freezes 1915–16.
+- **Stacking:** if a gun is one of the 3 pieces, front boxes are usually full and guns
+  support far fewer attacks (Entente 25% against 43%); A then gives 35 / 50 / 15 and D
+  64 / 22 / 15.
+- **Recruit, beginner as Germany** rises from 16% to 24–25% with B (36–44% with A, C, D).

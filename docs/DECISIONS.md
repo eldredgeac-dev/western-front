@@ -1214,6 +1214,34 @@ I'll change it.
    - **(c) Fix the game engine's 1916 Entente gap first** (question 8, option b), then
      re-measure everything.
 
+## Questions for you (V2.1, Gate B)
+10. **Gate B: which heavy artillery variant?** (tables in BALANCE.md, "V2.1 heavy
+    artillery"). No variant is inside every range.
+    - **(a) Recommended: B with limits 3/3/2/0.** The only one that keeps the stalemate
+      (captures within 3% every year) and cuts French waste by over 30% (−36%). Std v Std
+      40 / 46 / 15; Recruit beginner-as-Germany 25%. It does **not** fix the Entente lean
+      (engine estimate 35 / 54) or Expert (28 / 58), and the reckless Entente rises to 24%.
+    - (b) D with 2/2/2/0: closest to 45 / 40 / 15 in the engine estimate (48 / 38 / 14)
+      and the only one inside the Expert range, but 1915–16 captures fall by a third to a
+      half (fails the ±15% stalemate check).
+    - (c) Test a middle way before choosing, e.g. B plus 1 German starting gun with the
+      1915 trait kept. One 600-war run, about 5 minutes; then the full set.
+11. **Rule gaps the plan leaves open** (the simulator used the first answer in each):
+    - Stacking: **a gun doesn't count towards the 3 pieces, but a box holds at most 1 gun**;
+      or a gun is one of the 3 (much weaker guns: see BALANCE.md).
+    - "Friendly" guns: **any nation on your side** (a French gun supports a British attack).
+    - Variant B: defensive fire covers territories **next to** the gun, not the gun's own
+      territory (as the plan words it); a gun may **both** support one attack and fire once
+      in defence each month.
+    - The computer's buying trigger also counts attacks the gun's +1 would make worth
+      taking (otherwise the careful Entente rarely has a planned attack in 1915–16 and buys
+      no guns until 1917).
+    - "Never end alone": the computer may leave a gun alone **in the rear**, never alone
+      next to the enemy (otherwise guns can't cross the empty rear territories by road).
+    - Variant C's two starting guns **don't count** against Germany's war limit.
+    - A captured gun's +1 Will goes to the nation with the most steps in the attack; gun
+      steps lost out of supply cost no Will.
+
 ## Questions for you (answered)
 1. **Combat table — answered: RULES.md is right.**
    - The balance tests used `tools/t2.py`, which patched the simulator's 1:2 and 1:1
