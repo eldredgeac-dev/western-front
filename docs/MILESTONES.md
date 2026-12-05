@@ -193,7 +193,7 @@ Do one milestone per Claude Code session. For each one:
     territory would be left empty.
   - No rule changes, so no balance re-run.
 
-- [ ] **11. Playtest and polish**
+- [ ] **11. Playtest and polish** (now done as **V2.0**, below)
   - You play 3–4 full games (both sides, more than one difficulty).
   - We list everything that was boring or confusing, then fix it.
   - Every screen passes the "Is it cheesy?" checklist in docs/STYLE.md §11.
@@ -226,6 +226,76 @@ Do one milestone per Claude Code session. For each one:
 
 ---
 
+## Version 2 (docs/V2-PLAN.md)
+The plan is in `docs/V2-PLAN.md`. One milestone at a time, in order, and stop at every
+**gate** for Alex's decision. Every rule change follows V2-PLAN.md §1: design, simulator
+behind a switch, `matchups.py` and `levels.py`, before-and-after tables, approval, then
+build, tests, `node tools/js-par.mjs 200`, `python3 tools/ui_playthrough.py --all`, pull
+request. The game is Version 12.0 at V2.0 and goes up 0.1 per pull request; RULES.md
+becomes Version 2.0 at V2.1.
+
+```
+V2.0 build tools ─► Alex plays ─► fixes ─► GATE A ─► V2.1 design+sim ─► GATE B ─► V2.1 build
+                                              │                                        │
+                                              └──── board crowded? ──► GATE C ─► V2.2 (only if yes)
+```
+
+- [ ] **V2.0 Playtest and polish** (V2-PLAN.md §3; no new rules unless a fix needs one)
+  - *Tools built in Version 12.0:* ☰ → Field note and ☰ → Field notes (edit, delete),
+    Copy for Claude, the bug bundle, the turn timer (minutes per month on the report card),
+    and `tools/ui_playthrough.py` in the pull-request checklist.
+  - Then Alex plays: Entente on Regular, Germany on Recruit, and optionally a third war
+    (V2-PLAN.md §3.2), with a final note after each war (Fun, Clarity, Pace, Difficulty,
+    and the Gate C question). Then triage (§3.3): P1 broken, P2 confusing, P3 slow, P4
+    wish; the table is shown before fixing.
+  - Acceptance:
+    - [ ] Field notes, Copy for Claude, the bug bundle and the turn timer all work on the iPhone.
+    - [ ] `ui_playthrough.py --all` is in the repo and passes.
+    - [ ] Alex has finished at least 2 full wars.
+    - [ ] No P1 or P2 left open. Top P3s fixed.
+    - [ ] The mid-war average is ≤ 2.5 minutes per month. If it's slower, the slow screens
+          are in the triage.
+    - [ ] **Gate A answered:** is the game fun enough to expand (Fun ≥ 3)? If not, more
+          polish comes before V2.1.
+    - [ ] **Gate C answered:** was the board crowded or fiddly in the Yser, Argonne or
+          Vosges? Yes → V2.2 goes ahead. No → V2.2 moves to Later ideas.
+
+- [ ] **V2.1 Heavy artillery** (V2-PLAN.md §4; RULES.md §20, Version 2.0; after V2.0)
+  - A new piece bought with Industry (2 steps, 6 IP + 1 MP, war limits per nation) with
+    no combat strength: an attack next to it gets +1 column, but only if it fires a
+    barrage. Moves 1 by road; can't hold a territory alone; retreats or is captured.
+  - First a design and simulator session: Variants A–D and two cap sets in
+    `tools/wfsim.py` (V2-PLAN.md §4.2), then **Gate B** (Alex picks the variant), then
+    the build (§4.3–§4.6), then fixes. Switch: `enabled` in the data.
+  - Acceptance:
+    - [ ] Variant chosen at Gate B with the simulator tables in BALANCE.md.
+    - [ ] Game engine (js-par 200) inside every healthy range. Report whether the Entente
+          lean is fixed.
+    - [ ] Stalemate check passed (captures per year within ±15% for 1915–17).
+    - [ ] French wasted IP down at least 30%.
+    - [ ] RULES.md §20 written (Version 2.0), and §4, §9.1 and §19.9 updated.
+    - [ ] HISTORY.md has sourced notes. STYLE.md has the piece. DATA.md updated.
+    - [ ] All tests pass. `ui_playthrough.py --all` 4/4. Performance targets met.
+    - [ ] Phone checks added (selecting guns and their range, the order slip, the War Office).
+
+- [ ] **V2.2 Quiet sectors** (V2-PLAN.md §5; *only if Gate C says yes*; RULES.md §2, §3, §12)
+  - Merge the support and front rows in the Yser, Argonne and Vosges: 72 → 66
+    territories, stacking 4 in a merged territory (simulate 3 and 4).
+  - First the simulator refactor as its own pull request: `tools/wfsim.py` reads
+    `data/boxes-west.json`, with a war-by-war equivalence fixture on the 72-territory
+    map (§5.3). Then data, engine (no fixed 6-column assumptions: `line` and `depth`),
+    board, saves (old saves: a telegram and a new war, no migration), rules and docs.
+  - Acceptance:
+    - [ ] The simulator refactor is merged first, with the equivalence test passing.
+    - [ ] The merged map is simulated with stacking 3 and 4. Tables in BALANCE.md, inside
+          every healthy range. Gate approval recorded.
+    - [ ] Game engine (js-par 200) inside the ranges.
+    - [ ] Docs updated (V2-PLAN.md §5.5). All tests pass. `ui_playthrough.py --all` 4/4.
+          Performance targets met.
+    - [ ] Phone checks: the Yser, Argonne and Vosges are easy to tap, folded.
+
+---
+
 ## Version 2 and later (don't build yet)
 - V2: The Axis & Allies turn. Each is a separate milestone with its own simulator
   re-run (`tools/wfsim.py`, `python3 tools/levels.py`) and a report on what changed:
@@ -246,8 +316,8 @@ Do one milestone per Claude Code session. For each one:
     arrive), and a +2 limit on trench-breaking bonuses. The budget page says when
     research next opens. *(Built in Version 11.5, RULES.md Version 1.10; not ticked
     until it's checked on the phone. Balance: BALANCE.md "V2d", DECISIONS.md 154–160.)*
-  - V2e (artillery pieces) and V2f (the war at sea) are in Later ideas until you've
-    played a full war.
+  - V2e (artillery pieces) is now **V2.1 Heavy artillery** above. V2f (the war at sea)
+    is in Later ideas until you've played a full war.
 - V3: Eastern Front and Russia, so Germany fights on two fronts.
 - V4: More nations (Austria-Hungary, Italy, Ottomans), naval blockade and U-boats.
 
@@ -319,7 +389,7 @@ milestone in brackets, confirm the fix, then update RULES.md and the code togeth
   tanks were French-made (HISTORY.md). It gives the Entente's wasted IP in 1917–18 a use.
   Still wasted with V2c built: France about 54 IP in 1917 and 33 in 1918 (BALANCE.md V2c).
   In the simulator it's `usa_ip_late` (off).
-- **V2e: Artillery pieces** (held until after a full war is played): a Heavy artillery
+- **V2e: Artillery pieces** (now planned as **V2.1 Heavy artillery**, docs/V2-PLAN.md §4): a Heavy artillery
   piece (2 steps, about 6 IP + 1 MP, about 3 a nation) bought with Industry. An attack on
   a territory next to it gets +1 column, but only if it fires a barrage. It can't attack
   or hold a territory alone, moves 1 territory by road (rail as usual), and falls back

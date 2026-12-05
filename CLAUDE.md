@@ -74,8 +74,10 @@ js/engine/explain.js       plain-English help: roll outcomes, advice, best attac
 js/engine/tutorial.js      the guided first turn's plan
 js/engine/systems/         supply.js, will.js, economy.js (later: blockade.js)
 js/engine/battles.js       the battle record (scars and pencil notes on the map)
-js/ui/map.js  zoom.js  panel.js  log.js  demo.js  ledger.js  budget.js  help.js  tutorial.js
+js/engine/timer.js         the turn timer (real minutes per month, for the playtest)
+js/ui/map.js  zoom.js  panel.js  log.js  demo.js  ledger.js  budget.js  help.js  tutorial.js  notes.js
 js/storage.js              save / load / export / import
+js/notes.js                field notes for the playtest, Copy for Claude, the bug bundle
 data/nations.json  unit-types.json  boxes-west.json  terrain.json  events.json  combat-table.json
 data/commanders.json  headlines.json  economy.json  help.json  tutorial.json
 data/news.json  quotes.json         (already written: real history, don't change facts without a source)
@@ -91,6 +93,16 @@ docs/RULES.md  HISTORY.md  MILESTONES.md  DATA.md  STYLE.md
   (ES modules don't work by double-clicking the file).
 - Tests: open `tests/tests.html` in a browser (green = pass), or `node tests/run.mjs`.
 - **Add or update a test for every rule you implement.** Tests must use a fixed seed.
+
+## Pull-request checklist
+- All tests pass (`node tests/run.mjs`).
+- Before every pull request, run `python3 tools/ui_playthrough.py --all` against a local
+  server; all runs must pass. (Serve the game with `python3 -m http.server 8765` first.
+  It needs Python Playwright: `pip install playwright --break-system-packages`. If
+  Playwright's own browser is missing, the script uses `$WF_BROWSER` or
+  `/opt/pw-browsers/chromium`, or run `python3 -m playwright install chromium`.)
+- The PERFORMANCE.md targets still hold (`node tools/perf.mjs`) when the map or start-up changed.
+- Any phone checks are added to DECISIONS.md ("Check on my phone").
 
 ## How to work with me
 Read docs/STYLE.md before building anything the player sees, and check every screen

@@ -1101,6 +1101,42 @@ I'll change it.
      344, 390 and 800 wide. 241 pass. Speed: PERFORMANCE.md, no change beyond noise
      (first playable 1.7–2.0 s on both).
 
+### V2.0 playtest tools (Version 12.0, no rule changes; docs/V2-PLAN.md §3.1)
+191. **Field notes:** ☰ → **Field note** opens a pencil slip on the desk. Filing it tags it
+     with the version, your side, the difficulty, the month and the phase as the top bar
+     names it ("Entente turn"). ☰ → **Field notes** lists them, newest first, with Edit
+     and Delete (Delete asks "Tap again to delete"). They're kept on the phone under
+     their own key (`western-front-notes`), apart from the save, so they carry over from
+     one war to the next. Saving a blank note adds nothing; blanking one deletes it.
+192. **Copy for Claude** puts one Markdown block on the clipboard: the version, the side
+     and level, the ☰ settings, the month and phase, Will per nation, the Armistice
+     Score in words, pieces and steps per side, minutes per month, then every note with
+     its month. If the phone won't copy, the text appears selected, to copy by hand.
+193. **The bug bundle** is one `.json` file through the share sheet (or a download):
+     the notes, this war's save (the same format as Export save, so it loads), the
+     version, the Copy-for-Claude text, the ☰ settings, and the phone's screen size and
+     browser. Name: `western-front-bug-1916-02.json`.
+194. **The turn timer:** each tap on the game screen adds the time since the last tap to
+     the month being played; a gap over 5 minutes is ignored (the phone was put down),
+     and so is the time while the app is put away. Nothing is timed on the title screen,
+     in the ?demo war or after the war ends. It's kept in the save (state version 11;
+     older saves start timing from when they're loaded) and shown on the report card
+     ("The pace of play") and in Copy for Claude. The average is over the months that
+     have any time.
+195. **`tools/ui_playthrough.py`** is in CLAUDE.md's new pull-request checklist. On this
+     machine Python Playwright wasn't installed (now it is), and its own browser didn't
+     match, so the script now falls back to `$WF_BROWSER` or `/opt/pw-browsers/chromium`
+     when Playwright's browser is missing. Nothing else in the script changed.
+196. **Tests:** 5 new (the timer's idle rule and months; the timer in saves and on the
+     report card; note storage, tags, edit and delete, broken storage; the Copy-for-Claude
+     format; the bug bundle's save loads as the same game). 246 pass.
+197. **Fix found by the UI playthrough:** when the war ended early, a telegram from the
+     last month (a French mutiny, in the run that caught it) could pop up on top of the
+     report card and cover **Play again** until it was tapped away. Telegrams now wait
+     while the report card is open; they come up after **Look at the map**, and are in
+     ☰ → Telegrams as always. This was there before Version 12.0; the playthrough only
+     caught it in about one war in four, since the seed changes each game.
+
 ## Questions for you (milestone 12)
 5. **Approve the AI fix in decision 128? — answered: yes.** Applied. With 200 wars the
    game's engine went from Germany 57 / Entente 33 / draw 11 to **45 / 37 / 18**, inside
@@ -1207,6 +1243,22 @@ New in Version 11.9:
 - [ ] **The last paper** (with the report card): it says GERMANY YIELDS, PEACE ON GERMAN
       TERMS or AN UNEASY PEACE, matching the result.
 - [ ] **Reduce Motion again:** the date doesn't flip and the Will gauge doesn't drain.
+
+New in Version 12.0 (the playtest tools):
+- [ ] **A field note.** Hard-refresh; the title says "Version 12.0". In a war, tap ☰ →
+      **Field note**: a pencil slip with the typed tag (Version 12.0 · your side, level ·
+      month · phase). Type a line; the keyboard shouldn't zoom the page. Tap **File the
+      note**: you're back on the map.
+- [ ] **The list.** ☰ → **Field notes**: your note, with Edit and Delete. Edit it and
+      keep the change. Delete asks "Tap again to delete".
+- [ ] **Copy for Claude.** In the list, tap **Copy for Claude**: "Copied". Paste into
+      Notes or the Claude app: one block with the version, settings, the war summary and
+      every note.
+- [ ] **The bug bundle.** Tap **Bug bundle (.json)**: the share sheet opens with
+      `western-front-bug-….json`. Save it to Files.
+- [ ] **The turn timer.** After a war (or ☰ → Report card at the end), "The pace of play"
+      gives the average minutes per month. Copy for Claude shows it too, mid-war.
+- [ ] **Folded and unfolded:** the slip and the list fit, and the buttons are easy to tap.
 
 ### Ticked by the browser playthrough (Version 11.6)
 - [x] **The war barometer (Version 11.6).** Hard-refresh; the title should say Version

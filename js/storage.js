@@ -23,9 +23,14 @@ export function hasSave(store) {
   }
 }
 
+// The save file for a state, as an object (the bug bundle carries one: js/notes.js).
+export function saveFile(state) {
+  return { app: APP, version: state.version, savedAt: new Date().toISOString(), state };
+}
+
 // The save file's text for a state.
 export function saveText(state) {
-  return JSON.stringify({ app: APP, version: state.version, savedAt: new Date().toISOString(), state });
+  return JSON.stringify(saveFile(state));
 }
 
 // Store the game. Returns true if it worked (storage may be full or blocked).

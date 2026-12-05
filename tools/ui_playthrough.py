@@ -14,6 +14,10 @@ Usage (from the repo root):
     python3 tools/ui_playthrough.py --side both
     python3 tools/ui_playthrough.py --all   # the standard set (see SUITE)
 
+If Playwright's own browser isn't downloaded (or doesn't match the pip version), the
+script falls back to a Chromium it can find: $WF_BROWSER, then /opt/pw-browsers/chromium
+(the cloud sessions have it there). Or run `python3 -m playwright install chromium`.
+
 Options:
     --url      game URL (default http://localhost:8765/)
     --side     entente | germany | both
@@ -28,7 +32,10 @@ and paper headline, the report card, and any errors.
 Choices it makes (so runs are repeatable): appoints the historical commander,
 Unrestricted U-boats, falls back to the Hindenburg Line, otherwise the first option.
 """
-import argparse, asyncio, re, sys, time
+import argparse, asyncio, os, re, sys, time
+
+# Chromium builds to try when Playwright's own browser is missing (see the header).
+FALLBACK_BROWSERS = [os.environ.get("WF_BROWSER"), "/opt/pw-browsers/chromium"]
 
 SUITE = [  # (side, level, width)
     ("entente", "recruit", 390),
@@ -50,7 +57,14 @@ async def play(url, side, level, width, browser_path=None, shots=None):
         kw = {"args": ["--no-sandbox"]}
         if browser_path:
             kw["executable_path"] = browser_path
-        b = await p.chromium.launch(**kw)
+        try:
+            b = await p.chromium.launch(**kw)
+        except Exception as e:
+            # Playwright's own browser isn't there: try a Chromium that is.
+            found = next((f for f in FALLBACK_BROWSERS if f and os.path.exists(f)), None)
+            if browser_path or not found or "Executable doesn't exist" not in str(e):
+                raise
+            b = await p.chromium.launch(executable_path=found, args=["--no-sandbox"])
         ctx = await b.new_context(viewport={"width": width, "height": 844}, device_scale_factor=2,
                                   is_mobile=True, has_touch=True)
         page = await ctx.new_page()

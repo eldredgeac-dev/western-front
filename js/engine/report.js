@@ -7,6 +7,7 @@
 import { currentMonth, monthLabel } from './state.js';
 import { casualties } from './history.js';
 import { armisticeScore } from './systems/will.js';
+import { playPace, paceText } from './timer.js';
 
 // "16.2 million" (one decimal) for the sentences on the card.
 export const millions = (n) => `${(n / 1000000).toFixed(1)} million`;
@@ -92,5 +93,7 @@ export function reportCard(state, data) {
     bill: billAgainstHistory(state, data),
     will: willAgainstHistory(state, data),
     cities: citiesAgainstHistory(state, data),
+    // the turn timer (V2-PLAN.md §3.1): real minutes per month of the war
+    pace: { ...playPace(state), text: paceText(state) },
   };
 }

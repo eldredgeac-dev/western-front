@@ -21,7 +21,7 @@
   <!-- The dark desk from the very first frame, so the app never flashes white while
        the stylesheet loads (the same colour as --leather in css/style.css). -->
   <style>html { background: #221D18; }</style>
-  <link rel="stylesheet" href="./css/style.css?v=11.9">
+  <link rel="stylesheet" href="./css/style.css?v=12.0">
   <!-- Fetch the three fonts the first screens need straight away, instead of waiting
        for the stylesheet to ask for them (docs/PERFORMANCE.md). -->
   <link rel="preload" href="./fonts/playfair-display-black.woff2" as="font" type="font/woff2" crossorigin>
@@ -32,49 +32,52 @@
   <script type="importmap">
   {
     "imports": {
-      "./js/engine/ai.js": "./js/engine/ai.js?v=11.9",
-      "./js/engine/battles.js": "./js/engine/battles.js?v=11.9",
-      "./js/engine/boxes.js": "./js/engine/boxes.js?v=11.9",
-      "./js/engine/combat.js": "./js/engine/combat.js?v=11.9",
-      "./js/engine/events.js": "./js/engine/events.js?v=11.9",
-      "./js/engine/explain.js": "./js/engine/explain.js?v=11.9",
-      "./js/engine/forecast.js": "./js/engine/forecast.js?v=11.9",
-      "./js/engine/newspaper.js": "./js/engine/newspaper.js?v=11.9",
-      "./js/engine/report.js": "./js/engine/report.js?v=11.9",
-      "./js/engine/history.js": "./js/engine/history.js?v=11.9",
-      "./js/engine/moves.js": "./js/engine/moves.js?v=11.9",
-      "./js/engine/orders.js": "./js/engine/orders.js?v=11.9",
-      "./js/engine/resources.js": "./js/engine/resources.js?v=11.9",
-      "./js/engine/rng.js": "./js/engine/rng.js?v=11.9",
-      "./js/engine/state.js": "./js/engine/state.js?v=11.9",
-      "./js/engine/supply.js": "./js/engine/supply.js?v=11.9",
-      "./js/engine/telegrams.js": "./js/engine/telegrams.js?v=11.9",
-      "./js/engine/commanders.js": "./js/engine/commanders.js?v=11.9",
-      "./js/engine/systems/replacements.js": "./js/engine/systems/replacements.js?v=11.9",
-      "./js/engine/systems/economy.js": "./js/engine/systems/economy.js?v=11.9",
-      "./js/engine/systems/supply.js": "./js/engine/systems/supply.js?v=11.9",
-      "./js/engine/systems/will.js": "./js/engine/systems/will.js?v=11.9",
-      "./js/engine/tutorial.js": "./js/engine/tutorial.js?v=11.9",
-      "./js/engine/turn.js": "./js/engine/turn.js?v=11.9",
-      "./js/engine/units.js": "./js/engine/units.js?v=11.9",
-      "./js/storage.js": "./js/storage.js?v=11.9",
-      "./js/ui/animate.js": "./js/ui/animate.js?v=11.9",
-      "./js/ui/board.js": "./js/ui/board.js?v=11.9",
-      "./js/ui/budget.js": "./js/ui/budget.js?v=11.9",
-      "./js/ui/help.js": "./js/ui/help.js?v=11.9",
-      "./js/ui/counters.js": "./js/ui/counters.js?v=11.9",
-      "./js/ui/demo.js": "./js/ui/demo.js?v=11.9",
-      "./js/ui/ledger.js": "./js/ui/ledger.js?v=11.9",
-      "./js/ui/locator.js": "./js/ui/locator.js?v=11.9",
-      "./js/ui/map.js": "./js/ui/map.js?v=11.9",
-      "./js/ui/panel.js": "./js/ui/panel.js?v=11.9",
-      "./js/ui/telegram.js": "./js/ui/telegram.js?v=11.9",
-      "./js/ui/newspaper.js": "./js/ui/newspaper.js?v=11.9",
-      "./js/ui/commander.js": "./js/ui/commander.js?v=11.9",
-      "./js/ui/sound.js": "./js/ui/sound.js?v=11.9",
-      "./js/ui/tutorial.js": "./js/ui/tutorial.js?v=11.9",
-      "./js/ui/zoom.js": "./js/ui/zoom.js?v=11.9",
-      "./js/version.js": "./js/version.js?v=11.9"
+      "./js/engine/ai.js": "./js/engine/ai.js?v=12.0",
+      "./js/engine/battles.js": "./js/engine/battles.js?v=12.0",
+      "./js/engine/boxes.js": "./js/engine/boxes.js?v=12.0",
+      "./js/engine/combat.js": "./js/engine/combat.js?v=12.0",
+      "./js/engine/events.js": "./js/engine/events.js?v=12.0",
+      "./js/engine/explain.js": "./js/engine/explain.js?v=12.0",
+      "./js/engine/forecast.js": "./js/engine/forecast.js?v=12.0",
+      "./js/engine/newspaper.js": "./js/engine/newspaper.js?v=12.0",
+      "./js/engine/report.js": "./js/engine/report.js?v=12.0",
+      "./js/engine/history.js": "./js/engine/history.js?v=12.0",
+      "./js/engine/moves.js": "./js/engine/moves.js?v=12.0",
+      "./js/engine/orders.js": "./js/engine/orders.js?v=12.0",
+      "./js/engine/resources.js": "./js/engine/resources.js?v=12.0",
+      "./js/engine/rng.js": "./js/engine/rng.js?v=12.0",
+      "./js/engine/timer.js": "./js/engine/timer.js?v=12.0",
+      "./js/engine/state.js": "./js/engine/state.js?v=12.0",
+      "./js/engine/supply.js": "./js/engine/supply.js?v=12.0",
+      "./js/engine/telegrams.js": "./js/engine/telegrams.js?v=12.0",
+      "./js/engine/commanders.js": "./js/engine/commanders.js?v=12.0",
+      "./js/engine/systems/replacements.js": "./js/engine/systems/replacements.js?v=12.0",
+      "./js/engine/systems/economy.js": "./js/engine/systems/economy.js?v=12.0",
+      "./js/engine/systems/supply.js": "./js/engine/systems/supply.js?v=12.0",
+      "./js/engine/systems/will.js": "./js/engine/systems/will.js?v=12.0",
+      "./js/engine/tutorial.js": "./js/engine/tutorial.js?v=12.0",
+      "./js/engine/turn.js": "./js/engine/turn.js?v=12.0",
+      "./js/engine/units.js": "./js/engine/units.js?v=12.0",
+      "./js/notes.js": "./js/notes.js?v=12.0",
+      "./js/storage.js": "./js/storage.js?v=12.0",
+      "./js/ui/animate.js": "./js/ui/animate.js?v=12.0",
+      "./js/ui/board.js": "./js/ui/board.js?v=12.0",
+      "./js/ui/budget.js": "./js/ui/budget.js?v=12.0",
+      "./js/ui/help.js": "./js/ui/help.js?v=12.0",
+      "./js/ui/counters.js": "./js/ui/counters.js?v=12.0",
+      "./js/ui/demo.js": "./js/ui/demo.js?v=12.0",
+      "./js/ui/ledger.js": "./js/ui/ledger.js?v=12.0",
+      "./js/ui/locator.js": "./js/ui/locator.js?v=12.0",
+      "./js/ui/map.js": "./js/ui/map.js?v=12.0",
+      "./js/ui/panel.js": "./js/ui/panel.js?v=12.0",
+      "./js/ui/telegram.js": "./js/ui/telegram.js?v=12.0",
+      "./js/ui/newspaper.js": "./js/ui/newspaper.js?v=12.0",
+      "./js/ui/notes.js": "./js/ui/notes.js?v=12.0",
+      "./js/ui/commander.js": "./js/ui/commander.js?v=12.0",
+      "./js/ui/sound.js": "./js/ui/sound.js?v=12.0",
+      "./js/ui/tutorial.js": "./js/ui/tutorial.js?v=12.0",
+      "./js/ui/zoom.js": "./js/ui/zoom.js?v=12.0",
+      "./js/version.js": "./js/version.js?v=12.0"
     }
   }
   </script>
@@ -82,7 +85,7 @@
 <body>
   <!-- Title screen: a dark desk with the folded map on it (docs/STYLE.md §12). -->
   <main id="title-screen" class="screen title-screen">
-    <img class="title-map" src="./img/map-west.svg?v=11.9" alt="" aria-hidden="true" decoding="async">
+    <img class="title-map" src="./img/map-west.svg?v=12.0" alt="" aria-hidden="true" decoding="async">
     <div class="title-block">
       <p class="title-kicker">A strategy game of the Great War</p>
       <h1 class="title-name">Western Front</h1>
@@ -153,6 +156,10 @@
       <button id="btn-telegrams" class="btn menu-item" type="button">Telegrams</button>
       <button id="btn-archive" class="btn menu-item" type="button">Newspaper archive</button>
       <button id="btn-report" class="btn menu-item" type="button" hidden>Report card</button>
+      <!-- The playtest (docs/V2-PLAN.md §3.1, js/ui/notes.js): jot a note, or list them
+           and copy them for Claude. -->
+      <button id="btn-note" class="btn menu-item" type="button">Field note</button>
+      <button id="btn-notes" class="btn menu-item" type="button">Field notes</button>
       <button id="btn-help" class="btn menu-item" type="button">How to play</button>
       <button id="btn-auto" class="btn menu-item" type="button" aria-pressed="true">Auto budget: on</button>
       <button id="btn-idle-warning" class="btn menu-item" type="button" aria-pressed="true">Idle warning: on</button>
@@ -222,6 +229,8 @@
     <!-- Commander cards (js/ui/commander.js, RULES.md §15): a new card, or "Replace X
          with Y?", full screen. -->
     <section id="commander-screen" class="war-office card-host" hidden aria-label="Commander card" aria-live="polite"></section>
+    <!-- Field notes for the playtest (js/ui/notes.js): the pencil slip, and the list. -->
+    <section id="field-notes" class="war-office field-notes" hidden aria-label="Field notes"></section>
     <section id="panel-sheet" class="panel-sheet" aria-label="Territory details">
       <button id="sheet-handle" class="sheet-handle" type="button" aria-label="Show or hide the details" aria-expanded="false">
         <span class="sheet-grip" aria-hidden="true"></span>
@@ -233,6 +242,6 @@
   <!-- type="module" lets main.js use import/export. -->
   <!-- How to Play (js/ui/help.js): opens over either screen. -->
   <section id="help" class="war-office" hidden aria-label="How to play"></section>
-  <script type="module" src="./js/main.js?v=11.9"></script>
+  <script type="module" src="./js/main.js?v=12.0"></script>
 </body>
 </html>

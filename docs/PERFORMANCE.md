@@ -211,3 +211,19 @@ version in turns on the same machine, 3 rounds each:
 | AI turn | 48–102 ms | 36–71 ms |
 
 No difference beyond run-to-run noise, and all inside the targets.
+
+## Playtest tools (Version 12.0, 5 December 2026)
+New: three small modules (`js/notes.js`, `js/engine/timer.js`, `js/ui/notes.js`), two
+menu items and the turn timer, which adds a few numbers to the state on each tap (a
+shallow copy, not a deep one). Measured with `node tools/perf.mjs`:
+
+| | Version 12.0 |
+|---|---|
+| First playable, board | 1711 ms |
+| First playable, map | 2148 ms (11.8–11.9 measured 1.8–2.5 s on these machines) |
+| Pan / pinch | 60 / 56 fps |
+| Tap feedback | 21–22 ms |
+| Commit → playback | 149 ms |
+| AI turn | 50–74 ms |
+
+No difference beyond run-to-run noise.

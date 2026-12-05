@@ -37,6 +37,9 @@ import { createCoach } from './ui/tutorial.js';
 import { tutorialPlan } from './engine/tutorial.js';
 import { threat } from './engine/systems/replacements.js';
 import { inSupply } from './engine/supply.js';
+import { addPlayTime } from './engine/timer.js';
+import { readNotes, writeNotes, noteTag, addNote, editNote, deleteNote, noteWhen, claudeText, bugBundle, bundleName } from './notes.js';
+import { showNoteComposer, showNotesList, tagLine } from './ui/notes.js';
 
 // Find the page elements we need once, at start-up.
 const $ = (id) => document.getElementById(id);
@@ -194,10 +197,14 @@ async function exportSave() {
   const loaded = state ? { ok: true, state } : loadGame(getStorage(), data.scenario, data.engine);
   if (!loaded.ok) { showTitleMessage(loaded.error); return; }
   const name = exportName(currentMonth(loaded.state));
-  const file = new File([saveText(loaded.state)], name, { type: 'application/json' });
+  await shareFile(new File([saveText(loaded.state)], name, { type: 'application/json' }), 'Western Front save');
+}
+
+// Hand a file to the phone's share sheet, or download it where there's no share sheet.
+async function shareFile(file, title) {
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Western Front save' });
+      await navigator.share({ files: [file], title });
       return;
     }
   } catch (err) {
@@ -205,7 +212,7 @@ async function exportSave() {
   }
   const link = document.createElement('a');
   link.href = URL.createObjectURL(file);
-  link.download = name;
+  link.download = file.name;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -526,7 +533,7 @@ function showReportIfOver(force = false) {
   if (!force) sound.play('bell');      // the war is over: a single church bell
   showReport(host, reportCard(state, data.engine), data.engine.nations.sides, {
     onPlayAgain: () => { host.hidden = true; reportDismissed = false; showScreen(titleScreen); updateContinueButton(); showSetup(); },
-    onClose: () => { host.hidden = true; reportDismissed = true; },
+    onClose: () => { host.hidden = true; reportDismissed = true; showTelegrams(); },
   });
 }
 
@@ -586,7 +593,10 @@ function showTelegrams() {
   const host = $('telegram');
   // a question only counts while the turn is really waiting for its answer
   const list = state ? unseenTelegrams(state).filter((t) => !(t.choice && !t.choice.answer && !state.pendingChoice)) : [];
-  if (!list.length || gameScreen.hidden || (playback && playback.isPlaying()) || !$('commander-screen').hidden || !$('newspaper').hidden) {
+  // never over the report card at the end of the war (it would hide Play again): the
+  // last month's telegrams come after "Look at the map", and are in ☰ → Telegrams
+  if (!list.length || gameScreen.hidden || (playback && playback.isPlaying()) || !$('commander-screen').hidden || !$('newspaper').hidden ||
+    !$('report').hidden) {
     hideTelegram(host); telegramShown = null; telegramIndex = 0; return;
   }
   const t = list[0];
@@ -1062,6 +1072,79 @@ function toggleWind() {
   sound.unlock();
   sound.refresh();
   refreshMenu();
+}
+
+// ---------------------------------------------------------------- field notes
+// The playtest (docs/V2-PLAN.md §3.1): ☰ → Field note writes one, tagged with where you
+// are in the war; ☰ → Field notes lists them, copies them for Claude, or saves the bug
+// bundle. The notes are kept on this phone (js/notes.js), apart from the save.
+function closeNotes() {
+  $('field-notes').hidden = true;
+  $('field-notes').replaceChildren();
+}
+// The pencil slip: a new note (note = null), or a change to one. `back` is where
+// Cancel and filing it go: the map, or the list it was opened from.
+function openNoteComposer(note = null, back = closeNotes) {
+  if (!data || (playback && playback.isPlaying())) return;
+  const tag = note || noteTag(state, data.engine, VERSION);
+  showNoteComposer($('field-notes'), {
+    heading: note ? 'FIELD NOTE · CHANGE IT' : 'FIELD NOTE',
+    tag: tagLine(tag, noteWhen(tag)),
+    text: note ? note.text : '',
+    onSave: (text) => {
+      const notes = readNotes(getStorage());
+      const next = note ? editNote(notes, note.id, text) : addNote(notes, text, tag, new Date().toISOString());
+      if (!writeNotes(getStorage(), next)) {
+        orderError = 'The note could not be kept on this device (storage is full or blocked).';
+        refreshPanel();
+      }
+      back();
+    },
+    onCancel: back,
+  });
+}
+// ☰ → Field notes: the list, with Copy for Claude and the bug bundle.
+function openNotesList() {
+  if (!data || (playback && playback.isPlaying())) return;
+  showNotesList($('field-notes'), readNotes(getStorage()), {
+    when: noteWhen,
+    onNew: () => openNoteComposer(null, openNotesList),
+    onEdit: (note) => openNoteComposer(note, openNotesList),
+    onDelete: (note) => { writeNotes(getStorage(), deleteNote(readNotes(getStorage()), note.id)); openNotesList(); },
+    onCopy: copyForClaude,
+    onBundle: exportBundle,
+    onClose: closeNotes,
+  });
+  $('field-notes').scrollTop = 0;
+}
+// Copy for Claude: one Markdown block on the clipboard. → { ok, text }; if the phone
+// won't copy (ok false), the list shows the text to copy by hand.
+async function copyForClaude() {
+  const text = claudeText(readNotes(getStorage()), state, data.engine, { version: VERSION, settings });
+  try {
+    await navigator.clipboard.writeText(text);
+    return { ok: true, text };
+  } catch (err) {
+    return { ok: false, text };
+  }
+}
+// The bug bundle: the notes, this war's save and the version in one .json file,
+// through the share sheet (or a download).
+async function exportBundle() {
+  const device = { userAgent: navigator.userAgent, width: window.innerWidth, height: window.innerHeight };
+  const bundle = bugBundle(readNotes(getStorage()), state, data.engine, { version: VERSION, settings, device, now: new Date().toISOString() });
+  await shareFile(new File([JSON.stringify(bundle, null, 1)], bundleName(state), { type: 'application/json' }), 'Western Front bug bundle');
+}
+
+// The turn timer (js/engine/timer.js): every tap on the game screen adds the time since
+// the last tap to this month, unless the phone was put down for over 5 minutes. Nothing
+// is timed on the title screen or in the ?demo war.
+let lastTap = null;
+function noteActivity() {
+  if (!state || demoAttack || gameScreen.hidden) { lastTap = null; return; }
+  const now = Date.now();
+  state = addPlayTime(state, lastTap, now);
+  lastTap = now;
 }
 
 // ---------------------------------------------------------------- the menu
@@ -1626,7 +1709,7 @@ async function boot() {
   $('btn-export').addEventListener('click', exportSave);
   $('btn-import').addEventListener('click', () => $('import-file').click());
   $('import-file').addEventListener('change', (e) => importSave(e.target));
-  $('btn-back').addEventListener('click', () => { if (coach) coach.stop(); $('war-office').hidden = true; $('telegram-log').hidden = true; $('paper-archive').hidden = true; $('newspaper').hidden = true; paperShown = null; $('report').hidden = true; reportDismissed = false; hideTelegram($('telegram')); telegramShown = null; $('budget').hidden = true; budgetShown = null; hideCardScreen($('commander-screen')); cardShown = null; showScreen(titleScreen); updateContinueButton(); });
+  $('btn-back').addEventListener('click', () => { if (coach) coach.stop(); closeNotes(); $('war-office').hidden = true; $('telegram-log').hidden = true; $('paper-archive').hidden = true; $('newspaper').hidden = true; paperShown = null; $('report').hidden = true; reportDismissed = false; hideTelegram($('telegram')); telegramShown = null; $('budget').hidden = true; budgetShown = null; hideCardScreen($('commander-screen')); cardShown = null; showScreen(titleScreen); updateContinueButton(); });
   $('btn-end-phase').addEventListener('click', () => { if (state) commit(); });
   $('btn-war-office').addEventListener('click', openWarOffice);
   $('btn-nations').addEventListener('click', openWarOffice);
@@ -1634,6 +1717,8 @@ async function boot() {
   $('btn-telegrams').addEventListener('click', openTelegramLog);
   $('btn-archive').addEventListener('click', openArchive);
   $('btn-report').addEventListener('click', () => showReportIfOver(true));
+  $('btn-note').addEventListener('click', () => openNoteComposer());
+  $('btn-notes').addEventListener('click', openNotesList);
   $('btn-best').addEventListener('click', () => { if (state) toggleBest(); });
   $('btn-help').addEventListener('click', openHelp);
   $('btn-auto').addEventListener('click', toggleAuto);
@@ -1647,12 +1732,21 @@ async function boot() {
   // a phone only lets a page make sound after a tap: get ready on the first one
   document.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
   document.addEventListener('keydown', () => sound.unlock(), { capture: true });
+  // the turn timer: each tap (or key) counts towards this month's minutes
+  document.addEventListener('pointerdown', noteActivity, { capture: true });
+  document.addEventListener('keydown', noteActivity, { capture: true });
+  // the app put away: keep the minutes so far, and don't count the time away
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    if (state && !gameScreen.hidden) persist();
+    lastTap = null;
+  });
   // a tap anywhere finishes the date flip at once (every animation can be skipped)
   document.addEventListener('pointerdown', () => gameTitle.classList.remove('date-flip'));
   $('btn-guide').addEventListener('click', () => toggleGuide());
   $('btn-menu').addEventListener('click', () => openMenu($('game-menu').hidden));
   // a choice in the menu closes it (except the settings, so you see them change)
-  for (const id of ['btn-war-office', 'btn-telegrams', 'btn-archive', 'btn-report', 'btn-help', 'btn-back']) $(id).addEventListener('click', () => openMenu(false));
+  for (const id of ['btn-war-office', 'btn-telegrams', 'btn-archive', 'btn-report', 'btn-note', 'btn-notes', 'btn-help', 'btn-back']) $(id).addEventListener('click', () => openMenu(false));
   // so does a tap anywhere outside it
   document.addEventListener('pointerdown', (e) => {
     if (!$('game-menu').hidden && !e.target.closest('#game-menu, #btn-menu')) openMenu(false);

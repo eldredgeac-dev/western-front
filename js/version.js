@@ -2,5 +2,5 @@
 // can check your phone has the latest one. Every release: raise VERSION here AND the
 // same "?v=" number in index.html (the stylesheet, the import map and main.js), so
 // phones fetch the new files instead of keeping old copies (tests/run.mjs checks).
-export const VERSION = '11.9';
-export const VERSION_LABEL = 'Version 11.9 · feel and sound, home-screen icon · 4 December 2026';
+export const VERSION = '12.0';
+export const VERSION_LABEL = 'Version 12.0 · field notes and the turn timer, for the playtest · 5 December 2026';
