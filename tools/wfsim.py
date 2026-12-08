@@ -103,6 +103,7 @@ DEFAULT = dict(
   ha_prog=2,                                               # France's limit +2 with the Heavy artillery programme (§19.5)
   ha_cost=(6, 1, 2),                                       # IP, MP, steps it arrives with
   ha_from=191501,                                          # first month a gun can be ordered
+  ha_ger_start=0,                                          # Gate B option (c): extra German starting guns, trait kept (1 = one gun at Verdun's support row)
   ha_stack=1,                                              # 1: guns don't count towards stacking (at most 1 gun per box); 0: a gun is 1 of the 3 pieces
 )
 # §19.9: which research lets a nation buy tanks.
@@ -240,6 +241,10 @@ class Game:
         if self.ha_start():
             # Variant C: two German guns in the support row of the Somme and Verdun lanes
             for b in ((5,4), (10,4)): self.add('GER', 'gun', b)
+        elif self.ha() and self.cfg.get('ha_ger_start'):
+            # Gate B option (c): Germany starts with guns in the Verdun (then Somme) lane's
+            # support row, and keeps the 1915 Heavy howitzers trait
+            for b in ((10,4), (5,4))[:self.cfg['ha_ger_start']]: self.add('GER', 'gun', b)
 
     # ---------- V2.1 heavy artillery: switches and helpers ----------
     def ha(self): return self.cfg.get('heavy_art', '') in ('A','B','C','D')

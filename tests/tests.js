@@ -13,7 +13,7 @@ import { beginGame, endPhase, phaseOf, digIn, submitBudget, answerEvent, answerC
 import { commandersPhase, applyCardResources, historicalCommanders, currentCard, successors, questionDue, sackReason,
   sackCommander, onceShift, cardWill, unseenCardNews } from '../js/engine/commanders.js';
 import { manpower, industry, industryParts, cityEffects, researchOptions, techActive, checkBudget, applyBudget,
-  autoBudget, warOfficePhase, expectedMonth, budgetChoice, buyOptions, production, purchasesLeft, depotsFor,
+  autoBudget, warOfficePhase, expectedMonth, budgetChoice, buyOptions, production, purchasesLeft, warLimit, depotsFor,
   deliverUnits, trenchWeapons, nextResearch, researchManpower } from '../js/engine/systems/economy.js';
 import { inSupply, rearColumn, supplySources } from '../js/engine/supply.js';
 import { supplyPhase } from '../js/engine/systems/supply.js';
@@ -1974,7 +1974,7 @@ function nextMonth(s) {
 test('buying §19.9: what each nation can buy, and when', () => {
   check(buyOptions(ecoAt('1914-12'), eco(), 'ger').length === 0, 'no orders before January 1915');
   const jan = ecoAt('1915-01');
-  check(buyOptions(jan, eco(), 'ger').map((o) => o.type).join() === 'infantry', 'Jan 1915: Germany can buy infantry, no tanks');
+  check(buyOptions(jan, eco(), 'ger').map((o) => o.type).join() === 'infantry,heavy-artillery', 'Jan 1915: Germany can buy infantry and Heavy artillery, no tanks');
   check(buyOptions(jan, eco(), 'usa').length === 0, 'the USA never buys units');
   const inf = buyOptions(jan, eco(), 'fra')[0];
   check(inf.ip === 6 && inf.mp === 2 && inf.steps === 2 && inf.left === 2, 'infantry: 6 IP + 2 MP, 2 steps, France 2 in the war');
@@ -2028,7 +2028,7 @@ test('buying §19.9: no Manpower, no unit; it waits for a month with enough', ()
 test('buying §19.9: the war limit, and where it goes when its city is lost or full', () => {
   let s = ecoAt('1915-05');
   s.purchased = { ger: { infantry: 4 } };
-  check(!buyOptions(s, eco(), 'ger').length, 'Germany has bought all 4: no more');
+  check(!buyOptions(s, eco(), 'ger').some((o) => o.type === 'infantry'), 'Germany has bought all 4: no more');
   check(checkBudget(s, eco(), 'ger', { munitions: 0, research: 0, build: 2, buildType: 'infantry' }).length > 0, 'refused');
   s = ecoAt('1915-05');
   s.boxes['l11-g3'].owner = 'entente';
@@ -2065,9 +2065,9 @@ test('buying §19.9: Auto-allocate and the computer save the rest towards a unit
   for (let i = 0; i < 2000 && !g.over; i++) g = endPhase(g, eco());
   check(g.over, 'the war ends');
   for (const [n, lim] of Object.entries(data.economy.units.limits)) {
-    for (const [type, max] of Object.entries(lim)) check(((g.purchased[n] || {})[type] || 0) <= max, `${n} ${type} within its limit`);
+    for (const type of Object.keys(lim)) check(((g.purchased[n] || {})[type] || 0) <= warLimit(g, eco(), n, type), `${n} ${type} within its limit`);
   }
-  check((g.purchased.ger || {}).infantry > 0, 'the German computer bought infantry: ' + JSON.stringify(g.purchased));
+  check(Object.values(g.purchased.ger || {}).reduce((a, b) => a + b, 0) > 0, 'the German computer bought units: ' + JSON.stringify(g.purchased));
 });
 
 test('saves: a version 7 save gets empty purchases', () => {
@@ -2133,7 +2133,7 @@ test('economy §19.4: the War Office phase — the computer spends; a player\'s 
   check(endPhase(s, eco()) === s, 'End Phase waits for the budget');
   const quiet = ecoAt('1915-03', { player: 'entente', level: 'regular' });
   quiet.autoAllocate.entente = false;
-  quiet.purchased = { fra: { infantry: 2 }, gbr: { infantry: 3 } };
+  quiet.purchased = { fra: { infantry: 2, 'heavy-artillery': 3 }, gbr: { infantry: 3, 'heavy-artillery': 2 } };
   check(!budgetChoice(quiet, eco(), 'entente'), 'Mar 1915: nothing to research and no units left to buy, no choice');
   warOfficePhase(quiet, eco());
   check(!quiet.pendingBudget && quiet.resources.fra.munitions > 0, 'no choice: spent automatically on munitions');

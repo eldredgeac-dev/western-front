@@ -1,12 +1,18 @@
 {
-  "_about": "Unit types and qualities (RULES.md §4–§5, §8). 1 unit ≈ 5 infantry divisions; attack and defence strength both equal current steps. 'symbol' is how the counter is drawn (docs/STYLE.md §5). 'roadDistance': how many territories a road move may cover. 'canSplit': pieces of this type can be split and merged (§8). 'rank' orders the qualities: a merged piece takes the lower. See docs/DATA.md.",
+  "_about": "Unit types and qualities (RULES.md §4–§5, §8). 1 unit ≈ 5 infantry divisions; attack and defence strength both equal current steps. 'symbol' is how the counter is drawn (docs/STYLE.md §5). 'roadDistance': how many territories a road move may cover. 'canSplit': pieces of this type can be split and merged (§8). Heavy artillery (§20): 'noCombatStrength' (its steps never count in a ratio), 'stackFree' (it doesn't count towards stackLimit; 'maxPerBox' of them fit in a box), 'support' (+columns to one attack a month into a territory next to it, with a barrage), 'defensiveFire' (−columns to an enemy attack next to it, paying munitions), 'capturedWill' (Will to the captor), 'enabled' (false = the type is switched off). 'rank' orders the qualities: a merged piece takes the lower. See docs/DATA.md.",
   "stackLimit": 3,
   "roadDistance": 2,
   "types": [
     {"id": "infantry", "name": "Infantry", "maxSteps": 4, "symbol": "infantry", "rebuild": true, "canSplit": true},
     {"id": "us-infantry", "name": "US Infantry", "maxSteps": 5, "symbol": "us-infantry", "rebuild": true, "greenTurns": 3, "canSplit": true},
     {"id": "tanks", "name": "Tanks", "maxSteps": 2, "symbol": "tank", "rebuild": false, "attackShift": 1, "cannotHoldAlone": true},
-    {"id": "stormtroopers", "name": "Stormtroopers", "maxSteps": 4, "symbol": "stormtroopers", "rebuild": true, "cancelsTrenchShift": 1, "canSplit": true}
+    {"id": "stormtroopers", "name": "Stormtroopers", "maxSteps": 4, "symbol": "stormtroopers", "rebuild": true, "cancelsTrenchShift": 1, "canSplit": true},
+    {"id": "heavy-artillery", "name": "Heavy artillery", "maxSteps": 2, "symbol": "howitzer", "rebuild": false, "enabled": true,
+     "roadDistance": 1, "cannotHoldAlone": true, "noCombatStrength": true, "stackFree": true, "maxPerBox": 1,
+     "support": {"columns": 1, "needsBarrage": true, "range": "adjacent", "perMonth": 1},
+     "defensiveFire": {"columns": -1, "munitions": 1, "range": "adjacent", "perMonth": 1},
+     "capturedWill": 1,
+     "note": "Heavy guns don't fight on their own; they make barrages count (RULES.md §20). Variant B of docs/V2-PLAN.md §4.2, chosen at Gate B. Set enabled to false to play without them."}
   ],
   "qualities": [
     {"id": "green", "name": "Green", "rank": 0, "effect": "If more than half the attacking steps are Green: −1 column.", "attackShiftIfMajority": -1},

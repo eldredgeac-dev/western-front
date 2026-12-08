@@ -25,6 +25,7 @@ import { copyState, currentMonth } from './state.js';
 import { findUnit, sideOfUnit } from './units.js';
 import { moveUnit, railMove, moveTargets, addLog, unitLabel } from './moves.js';
 import { planAttack, oddsPreview, resolveAttack, spendForAttack } from './combat.js';
+import { markGuns, gunsFallBack } from './artillery.js';
 import { autoReinforceOn, reinforceIdle } from './ai.js';
 
 // The attack phase that goes with the phase we're in (its index in data/phases.json),
@@ -98,12 +99,14 @@ export function queueCheck(state, data, orders = state.orders || []) {
       }
       continue;
     }
+    if (s.phase === startPhase && ordersPhase(s, data)) gunsFallBack(s, data, ((data.phases.phases[s.phase]) || {}).side);   // as at commit (§20)
     intoAttackPhase(s, data);              // one orders phase: the attacks come after the moves
     const plan = planAttack(s, data, order);
     if (!plan.ok) { checks.push({ ok: false, reason: plan.reasons.join(' '), plan }); continue; }
     const odds = oddsPreview(s, data, order);
     checks.push({ ok: true, odds, plan });
     spendForAttack(s, plan);
+    markGuns(s, data, plan);               // the guns it uses are used up for later attacks (§20)
     for (const id of plan.attackers) findUnit(s, id).attacked = true;
     if (plan.cardShift) s.commanders[plan.cardShift.key].shiftUsed = true;   // once only (§15)
   }
@@ -170,10 +173,18 @@ export function commitOrders(state, data) {
     reinforceIdle(s, data, reinforceSide, (action, now) => actions.push({ ...action, after: snapshot(now) }));
     reinforceSide = null;                     // once
   };
+  // Heavy artillery (RULES.md §20): when the moves are done, a gun left alone next to
+  // the enemy falls back 1 territory. Once, before the attacks.
+  let fallSide = phase && phase.kind === 'move' ? phase.side : null;
+  const fallBack = () => {
+    if (!fallSide) return;
+    for (const m of gunsFallBack(s, data, fallSide)) actions.push({ kind: 'move', side: fallSide, ...m, after: snapshot(s) });
+    fallSide = null;
+  };
   // moves first (addOrder keeps them first; this also sorts an older saved queue)
   const sorted = combined ? [...queue.filter((o) => o.kind === 'move'), ...queue.filter((o) => o.kind !== 'move')] : queue;
   for (const order of sorted) {
-    if (order.kind !== 'move') reinforce();
+    if (order.kind !== 'move') { reinforce(); fallBack(); }
     if (order.kind !== 'move' && combined) intoAttackPhase(s, data);
     try {
       if (order.kind === 'move') {
@@ -193,6 +204,7 @@ export function commitOrders(state, data) {
     }
   }
   reinforce();
+  fallBack();
   if (combined) intoAttackPhase(s, data);
   s.orders = [];
   return { state: s, actions };

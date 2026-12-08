@@ -23,14 +23,33 @@ export function unitsIn(state, boxId) {
   return state.units.filter((u) => u.box === boxId);
 }
 
-// Total steps in a box (attack and defence strength both equal steps, RULES.md §5).
-export function stepsIn(state, boxId) {
-  return unitsIn(state, boxId).reduce((sum, u) => sum + u.steps, 0);
+// Does this unit have no combat strength (Heavy artillery, RULES.md §20)? Its steps
+// never count in an attack or defence ratio, it can't attack, and it never takes
+// losses while other pieces share its territory.
+export function isGun(data, unit) {
+  const t = unitType(data, unit);
+  return Boolean(t && t.noCombatStrength);
 }
 
-// How many more units fit in a box (RULES.md §5: at most 3).
-export function stackRoom(state, data, boxId) {
-  return data.unitTypes.stackLimit - unitsIn(state, boxId).length;
+// The pieces in a box that fight: all of them but Heavy artillery.
+export function fightersIn(state, data, boxId) {
+  return unitsIn(state, boxId).filter((u) => !isGun(data, u));
+}
+
+// Total steps in a box (attack and defence strength both equal steps, RULES.md §5).
+// With `data`, Heavy artillery is left out (it has no strength, §20).
+export function stepsIn(state, boxId, data = null) {
+  return unitsIn(state, boxId).filter((u) => !data || !isGun(data, u)).reduce((sum, u) => sum + u.steps, 0);
+}
+
+// How many more units fit in a box (RULES.md §5: at most 3). Pieces whose type is
+// 'stackFree' (Heavy artillery, §20) don't count. With a `unit` of such a type, the
+// room is for that type instead: its 'maxPerBox' (1 gun a territory) less those there.
+export function stackRoom(state, data, boxId, unit = null) {
+  const here = unitsIn(state, boxId).filter((u) => !unit || u.id !== unit.id);
+  const type = unit ? unitType(data, unit) : null;
+  if (type && type.stackFree) return (type.maxPerBox || 1) - here.filter((u) => u.type === unit.type).length;
+  return data.unitTypes.stackLimit - here.filter((u) => !(unitType(data, u) || {}).stackFree).length;
 }
 
 // Find a unit by id.
@@ -46,7 +65,8 @@ export function destroyUnit(state, data, unit) {
   if (unitType(data, unit).rebuild) state.pool[unit.nation] = (state.pool[unit.nation] || 0) + 1;
 }
 
-// Count steps lost this turn (for National Will, RULES.md §11).
+// Count steps lost this turn (for National Will, RULES.md §11). Heavy artillery's
+// steps are guns, not men, so callers leave them out (§20).
 export function recordLoss(state, nationId, steps) {
   state.lostThisTurn[nationId] = (state.lostThisTurn[nationId] || 0) + steps;
 }

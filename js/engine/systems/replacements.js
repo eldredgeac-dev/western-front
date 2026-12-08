@@ -6,21 +6,22 @@
 // the weakest units in the most threatened boxes first, then rebuilds.
 
 import { inSupply, supplySources } from '../supply.js';
-import { unitType, unitsIn, sideOfNation, stackRoom } from '../units.js';
+import { unitType, unitsIn, sideOfNation, stackRoom, stepsIn } from '../units.js';
 import { indexBoxes } from '../boxes.js';
 import { addLog, unitLabel } from '../moves.js';
 
 // How threatened a box is (RULES.md §14 step 2): adjacent enemy steps − own steps
-// − 2 × trench + 0.3 × VP, +6 if it's empty.
+// − 2 × trench + 0.3 × VP, +6 if it's empty. Heavy artillery has no strength, so it
+// counts for neither side (RULES.md §20).
 export function threat(state, data, boxId) {
   const boxes = indexBoxes(data.map);
   const box = boxes[boxId];
   const side = state.boxes[boxId].owner;
   let enemy = 0;
   for (const n of box.neighbours) {
-    if (state.boxes[n].owner !== side) enemy += unitsIn(state, n).reduce((s, u) => s + u.steps, 0);
+    if (state.boxes[n].owner !== side) enemy += stepsIn(state, n, data);
   }
-  const own = unitsIn(state, boxId).reduce((s, u) => s + u.steps, 0);
+  const own = stepsIn(state, boxId, data);
   return enemy - own - 2 * state.boxes[boxId].trench + 0.3 * box.vp + (own === 0 ? 6 : 0);
 }
 

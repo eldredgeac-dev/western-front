@@ -687,7 +687,7 @@ theirs. For a passive Entente it's the difference between a coin flip and a like
 A passive Germany still loses: Germany has to attack (the Kaiserschlacht deadline), and
 moving reserves up doesn't do that for you.
 
-## V2.1 heavy artillery: Variants A–D in the simulator (5 December 2026, **waiting for Gate B**)
+## V2.1 heavy artillery: Variants A–D in the simulator (5 December 2026; Gate B chose **B 3/3/2/0**)
 Not in the game yet, and RULES.md is unchanged. `tools/wfsim.py` has the piece behind
 `heavy_art` (`''` off, the default, plays Version 1.11 exactly: 60 fixed-seed wars gave
 identical results), `ha_capset` (`'3320'` or `'2220'`: war limits GER/FRA/GBR/USA; France
@@ -801,3 +801,9 @@ Entente +9, draw −4. Only a rough guide; the real js-par 200 needs the build.
   support far fewer attacks (Entente 25% against 43%); A then gives 35 / 50 / 15 and D
   64 / 22 / 15.
 - **Recruit, beginner as Germany** rises from 16% to 24–25% with B (36–44% with A, C, D).
+
+**Gate B, option (c)** (8 December 2026): B 3/3/2/0 plus 1 German starting gun in the
+Verdun lane's support row, with the 1915 Heavy howitzers trait kept (`ha_ger_start=1`):
+Standard vs Standard **36 / 52 / 12**, Expert vs Expert 24 / 64 / 12, captures 16.7 / 13.0
+/ 15.5 / 9.7 (**+17%** / +14% / +3% in 1915–17), the reckless Entente 31%. It failed the
+tests Alex set (Germany 40–48%, captures within ±15%), so **plain B 3/3/2/0** was chosen.

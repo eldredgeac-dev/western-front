@@ -1214,7 +1214,7 @@ I'll change it.
    - **(c) Fix the game engine's 1916 Entente gap first** (question 8, option b), then
      re-measure everything.
 
-## Questions for you (V2.1, Gate B)
+## Questions for you (V2.1, Gate B) — answered below (10, 11)
 10. **Gate B: which heavy artillery variant?** (tables in BALANCE.md, "V2.1 heavy
     artillery"). No variant is inside every range.
     - **(a) Recommended: B with limits 3/3/2/0.** The only one that keeps the stalemate
@@ -1243,6 +1243,20 @@ I'll change it.
       steps lost out of supply cost no Will.
 
 ## Questions for you (answered)
+10. **Gate B — answered (8 December 2026): option (c), then plain B 3/3/2/0.** You asked
+    for a test of B 3/3/2/0 plus 1 German starting gun with the 1915 trait kept, to be
+    taken only if Germany won 40–48% and captures 1915–17 stayed within ±15%. With the
+    gun in the Verdun lane's support row (600 wars): Germany **36** / Entente 52 / draw 12,
+    captures 1915 **+17%** / 1916 +14% / 1917 +3%. It failed both tests, so the game builds
+    **Variant B with war limits 3/3/2/0** (BALANCE.md).
+11. **Rule gaps — answered: all six defaults confirmed.** A gun doesn't count towards
+    stacking, but a territory holds at most 1 gun. "Friendly" means any nation on your
+    side. Defensive fire covers territories next to the gun (not its own), and a gun may
+    support one attack and fire once in defence each month. The computer's buying counts
+    attacks the gun's +1 would make worth taking. The computer never leaves a gun alone
+    next to the enemy (alone in the rear is fine). A captured gun's +1 Will goes to the
+    nation with the most steps in the attack; gun steps lost out of supply cost no Will.
+    (Variant C's starting guns didn't arise.)
 1. **Combat table — answered: RULES.md is right.**
    - The balance tests used `tools/t2.py`, which patched the simulator's 1:2 and 1:1
      columns to match RULES.md. Those columns now sit directly in `wfsim.py`, and `t2.py`

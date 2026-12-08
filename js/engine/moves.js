@@ -7,7 +7,7 @@
 // Splitting a piece in two, and merging two pieces into one, are here too (§8).
 // Every function returns a NEW state; the one passed in is never changed.
 
-import { findUnit, sideOfUnit, stackRoom } from './units.js';
+import { findUnit, sideOfUnit, stackRoom, unitType } from './units.js';
 import { copyState, currentMonth } from './state.js';
 import { indexBoxes, boxName } from './boxes.js';
 
@@ -47,7 +47,8 @@ export function moveTargets(state, data, unitId) {
   if (!unit || cannotMoveReason(state, data, unit)) return [];
   const side = sideOfUnit(data, unit);
   const boxes = boxesOf(data);
-  const reach = data.unitTypes.roadDistance || 1;
+  // a type may have its own road distance (Heavy artillery: 1, RULES.md §20)
+  const reach = (unitType(data, unit) || {}).roadDistance || data.unitTypes.roadDistance || 1;
   const dist = { [unit.box]: 0 };
   const queue = [unit.box];
   while (queue.length) {
@@ -58,7 +59,7 @@ export function moveTargets(state, data, unitId) {
     }
   }
   delete dist[unit.box];
-  return Object.keys(dist).filter((id) => stackRoom(state, data, id) > 0);
+  return Object.keys(dist).filter((id) => stackRoom(state, data, id, unit) > 0);
 }
 
 // Boxes the unit can reach by rail: any friendly box with room that is joined to
@@ -78,7 +79,7 @@ export function railTargets(state, data, unitId) {
     }
   }
   seen.delete(unit.box);
-  return [...seen].filter((id) => stackRoom(state, data, id) > 0);
+  return [...seen].filter((id) => stackRoom(state, data, id, unit) > 0);
 }
 
 // ---------------------------------------------------------------- moving a group
@@ -100,7 +101,16 @@ export function groupTargets(state, data, unitIds) {
   const ids = unitIds.filter((id) => findUnit(state, id));
   if (!ids.length) return { road: [], rail: [], railShort: null };
   const both = (lists) => lists.reduce((a, b) => a.filter((x) => b.includes(x)));
-  const room = (boxId) => stackRoom(state, data, boxId) >= ids.length;
+  // room for every piece: the ordinary ones in the stack, and each 'stackFree' type
+  // (Heavy artillery) in its own room (1 gun a territory, §20)
+  const room = (boxId) => {
+    const units = ids.map((id) => findUnit(state, id));
+    const plain = units.filter((u) => !(unitType(data, u) || {}).stackFree);
+    if (plain.length && stackRoom(state, data, boxId) < plain.length) return false;
+    const byType = {};
+    for (const u of units.filter((x) => (unitType(data, x) || {}).stackFree)) byType[u.type] = [...(byType[u.type] || []), u];
+    return Object.values(byType).every((list) => stackRoom(state, data, boxId, list[0]) >= list.length);
+  };
   const road = both(ids.map((id) => moveTargets(state, data, id))).filter(room);
   const need = {};
   for (const id of ids) { const n = findUnit(state, id).nation; need[n] = (need[n] || 0) + 1; }
@@ -132,7 +142,8 @@ export function moveUnit(state, data, unitId, toBox) {
   const reason = cannotMoveReason(state, data, unit);
   if (reason) throw new Error(reason);
   if (!moveTargets(state, data, unitId).includes(toBox)) {
-    throw new Error(`A road move goes up to ${data.unitTypes.roadDistance || 1} territories through your own lines, into one with room.`);
+    const reach = (unitType(data, unit) || {}).roadDistance || data.unitTypes.roadDistance || 1;
+    throw new Error(`A road move goes up to ${reach} territor${reach === 1 ? 'y' : 'ies'} through your own lines, into one with room.`);
   }
   const next = copyState(state);
   const u = findUnit(next, unitId);

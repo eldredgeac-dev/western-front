@@ -107,6 +107,19 @@ export const SILHOUETTES = {
     ['path', { d: 'M13.2,12.4 L18.8,12.4 L18.8,13.6 L13.2,13.6 Z' }],
     ['path', { d: 'M8.6,4.4 L12.8,4.4 L12.8,6.8 L8.6,6.8 Z' }],
   ],
+  // a heavy howitzer (Heavy artillery, RULES.md §20), side on: the short fat barrel
+  // raised high, the recoil cradle, the shield, a big spoked wheel and the trail
+  howitzer: [
+    ['path', { d: 'M8.6,10.2 L17.4,2.2 L19.8,4.6 L11.2,12.8 Z' }],
+    ['path', { d: 'M17,1.6 L19.2,-0.2 L21.4,2.2 L19.6,4.2 Z' }],
+    ['path', { d: 'M7.4,9 L12.6,8.4 L13.4,13.6 L8.2,14.4 Z' }],
+    ['path', { d: 'M1,20.2 L8.6,13.4 L10.2,15 L2.8,21.6 Z' }],
+    ['circle', { cx: 11.6, cy: 16.2, r: 5.2 }],
+    ['circle', { cx: 11.6, cy: 16.2, r: 3.6, 'data-cut': '1' }],
+    ['path', { d: 'M11.1,12.6 L12.1,12.6 L12.1,19.8 L11.1,19.8 Z' }],
+    ['path', { d: 'M8,15.7 L15.2,15.7 L15.2,16.7 L8,16.7 Z' }],
+    ['circle', { cx: 11.6, cy: 16.2, r: 1.2 }],
+  ],
 };
 
 // Draw a silhouette into `g`, centred on (cx, cy), `size` piece units across.
@@ -150,9 +163,15 @@ function badge(g, quality) {
   }
 }
 
-// The small military map symbol, bottom left (a box with an X; a lozenge for tanks).
+// The small military map symbol, bottom left (a box with an X; a lozenge for tanks; a
+// box with a solid dot for artillery).
 function mapSymbol(g, kind, ink) {
   const x = -12.2; const y = 6.6; const w = 6.6; const h = 4.6;
+  if (kind === 'howitzer') {
+    el('rect', { x, y, width: w, height: h, fill: 'none', stroke: ink, 'stroke-width': 0.6 }, g);
+    el('circle', { cx: x + w / 2, cy: y + h / 2, r: 1.1, fill: ink }, g);
+    return;
+  }
   if (kind === 'tank') {
     el('rect', { x, y: y + 0.4, width: w, height: h - 0.8, rx: 2, fill: 'none', stroke: ink, 'stroke-width': 0.6 }, g);
     return;
@@ -228,10 +247,19 @@ export function counterSvg(unit, look) {
 // strongest unit's piece shows the TOTAL steps there (what counts in a battle), a thin
 // edge peeks out behind it for each extra piece, and a brass tab gives the number of
 // pieces ("×3"). Tapping the territory lists every piece in the panel.
+// Heavy artillery (RULES.md §20) has no strength, so its steps never join the total:
+// with other pieces, the guns show as a small brass howitzer tab on the stack's left.
 export const STACK_STEP = 1.4;     // piece units each edge behind sits down and right
-export function stackSvg(units, lookFor) {
+export function stackSvg(allUnits, lookFor) {
+  const isGunLook = (u) => lookFor(u).symbol === 'howitzer';
+  const guns = allUnits.filter(isGunLook);
+  const units = guns.length && guns.length < allUnits.length ? allUnits.filter((u) => !isGunLook(u)) : allUnits;
   const g = el('g', { class: 'stack' });
-  if (units.length === 1) { g.appendChild(counterSvg(units[0], lookFor(units[0]))); return g; }
+  if (units.length === 1) {
+    g.appendChild(counterSvg(units[0], lookFor(units[0])));
+    if (units !== allUnits) gunTab(g, lookFor(guns[0]));
+    return g;
+  }
   const top = units.reduce((a, b) => (b.steps > a.steps ? b : a));
   // the edges of the other pieces underneath, each in its nation's colour, back to front
   const others = units.filter((u) => u !== top);
@@ -247,7 +275,15 @@ export function stackSvg(units, lookFor) {
   el('rect', { x: -4.2, y: -4.4, width: 9.6, height: 8, rx: 1.2, fill: BRASS, stroke: INK, 'stroke-width': 0.5 }, tab);
   const t = el('text', { x: 0.6, y: 1.9, 'text-anchor': 'middle', class: 'piece-count', 'font-size': 6, fill: INK }, tab);
   t.textContent = '\u00d7' + units.length;
+  if (units !== allUnits) gunTab(g, lookFor(guns[0]));
   return g;
+}
+
+// The guns' tab: a small brass plate with a howitzer, on the stack's left edge.
+function gunTab(g, look) {
+  const tab = el('g', { class: 'gun-tab', transform: 'translate(-17.4,4.4)' }, g);
+  el('rect', { x: -4.6, y: -4.6, width: 9.2, height: 9.2, rx: 1.2, fill: BRASS, stroke: INK, 'stroke-width': 0.5 }, tab);
+  silhouette(tab, 'howitzer', 0, 0, 7.6, INK, BRASS, look.mirror);
 }
 
 // A small standalone <svg> with one piece, for the panel's unit list.
