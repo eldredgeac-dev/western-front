@@ -852,3 +852,79 @@ guns counting for stacking 26 / 64 / 11; France 2 / Britain 1, 23 / 65 / 13.
 (`"enabled": true` in `data/unit-types.json`) and re-run. Both levers stay available:
 `support.minBarrage` per nation in `data/unit-types.json` and `units.types[].from` per
 nation in `data/economy.json`; in the simulator, `ha_minbar_e=2` and `ha_from_nat=1`.
+
+## The computer judges empty territories like the simulator (Version 12.4, 11 December 2026)
+**The gap of DECISIONS.md question 4, found** (decisions 204–208). The engine's Entente
+attacked far more often than the simulator's in 1916 (14.9 a year against 8.7). Tracing
+every computer attack in both (200 wars each, guns off) showed that **half of the
+engine's 1916 Entente attacks were on empty German territories** (7.4 a year, against
+2.3 in the simulator). Attacks on defended territories were close (7.5 against 6.5), and
+so were the odds the two computers attacked at, their stockpiles and their attack limits.
+Germany's attacks showed the same pattern.
+
+**The cause:** the simulator's computer scores an empty territory as RULES.md §8 and §14
+say: it counts as 4:1 *before* shifts (trench, ridge, winter, barrage…), so it must
+still reach 2:1 after them, and the score counts the table's expected attacker losses in
+that column. The engine's computer treated every empty territory as a sure capture with
+no losses, so it took almost every one it could reach (0.62 a month, against 0.19 in the
+simulator, which had 0.66 on offer). A second, smaller difference: the engine gave the
+depth bonus for taking back its own rear territories (the distance either way); the
+simulator gives it only past the start line, into enemy country.
+
+**The fix** (only the computer; no rule or [balanced] number changed): the computer
+scores an empty territory at 4:1 plus its shifts with the table's expected losses, needs
+2:1 like any other attack, and gets the depth bonus only past the start line. Taking an
+empty territory still needs no dice, loses no steps and costs just its 1 IP (§9.1).
+`js/engine/ai.js`, `js/engine/combat.js` (`asDefended`, used only by the computer's
+scoring; the player's odds are unchanged). RULES.md §14 now says this.
+
+`node tools/js-par.mjs 200` (Standard vs Standard, **guns off**); simulator
+`tools/wfsim.py` Standard vs Standard (200 wars for the result, 600 for the captures):
+
+| | Germany | Entente | Draw | Attacks a war | Captures 1915 / 16 / 17 | Sudden endings | French mutinies |
+|---|---|---|---|---|---|---|---|
+| Before (Version 12.3) | 34% | 56% | 11% | 84 | 16.2 / 19.3 / 16.2 | 21% | 76% |
+| Empty territories only (test) | 45% | 36% | 20% | 73 | 12.7 / 9.1 / 15.7 | — | — |
+| **After (both fixes)** | **43%** | **37%** | **21%** | 73 | **13.0 / 8.8 / 15.2** | 6% | 86% |
+| Simulator | 39% | 45% | 17% | — | 14.3 / 11.4 / 15.0 | 6% | 70% |
+
+Attacks a year (engine after the fix; the simulator in brackets; before the fix after the slash):
+
+| | 1915 | 1916 | 1917 | 1918 |
+|---|---|---|---|---|
+| Entente | 8.3 (9.2) / 10.5 | **6.7 (8.8) / 14.9** | 9.1 (9.3) / 10.5 | 7.6 (6.5) / 6.2 |
+| Germany | 11.4 (11.2) / 12.3 | 6.8 (7.3) / 9.2 | 11.4 (10.8) / 10.3 | 10.7 (9.7) / 8.6 |
+| Entente share on empty territories, 1916 | 23% (26%) / 50% | | | |
+
+**Checks:** both sides 35–55% ✓, draws under 25% ✓. **Captures 1915–17 within ±15%:
+not met for 1916.** Against the simulator: −9% / **−23%** / +1%. Against the game before
+this fix: −20% / −54% / −6% (but most of the old 1916 captures were the free empty
+territories this fix removes, so matching the simulator and keeping those can't both
+happen).
+
+**What's left in 1916 is the board, not the decision.** The counting tool
+(`node tools/count.mjs 60` against `python3 tools/count.py 200`; it now counts empty
+territories the computer's way too) gives, for 1916: French 2:1-or-better attacks on offer
+1.48 a month against 1.93, French attacks made 0.44 against 0.56, so **France takes 30%
+of its chances in the engine and 29% in the simulator**: the attack decision now matches.
+The engine's French simply find fewer 2:1 chances in 1916 (each target has 6.5 German
+steps and 7.2 French next to it, against 6.2 and 7.5), as in earlier counts (above). That
+comes from where the pieces stand, which a later job could trace.
+
+### Heavy artillery on again (Version 12.4)
+The same runs with `"enabled": true` (guns as built, Variant B 3/3/2/0) and with lever (b)
+(historical arrival dates: Germany January 1915, Britain January 1916, France July 1916):
+
+| `js-par 200` | Germany | Entente | Draw | Captures 1915 / 16 / 17 | Against guns off | Against the simulator |
+|---|---|---|---|---|---|---|
+| Guns off (above) | 43% | 37% | 21% | 13.0 / 8.8 / 15.2 | — | −9 / −23 / +1% |
+| B as built | 42% | 46% | 13% | 14.0 / 11.3 / 15.9 | +8 / **+28** / +5% | −2 / −1 / +6% |
+| B + lever (b) | 38% | 44% | 18% | 14.0 / 10.3 / 16.5 | +8 / **+17** / +9% | −2 / −10 / +10% |
+
+Entente attacks a year with guns: 8.8 / 9.0 / 10.4 / 8.2 (as built) and 8.8 / 8.0 / 10.8 / 8.3
+(lever b), against 6.7 in 1916 without; the old lean (22 / 69 / 9) is gone. Both are
+inside the win and draw ranges. The stalemate check in docs/V2-PLAN.md §4.2 compares
+captures with the game **without guns** ("within ±15% of V2d"), and on that both fail in
+1916 (+28%, +17%). So, as asked, **the guns stay switched off**. (Against the simulator
+both would pass, and B as built is the closest match to it on every number: DECISIONS.md
+question 13.)

@@ -480,7 +480,8 @@ The AI uses the same rules and the same order format as the player.
             − 0.5 × expected own step losses − 0.15 × munitions`
 
    - box value = VP, or 1 if the box has none
-   - depth bonus = 0.5 per column past the start line
+   - depth bonus = 0.5 per column past the start line, into enemy country (none for
+     taking back your own territory)
    - Will lost is worked out from expected step losses and each nation's loss rate
    - W = 0.5 (Standard) or 1.0 (Expert)
    - Expert also adds a quarter of the VP of any named box next to the target.
@@ -492,6 +493,11 @@ The AI uses the same rules and the same order format as the player.
    - Only attack at **2:1 or better** after shifts. Stop once expected losses this turn
      exceed next turn's RP + 2. (With the war economy: this month's full Manpower,
      counting any that went to a new unit, §19.9.)
+   - **An empty territory** is judged like any other: it counts as 4:1 (§8) before its
+     shifts (trench, terrain, winter, barrage…), so it too needs 2:1 after shifts, and
+     the score expects the table's attacker losses in that column. (Taking it still
+     needs no dice, loses no steps and fires no barrage: this is only how cautious the
+     computer is, as the simulator's computer is.)
 5. **Historical urges:** +2 to the score of these attacks:
    - Germany on Verdun, Feb–Jun 1916
    - Germany in lanes 1–6, Mar–Jun 1918

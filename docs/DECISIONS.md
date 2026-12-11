@@ -1165,6 +1165,65 @@ I'll change it.
      Entente won), two players (48, the Entente won). CLAUDE.md's checklist says the same.
 203. **Tests:** 1 new (the seed from the address). 247 pass.
 
+### The computer and empty territories (Version 12.4, no rule numbers changed)
+204. **Question 4's gap found: empty territories.** I traced every computer attack in the
+     engine and the simulator (200 wars each, guns off). Half the engine's 1916 Entente
+     attacks were on **empty** German territories (7.4 a year, the simulator 2.3); on
+     defended ones the two were close (7.5 and 6.5), as were the odds, barrages,
+     stockpiles and attack limits. The simulator's computer judges an empty territory at
+     4:1 *before* shifts (RULES.md §8) and needs 2:1 after them (§14), and its score
+     counts the table's expected losses in that column; the engine's took every empty
+     territory as a sure, free win. Germany's computer did the same.
+205. **Fix (the computer only):** the computer now scores an empty territory the
+     simulator's way (`asDefended` in `js/engine/combat.js`, used only by the computer's
+     scoring). The capture itself is unchanged: no dice, no losses, 1 IP, and the player's
+     odds preview is the same. RULES.md §14 says this now.
+206. **Second fix: the depth bonus.** The engine gave 0.5 per column in either direction,
+     so taking back its own second or third line counted as "deep". The simulator (and
+     RULES.md §14, "past the start line") counts only into enemy country. Now the same.
+     Two other differences I tested made no difference (under 1 point): the engine counts
+     a box as taken only if an attacker survives, and caps expected losses at the
+     attacking steps. They stay as they are, since the player's preview uses them too.
+207. **Results** (BALANCE.md, "The computer judges empty territories"): `js-par 200`
+     guns off **43 / 37 / 21** (was 34 / 56 / 11), Entente attacks in 1916 6.7 a year
+     (simulator 8.8; was 14.9), sudden endings 6% (simulator 6%). Win and draw ranges
+     pass. **The capture check fails in 1916**: 8.8 a war against the simulator's 11.4
+     (−23%; −54% against Version 12.3, whose 1916 captures were mostly the free empty
+     territories). The count tool shows France now takes the same share of its 2:1
+     chances as in the simulator (30% / 29%), but finds fewer of them in 1916 (1.48 a
+     month / 1.93): that's where the pieces stand, not how the computer decides. French
+     mutinies rose from 76% to 86% (simulator 70%).
+208. **Heavy artillery on, re-run** (as you asked): as built 42 / 46 / 13, with lever (b)
+     38 / 44 / 18; the old Entente lean is gone. But V2-PLAN.md §4.2's stalemate check
+     (captures within ±15% of the game without guns) fails in 1916 for both (+28%,
+     +17%), so **the guns stay switched off** (`"enabled": false`). Question 13 asks
+     whether that check should compare with the simulator instead, where both pass.
+     Also: the war barometer's forecast (`data/victory.json`) re-made with
+     `node tools/par.mjs 200`; the counting tool (`tools/count.mjs`) now counts empty
+     territories the computer's way, as `count.py` does. Tests: 1 new (an empty
+     territory behind a trench 3 isn't attacked; with no trench it is taken). The
+     newspaper test's sample war now uses seed 6: with seed 5 a passive Entente lost
+     Paris in October 1915, before the 15th paper. 259 pass. `ui_playthrough.py --all`
+     4/4 (Entente/Recruit 48 papers, Germany won; Entente/Regular 21 papers, Germany won
+     early; Germany/Regular 48, the Entente won; two players 48, the Entente won). The map
+     and start-up didn't change, so PERFORMANCE.md wasn't re-measured.
+
+## Questions for you (Version 12.4)
+13. **Switch the guns on? The capture check depends on what it's compared with.**
+    With this fix, the game without guns fights fewer battles in 1916 than the
+    simulator (8.8 captures a war against 11.4). With guns (as built) it's 11.3, so B as
+    built matches the simulator in every year (−2 / −1 / +6%) and gives 42 / 46 / 13.
+    - **(a) Recommended: compare with the simulator, and switch B on as built.** The
+      simulator is the tuned model, and B as built is the closest match to it on every
+      number. It's one word in `data/unit-types.json` (`"enabled": true`), then the
+      phone checks already listed for the guns.
+    - (b) Keep the plan's check (compare with the game without guns) and leave them off.
+      Then the next job is the 1916 board gap (why the engine's French find fewer 2:1
+      chances), after which the guns would be re-tested.
+    - (c) Switch on B with lever (b), historical arrival dates (38 / 44 / 18, −2 / −10 /
+      +10% against the simulator): closer to 45 / 40 / 15 for Germany, but further from
+      the simulator in 1916–17.
+
 ## Questions for you (milestone 12)
 5. **Approve the AI fix in decision 128? — answered: yes.** Applied. With 200 wars the
    game's engine went from Germany 57 / Entente 33 / draw 11 to **45 / 37 / 18**, inside
@@ -1295,8 +1354,16 @@ I'll change it.
    why.** After the UI overhaul I'll trace one war turn by turn against the simulator,
    find why the JS Entente attacks half as often, and report back with a suggested fix
    before changing anything.
+   **Found and fixed in Version 12.4 (decisions 204–208):** the engine's computer took
+   every empty territory as a free win; the simulator's judges it at 4:1 plus shifts.
+   Fixed, with the depth bonus; `js-par 200` 43 / 37 / 21 (was 34 / 56 / 11).
 
 ## Check on my phone
+- [ ] **Version 12.4 (the computer and empty territories).** The title screen says
+      "Version 12.4". Play a few months as either side and leave one of your front
+      territories empty, with a trench of 2 or more or on a ridge: the computer no longer
+      grabs every empty territory, but it still takes an empty one with no trench. The
+      odds on your own order slip are as before (an empty territory: no dice, 1 IP).
 - [ ] **Version 12.3 (Heavy artillery, switched off).** The title screen says
       "Version 12.3". Play a month or two: nothing has changed (no guns on the War Office
       page, no brass plates on the map). When the guns are switched on later, check:
