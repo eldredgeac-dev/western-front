@@ -1,0 +1,830 @@
+{
+ "_about": "V3 map of Europe (docs/RULES-V3.md §2). 34 land territories and 5 sea zones. 'owner' is the starting owner (a neutral nation's territories can't be entered until it joins). 'pp' is income in production points [tuned by tools/gwsim.py]. 'front' groups territories for the fronts bar and the simulator's 'deciding front' count; 'home' means the capital is credited to the front the capturing attack came from. 'seas' are the sea zones the territory touches (coastal); only 'port' territories build ships and receive landings from transports without a battle. 'neighbours' must go both ways. 'fortress' territories are dug in from the start of the war (Verdun; the Dardanelles forts). 'links' are special land connections across water. 'straits' says which territory's owner decides who may sail between two seas. See docs/DATA.md.",
+ "fronts": [
+  {
+   "id": "west",
+   "name": "West"
+  },
+  {
+   "id": "east",
+   "name": "East"
+  },
+  {
+   "id": "italy",
+   "name": "Italy"
+  },
+  {
+   "id": "balkans",
+   "name": "Balkans"
+  },
+  {
+   "id": "middle-east",
+   "name": "Middle East"
+  },
+  {
+   "id": "sea",
+   "name": "Sea"
+  }
+ ],
+ "territories": [
+  {
+   "id": "london",
+   "name": "London",
+   "front": "west",
+   "owner": "gbr",
+   "pp": 8,
+   "capital": true,
+   "vc": true,
+   "port": true,
+   "seas": [
+    "north-sea",
+    "channel"
+   ],
+   "neighbours": [],
+   "battlefields": [],
+   "fortress": false
+  },
+  {
+   "id": "egypt",
+   "name": "Egypt and Suez",
+   "front": "middle-east",
+   "owner": "gbr",
+   "pp": 2,
+   "capital": false,
+   "vc": false,
+   "port": true,
+   "seas": [
+    "med"
+   ],
+   "neighbours": [
+    "syria"
+   ],
+   "battlefields": [
+    "Suez Canal"
+   ],
+   "portName": "Alexandria",
+   "fortress": false
+  },
+  {
+   "id": "paris",
+   "name": "Paris",
+   "front": "west",
+   "owner": "fra",
+   "pp": 3,
+   "capital": true,
+   "vc": true,
+   "port": false,
+   "seas": [
+    "channel"
+   ],
+   "neighbours": [
+    "burgundy",
+    "champagne",
+    "picardy"
+   ],
+   "battlefields": [
+    "the Marne"
+   ],
+   "fortress": false
+  },
+  {
+   "id": "picardy",
+   "name": "Picardy and Flanders",
+   "front": "west",
+   "owner": "fra",
+   "pp": 2,
+   "capital": false,
+   "vc": false,
+   "port": true,
+   "seas": [
+    "channel"
+   ],
+   "neighbours": [
+    "belgium",
+    "champagne",
+    "paris"
+   ],
+   "battlefields": [
+    "Ypres",
+    "the Somme"
+   ],
+   "portName": "Calais",
+   "fortress": false
+  },
+  {
+   "id": "champagne",
+   "name": "Champagne",
+   "front": "west",
+   "owner": "fra",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "belgium",
+    "burgundy",
+    "lorraine",
+    "paris",
+    "picardy"
+   ],
+   "battlefields": [
+    "Chemin des Dames"
+   ],
+   "fortress": false
+  },
+  {
+   "id": "lorraine",
+   "name": "Lorraine and Verdun",
+   "front": "west",
+   "owner": "fra",
+   "pp": 1,
+   "capital": false,
+   "vc": true,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "alsace",
+    "burgundy",
+    "champagne"
+   ],
+   "battlefields": [
+    "Verdun"
+   ],
+   "vcName": "Verdun",
+   "fortress": true
+  },
+  {
+   "id": "burgundy",
+   "name": "Burgundy and the Rhône",
+   "front": "west",
+   "owner": "fra",
+   "pp": 2,
+   "capital": false,
+   "vc": false,
+   "port": true,
+   "seas": [
+    "med"
+   ],
+   "neighbours": [
+    "alsace",
+    "champagne",
+    "lorraine",
+    "paris",
+    "venetia"
+   ],
+   "battlefields": [],
+   "portName": "Marseille",
+   "fortress": false
+  },
+  {
+   "id": "belgium",
+   "name": "Belgium",
+   "front": "west",
+   "owner": "bel",
+   "pp": 2,
+   "capital": false,
+   "vc": true,
+   "port": false,
+   "seas": [
+    "north-sea"
+   ],
+   "neighbours": [
+    "champagne",
+    "picardy",
+    "rhineland"
+   ],
+   "battlefields": [
+    "Liège"
+   ],
+   "vcName": "Brussels",
+   "fortress": false
+  },
+  {
+   "id": "berlin",
+   "name": "Berlin",
+   "front": "home",
+   "owner": "ger",
+   "pp": 6,
+   "capital": true,
+   "vc": true,
+   "port": true,
+   "seas": [
+    "north-sea",
+    "baltic"
+   ],
+   "neighbours": [
+    "bohemia",
+    "east-prussia",
+    "rhineland",
+    "silesia"
+   ],
+   "battlefields": [
+    "Jutland"
+   ],
+   "portName": "Kiel",
+   "fortress": false
+  },
+  {
+   "id": "rhineland",
+   "name": "Rhineland and Ruhr",
+   "front": "west",
+   "owner": "ger",
+   "pp": 5,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "alsace",
+    "belgium",
+    "berlin"
+   ],
+   "battlefields": [],
+   "fortress": false
+  },
+  {
+   "id": "alsace",
+   "name": "Alsace-Lorraine",
+   "front": "west",
+   "owner": "ger",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "burgundy",
+    "lorraine",
+    "rhineland"
+   ],
+   "battlefields": [],
+   "fortress": false
+  },
+  {
+   "id": "silesia",
+   "name": "Silesia",
+   "front": "east",
+   "owner": "ger",
+   "pp": 2,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "berlin",
+    "bohemia",
+    "galicia",
+    "poland"
+   ],
+   "battlefields": [],
+   "fortress": false
+  },
+  {
+   "id": "east-prussia",
+   "name": "East Prussia",
+   "front": "east",
+   "owner": "ger",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": true,
+   "seas": [
+    "baltic"
+   ],
+   "neighbours": [
+    "baltic-lands",
+    "berlin",
+    "poland"
+   ],
+   "battlefields": [
+    "Tannenberg"
+   ],
+   "portName": "Königsberg",
+   "fortress": false
+  },
+  {
+   "id": "vienna",
+   "name": "Vienna",
+   "front": "home",
+   "owner": "aut",
+   "pp": 4,
+   "capital": true,
+   "vc": true,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "bohemia",
+    "hungary",
+    "tyrol"
+   ],
+   "battlefields": [],
+   "fortress": false
+  },
+  {
+   "id": "bohemia",
+   "name": "Bohemia",
+   "front": "east",
+   "owner": "aut",
+   "pp": 2,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "berlin",
+    "galicia",
+    "hungary",
+    "silesia",
+    "vienna"
+   ],
+   "battlefields": [],
+   "fortress": false
+  },
+  {
+   "id": "hungary",
+   "name": "Hungary",
+   "front": "balkans",
+   "owner": "aut",
+   "pp": 3,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "bohemia",
+    "bosnia",
+    "galicia",
+    "romania",
+    "serbia",
+    "tyrol",
+    "vienna"
+   ],
+   "battlefields": [],
+   "fortress": false
+  },
+  {
+   "id": "galicia",
+   "name": "Galicia",
+   "front": "east",
+   "owner": "aut",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "bohemia",
+    "hungary",
+    "poland",
+    "romania",
+    "silesia",
+    "ukraine"
+   ],
+   "battlefields": [
+    "Gorlice",
+    "Lemberg"
+   ],
+   "fortress": false
+  },
+  {
+   "id": "tyrol",
+   "name": "Tyrol and Trieste",
+   "front": "italy",
+   "owner": "aut",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": true,
+   "seas": [
+    "med"
+   ],
+   "neighbours": [
+    "bosnia",
+    "hungary",
+    "venetia",
+    "vienna"
+   ],
+   "battlefields": [
+    "the Isonzo"
+   ],
+   "portName": "Trieste",
+   "fortress": false
+  },
+  {
+   "id": "bosnia",
+   "name": "Bosnia",
+   "front": "balkans",
+   "owner": "aut",
+   "pp": 0,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "med"
+   ],
+   "neighbours": [
+    "hungary",
+    "serbia",
+    "tyrol"
+   ],
+   "battlefields": [
+    "Sarajevo"
+   ],
+   "fortress": false
+  },
+  {
+   "id": "rome",
+   "name": "Rome",
+   "front": "italy",
+   "owner": "ita",
+   "pp": 2,
+   "capital": true,
+   "vc": true,
+   "port": false,
+   "seas": [
+    "med"
+   ],
+   "neighbours": [
+    "venetia"
+   ],
+   "battlefields": [],
+   "fortress": false
+  },
+  {
+   "id": "venetia",
+   "name": "Venetia and Lombardy",
+   "front": "italy",
+   "owner": "ita",
+   "pp": 2,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "med"
+   ],
+   "neighbours": [
+    "burgundy",
+    "rome",
+    "tyrol"
+   ],
+   "battlefields": [
+    "Caporetto",
+    "the Piave"
+   ],
+   "fortress": false
+  },
+  {
+   "id": "petrograd",
+   "name": "Petrograd",
+   "front": "east",
+   "owner": "rus",
+   "pp": 3,
+   "capital": true,
+   "vc": true,
+   "port": true,
+   "seas": [
+    "baltic"
+   ],
+   "neighbours": [
+    "baltic-lands",
+    "moscow"
+   ],
+   "battlefields": [],
+   "fortress": false
+  },
+  {
+   "id": "moscow",
+   "name": "Moscow",
+   "front": "east",
+   "owner": "rus",
+   "pp": 3,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "baltic-lands",
+    "petrograd",
+    "poland",
+    "ukraine"
+   ],
+   "battlefields": [],
+   "fortress": false
+  },
+  {
+   "id": "poland",
+   "name": "Russian Poland",
+   "front": "east",
+   "owner": "rus",
+   "pp": 2,
+   "capital": false,
+   "vc": true,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "baltic-lands",
+    "east-prussia",
+    "galicia",
+    "moscow",
+    "silesia",
+    "ukraine"
+   ],
+   "battlefields": [],
+   "vcName": "Warsaw",
+   "fortress": false
+  },
+  {
+   "id": "baltic-lands",
+   "name": "The Baltic and Courland",
+   "front": "east",
+   "owner": "rus",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "baltic"
+   ],
+   "neighbours": [
+    "east-prussia",
+    "moscow",
+    "petrograd",
+    "poland"
+   ],
+   "battlefields": [],
+   "fortress": false
+  },
+  {
+   "id": "ukraine",
+   "name": "Ukraine",
+   "front": "east",
+   "owner": "rus",
+   "pp": 2,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "black-sea"
+   ],
+   "neighbours": [
+    "caucasus",
+    "galicia",
+    "moscow",
+    "poland",
+    "romania"
+   ],
+   "battlefields": [
+    "the Brusilov Offensive"
+   ],
+   "fortress": false
+  },
+  {
+   "id": "caucasus",
+   "name": "The Caucasus",
+   "front": "middle-east",
+   "owner": "rus",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "black-sea"
+   ],
+   "neighbours": [
+    "anatolia",
+    "ukraine"
+   ],
+   "battlefields": [
+    "Sarikamish"
+   ],
+   "fortress": false
+  },
+  {
+   "id": "serbia",
+   "name": "Serbia",
+   "front": "balkans",
+   "owner": "srb",
+   "pp": 1,
+   "capital": true,
+   "vc": true,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "bosnia",
+    "bulgaria",
+    "greece",
+    "hungary",
+    "romania"
+   ],
+   "battlefields": [],
+   "vcName": "Belgrade",
+   "fortress": false
+  },
+  {
+   "id": "bulgaria",
+   "name": "Bulgaria",
+   "front": "balkans",
+   "owner": "bul",
+   "pp": 1,
+   "capital": true,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "black-sea"
+   ],
+   "neighbours": [
+    "constantinople",
+    "greece",
+    "romania",
+    "serbia"
+   ],
+   "battlefields": [],
+   "fortress": false
+  },
+  {
+   "id": "romania",
+   "name": "Romania",
+   "front": "balkans",
+   "owner": "rom",
+   "pp": 2,
+   "capital": true,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "black-sea"
+   ],
+   "neighbours": [
+    "bulgaria",
+    "galicia",
+    "hungary",
+    "serbia",
+    "ukraine"
+   ],
+   "battlefields": [],
+   "fortress": false
+  },
+  {
+   "id": "greece",
+   "name": "Greece",
+   "front": "balkans",
+   "owner": "gre",
+   "pp": 1,
+   "capital": true,
+   "vc": false,
+   "port": true,
+   "seas": [
+    "med"
+   ],
+   "neighbours": [
+    "bulgaria",
+    "serbia"
+   ],
+   "battlefields": [
+    "Salonika"
+   ],
+   "portName": "Salonika",
+   "fortress": false
+  },
+  {
+   "id": "constantinople",
+   "name": "Constantinople",
+   "front": "middle-east",
+   "owner": "ott",
+   "pp": 2,
+   "capital": true,
+   "vc": true,
+   "port": true,
+   "seas": [
+    "med",
+    "black-sea"
+   ],
+   "neighbours": [
+    "anatolia",
+    "bulgaria"
+   ],
+   "battlefields": [
+    "Gallipoli"
+   ],
+   "fortress": true
+  },
+  {
+   "id": "anatolia",
+   "name": "Anatolia",
+   "front": "middle-east",
+   "owner": "ott",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "med",
+    "black-sea"
+   ],
+   "neighbours": [
+    "caucasus",
+    "constantinople",
+    "syria"
+   ],
+   "battlefields": [],
+   "fortress": false
+  },
+  {
+   "id": "syria",
+   "name": "Syria and Palestine",
+   "front": "middle-east",
+   "owner": "ott",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "med"
+   ],
+   "neighbours": [
+    "anatolia",
+    "egypt"
+   ],
+   "battlefields": [
+    "Gaza"
+   ],
+   "fortress": false
+  }
+ ],
+ "seas": [
+  {
+   "id": "north-sea",
+   "name": "North Sea",
+   "neighbours": [
+    "channel",
+    "baltic"
+   ],
+   "battlefields": [
+    "Jutland"
+   ]
+  },
+  {
+   "id": "channel",
+   "name": "Channel and Atlantic approaches",
+   "neighbours": [
+    "north-sea",
+    "med"
+   ],
+   "uboatRaids": true,
+   "battlefields": []
+  },
+  {
+   "id": "baltic",
+   "name": "Baltic Sea",
+   "neighbours": [
+    "north-sea"
+   ],
+   "battlefields": []
+  },
+  {
+   "id": "med",
+   "name": "Mediterranean",
+   "neighbours": [
+    "channel",
+    "black-sea"
+   ],
+   "battlefields": [
+    "the Dardanelles"
+   ]
+  },
+  {
+   "id": "black-sea",
+   "name": "Black Sea",
+   "neighbours": [
+    "med"
+   ],
+   "battlefields": []
+  }
+ ],
+ "links": [
+  {
+   "a": "london",
+   "b": "picardy",
+   "via": "channel",
+   "kind": "ferry",
+   "text": "Land units may cross between London and Picardy as a normal move while the Entente controls the Channel."
+  }
+ ],
+ "straits": [
+  {
+   "seas": [
+    "med",
+    "black-sea"
+   ],
+   "heldBy": "constantinople"
+  }
+ ],
+ "impassable": [
+  "Switzerland",
+  "the Netherlands",
+  "Spain",
+  "Denmark",
+  "Sweden",
+  "Norway"
+ ]
+}

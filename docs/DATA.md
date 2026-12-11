@@ -375,3 +375,21 @@ sample war (`js/ui/demo.js`).
   `<nation>_takes_box_in_lanes:A-B_in:YYYY`. A test checks every quote's trigger is one
   of these.
 - `phases.json`: the `newspaper` step now prints the paper (no more `until`).
+
+---
+
+# V3 data files (`data/v3/`)
+The redesign ("The Great War", docs/V3-DESIGN.md) keeps its data in its own folder, so
+Version 12.5 keeps working. The rules are in docs/RULES-V3.md; `tools/gwsim.py` reads
+these same files. Numbers tagged [tuned] in RULES-V3.md were set with the simulator.
+
+| File | What's in it |
+|---|---|
+| `map.json` | `fronts`; the 34 `territories` (`id`, `name`, `front`, starting `owner`, `pp`, `capital`, `vc`, optional `vcName`, `port`, optional `portName`, `fortress`, the `seas` it touches, `neighbours` (both ways), `battlefields` labels); the 5 `seas` (`id`, `name`, `neighbours`, `uboatRaids`); `links` (the London–Picardy Channel crossing); `straits` (who holds Constantinople decides the Med–Black Sea passage); `impassable` countries. `front: "home"` (Berlin, Vienna) means the capital is counted for the front the attack came from. |
+| `units.json` | The 8 pieces: `cost`, `attack`, `defence` (hit on that number or lower), `move`, `domain` (land, air, sea), `hits` (dreadnoughts 2), `available` (`start` or a research id), optional `nations`, `capacity` (transports), the buy screen's `job` line and plain-English `rules`. `rulesOfThumb` is the buy screen's motto. |
+| `research.json` | The 6 projects: `costPerTurn`, `turns`, optional `who` and `extraCost`, `historically`, `effect`. |
+| `events.json` | The events: `kind` (which engine code runs it), the turn window `from`/`to`, `chooser` and `options` for choices, the settings each kind needs, the telegram `title`/`text`, the plain `effect`, and the `history` line. |
+| `nations.json` | `sides`; each nation's `side`, `major`, `atWar` at the start, the event it `joins` by, starting `morale` [tuned], `capital`, `front` (where its collapse counts), `color`, and for the US `income`, `placesAt: "ports"` and `portsOf`. |
+| `rules.json` | The `calendar` (14 turns), `sideOrder`, dug-in defence, rail limit, capital-held income factor, the blockade, U-boat raids, morale changes, and `victory` (the 11 cities, thresholds, sudden death). |
+| `scenario-1914.json` | The August 1914 start: `treasury` per nation and `units` by place (territory or sea zone) → nation → piece → count. |
+| `ai.json` | The computer: `openings` per side (front `weights` until a turn, event `choices`), the `buy` mix per nation, `research` preferences, and the difficulty `levels`. |

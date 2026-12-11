@@ -1,0 +1,22 @@
+{
+  "_about": "V3 unit types (docs/RULES-V3.md §4). Every piece rolls one six-sided die and hits on its number or lower. 'attack'/'defence' are those numbers. 'hits' is how many hits it takes to sink (dreadnoughts take 2). 'domain' is land, air or sea. 'available' is 'start' or the id of a research project in research.json that unlocks it. 'nations' limits who may buy it (omit = everyone). 'job' is the one line on the buy screen. Special rules (support, dug in, spotting, raids, carrying) are described in 'rules' and implemented by the engine by unit id.",
+  "rulesOfThumb": "Infantry hold. Artillery attack. Tanks break through.",
+  "units": [
+    {"id": "inf", "name": "Infantry", "short": "Inf", "cost": 3, "attack": 1, "defence": 2, "move": 1, "domain": "land", "hits": 1, "available": "start",
+     "job": "Holds the line. Cheap.", "rules": ["Defends on 3 when dug in.", "Attacks on 2 when an artillery piece supports it (one each)."]},
+    {"id": "art", "name": "Artillery", "short": "Art", "cost": 4, "attack": 2, "defence": 2, "move": 1, "domain": "land", "hits": 1, "available": "start",
+     "job": "Supports the attack and breaks trenches.", "rules": ["Each attacking artillery piece raises one attacking infantry to 2.", "Each attacking artillery piece cancels 'dug in' for one defending infantry."]},
+    {"id": "cav", "name": "Cavalry", "short": "Cav", "cost": 3, "attack": 2, "defence": 1, "move": 2, "domain": "land", "hits": 1, "available": "start",
+     "job": "Fast. Useless against trenches.", "rules": ["Attacks on 1 against dug-in defenders."]},
+    {"id": "tank", "name": "Tank", "short": "Tank", "cost": 6, "attack": 3, "defence": 2, "move": 2, "domain": "land", "hits": 1, "available": "tanks",
+     "job": "Breaks through.", "rules": ["An attack with at least one tank ignores 'dug in'."]},
+    {"id": "air", "name": "Aircraft", "short": "Air", "cost": 6, "attack": 1, "defence": 1, "move": 3, "domain": "air", "hits": 1, "available": "aircraft",
+     "job": "Spots for the guns.", "rules": ["While your side has more aircraft in a battle than the enemy, your artillery hits one higher."]},
+    {"id": "dn", "name": "Dreadnought", "short": "DN", "cost": 14, "attack": 3, "defence": 3, "move": 2, "domain": "sea", "hits": 2, "available": "start",
+     "job": "Controls a sea zone.", "rules": ["Takes 2 hits to sink. Repaired at the end of your turn next to one of your ports."]},
+    {"id": "sub", "name": "U-boat", "short": "U-boat", "cost": 6, "attack": 2, "defence": 1, "move": 2, "domain": "sea", "hits": 1, "available": "start", "nations": ["ger"],
+     "job": "Raids British shipping.", "rules": ["Each U-boat in a raiding zone at Britain's income costs Britain 1 PP (2 with unrestricted U-boats, half with convoys).", "Doesn't stop the enemy controlling a zone."]},
+    {"id": "tpt", "name": "Transport", "short": "Tpt", "cost": 5, "attack": 0, "defence": 0, "move": 2, "domain": "sea", "hits": 1, "available": "start",
+     "job": "Carries 2 land units.", "capacity": 2, "rules": ["Carries 2 land units from a port to any coastal territory next to its sea zone."]}
+  ]
+}

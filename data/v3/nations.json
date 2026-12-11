@@ -1,0 +1,190 @@
+{
+ "_about": "V3 sides and nations (docs/RULES-V3.md §1). 'major' nations have a morale track (0–10, 'morale' is the start) [tuned], research and their own treasury; minor nations only buy infantry. 'joins' names the event that brings a neutral nation in; 'atWar' false means it starts neutral. 'placesAt' 'ports' means the nation has no territory and places units at its side's ports in 'portsOf'. Colours for nations new in V3 are proposals for STYLE.md (G1). 'front' is where knocking the nation out of the war counts for the simulator's 'deciding front' when none of its land has been taken.",
+ "sides": [
+  {
+   "id": "cp",
+   "name": "Central Powers",
+   "nations": [
+    "ger",
+    "aut",
+    "ott",
+    "bul"
+   ]
+  },
+  {
+   "id": "entente",
+   "name": "Entente",
+   "nations": [
+    "gbr",
+    "fra",
+    "rus",
+    "ita",
+    "usa",
+    "srb",
+    "bel",
+    "rom",
+    "gre"
+   ]
+  }
+ ],
+ "nations": [
+  {
+   "id": "ger",
+   "name": "Germany",
+   "adjective": "German",
+   "side": "cp",
+   "major": true,
+   "atWar": true,
+   "morale": 9,
+   "capital": "berlin",
+   "color": "#6B6E63",
+   "front": "west"
+  },
+  {
+   "id": "aut",
+   "name": "Austria-Hungary",
+   "adjective": "Austro-Hungarian",
+   "side": "cp",
+   "major": true,
+   "atWar": true,
+   "morale": 6,
+   "capital": "vienna",
+   "color": "#8A8466",
+   "front": "balkans"
+  },
+  {
+   "id": "ott",
+   "name": "Ottoman Empire",
+   "adjective": "Ottoman",
+   "side": "cp",
+   "major": true,
+   "atWar": false,
+   "joins": "ottoman-joins",
+   "morale": 6,
+   "capital": "constantinople",
+   "color": "#7F6A4A",
+   "front": "middle-east"
+  },
+  {
+   "id": "bul",
+   "name": "Bulgaria",
+   "adjective": "Bulgarian",
+   "side": "cp",
+   "major": false,
+   "atWar": false,
+   "joins": "bulgaria-joins",
+   "capital": "bulgaria",
+   "color": "#6E6253"
+  },
+  {
+   "id": "gbr",
+   "name": "Britain",
+   "adjective": "British",
+   "side": "entente",
+   "major": true,
+   "atWar": true,
+   "morale": 9,
+   "capital": "london",
+   "color": "#9C8A5A",
+   "front": "west"
+  },
+  {
+   "id": "fra",
+   "name": "France",
+   "adjective": "French",
+   "side": "entente",
+   "major": true,
+   "atWar": true,
+   "morale": 8,
+   "capital": "paris",
+   "color": "#6F8FAF",
+   "front": "west"
+  },
+  {
+   "id": "rus",
+   "name": "Russia",
+   "adjective": "Russian",
+   "side": "entente",
+   "major": true,
+   "atWar": true,
+   "morale": 6,
+   "capital": "petrograd",
+   "color": "#5F7F75",
+   "front": "east"
+  },
+  {
+   "id": "ita",
+   "name": "Italy",
+   "adjective": "Italian",
+   "side": "entente",
+   "major": true,
+   "atWar": false,
+   "joins": "italy-joins",
+   "morale": 5,
+   "capital": "rome",
+   "color": "#7D8A6A",
+   "front": "italy"
+  },
+  {
+   "id": "usa",
+   "name": "United States",
+   "adjective": "American",
+   "side": "entente",
+   "major": true,
+   "atWar": false,
+   "joins": "unrestricted",
+   "morale": null,
+   "income": 10,
+   "placesAt": "ports",
+   "portsOf": [
+    "gbr",
+    "fra"
+   ],
+   "color": "#5E5B33",
+   "front": "west"
+  },
+  {
+   "id": "srb",
+   "name": "Serbia",
+   "adjective": "Serbian",
+   "side": "entente",
+   "major": false,
+   "atWar": true,
+   "capital": "serbia",
+   "color": "#7A6F8F"
+  },
+  {
+   "id": "bel",
+   "name": "Belgium",
+   "adjective": "Belgian",
+   "side": "entente",
+   "major": false,
+   "atWar": false,
+   "joins": "schlieffen",
+   "capital": "belgium",
+   "color": "#B58B3A"
+  },
+  {
+   "id": "rom",
+   "name": "Romania",
+   "adjective": "Romanian",
+   "side": null,
+   "major": false,
+   "atWar": false,
+   "joins": "romania-joins",
+   "capital": "romania",
+   "color": "#8F7A5A"
+  },
+  {
+   "id": "gre",
+   "name": "Greece",
+   "adjective": "Greek",
+   "side": "entente",
+   "major": false,
+   "atWar": false,
+   "joins": "greece-joins",
+   "capital": "greece",
+   "color": "#6A8299"
+  }
+ ]
+}

@@ -1,0 +1,248 @@
+{
+ "_about": "V3 events (docs/RULES-V3.md §9). 'from'/'to' are turn ids from rules.json 'calendar'. 'kind' tells the engine which piece of code runs the event; everything else is that code's settings. 'choice' events offer 'options' to the nation in 'chooser'. Each event has a telegram (title, text) and a 'history' line checked against docs/HISTORY.md.",
+ "events": [
+  {
+   "id": "schlieffen",
+   "kind": "schlieffen",
+   "title": "THE SCHLIEFFEN CHOICE",
+   "from": "1914-aug",
+   "to": "1914-aug",
+   "chooser": "ger",
+   "text": "The General Staff waits for your order. The plan goes through Belgium.",
+   "options": [
+    {
+     "id": "belgium",
+     "name": "Through Belgium",
+     "effect": "Belgium and Britain join the war at once. The road to Paris is open, but the Belgians fight.",
+     "joins": [
+      "bel"
+     ],
+     "atWarNow": [
+      "gbr"
+     ]
+    },
+    {
+     "id": "france",
+     "name": "Straight at France",
+     "effect": "Belgium stays neutral for the whole war. Britain joins in Autumn 1914. Your only road west is through Lorraine.",
+     "neutralForever": [
+      "bel"
+     ],
+     "atWarFrom": {
+      "gbr": "1914-autumn"
+     }
+    }
+   ],
+   "history": "Germany invaded Belgium on 4 August 1914; Britain declared war the same day."
+  },
+  {
+   "id": "ottoman-joins",
+   "kind": "join",
+   "title": "THE OTTOMAN EMPIRE ENTERS THE WAR",
+   "from": "1914-autumn",
+   "to": "1914-autumn",
+   "nation": "ott",
+   "side": "cp",
+   "text": "Turkish warships, with German crews, have shelled Odessa.",
+   "straitsClosed": {
+    "nation": "rus",
+    "pp": -2
+   },
+   "effect": "Ottoman units and income join the Central Powers. The Straits close: Russia loses 2 PP a turn while the Central Powers hold Constantinople.",
+   "history": "The Black Sea raid, 29 October 1914; Russia declared war on 1–2 November, Britain and France on 5 November."
+  },
+  {
+   "id": "italy-joins",
+   "kind": "italy",
+   "title": "ITALY CHOOSES A SIDE",
+   "from": "1915-spring",
+   "to": "1915-summer",
+   "nation": "ita",
+   "side": "entente",
+   "chooser": "aut",
+   "text": "Rome is listening to offers from both sides.",
+   "options": [
+    {
+     "id": "concede",
+     "name": "Offer the Trentino",
+     "effect": "Austria-Hungary loses 1 PP a turn for the rest of the war. Half the time Italy stays out for a year.",
+     "ppPerTurn": -1,
+     "delayChance": 0.5,
+     "delayTurns": 3
+    },
+    {
+     "id": "refuse",
+     "name": "Refuse",
+     "effect": "Italy joins the Entente now."
+    }
+   ],
+   "history": "Treaty of London, 26 April 1915; Italy declared war on Austria-Hungary on 23 May 1915. Austria offered only part of the Trentino."
+  },
+  {
+   "id": "salonika",
+   "kind": "open-neutral",
+   "title": "LANDING AT SALONIKA",
+   "from": "1915-autumn",
+   "nation": "gre",
+   "openTo": "entente",
+   "needsAtWar": "bul",
+   "text": "Greece's prime minister has invited the Allies to land at Salonika.",
+   "effect": "From now on Entente units may enter Greece (it stays neutral and its army doesn't fight) and land at Salonika.",
+   "history": "Franco-British troops landed at Salonika in October 1915."
+  },
+  {
+   "id": "bulgaria-joins",
+   "kind": "join-if",
+   "title": "BULGARIA JOINS THE CENTRAL POWERS",
+   "from": "1915-autumn",
+   "nation": "bul",
+   "side": "cp",
+   "needsHeldBy": {
+    "side": "cp",
+    "territories": [
+     "bosnia",
+     "hungary",
+     "constantinople"
+    ]
+   },
+   "text": "Sofia has signed with Berlin and Vienna, and its army marches on Serbia.",
+   "effect": "Bulgaria joins if the Central Powers hold Bosnia, Hungary and Constantinople. Otherwise it waits and asks again next turn.",
+   "history": "Bulgaria joined the Central Powers in October 1915 (treaty 6 September; war on Serbia 14 October)."
+  },
+  {
+   "id": "gallipoli",
+   "kind": "gallipoli",
+   "title": "THE DARDANELLES",
+   "from": "1915-spring",
+   "side": "entente",
+   "target": "constantinople",
+   "opensStraits": {
+    "nation": "rus",
+    "pp": 2
+   },
+   "text": "The Admiralty proposes to force the Straits and knock Turkey out of the war.",
+   "effect": "From Spring 1915 the Entente may land from transports at Constantinople. If the Entente hold it, the Straits open: Russia's 2 PP a turn come back.",
+   "history": "The naval attack failed on 18 March 1915; the landings began on 25 April 1915; the last troops left in January 1916."
+  },
+  {
+   "id": "romania-joins",
+   "kind": "join-stronger",
+   "title": "ROMANIA DECLARES WAR",
+   "from": "1916-summer",
+   "to": "1916-summer",
+   "nation": "rom",
+   "cpIfVcAtLeast": 7,
+   "text": "Bucharest has decided the war is being won, and wants a share.",
+   "effect": "Romania joins the Central Powers if they hold 7 or more victory cities; otherwise the Entente.",
+   "history": "Romania joined the Entente on 27 August 1916, after the Brusilov Offensive; Bucharest fell on 6 December 1916."
+  },
+  {
+   "id": "greece-joins",
+   "kind": "join",
+   "title": "GREECE JOINS THE ENTENTE",
+   "from": "1917-summer",
+   "to": "1917-summer",
+   "nation": "gre",
+   "side": "entente",
+   "text": "King Constantine has gone into exile. Venizelos brings Greece into the war.",
+   "effect": "Greece and its army join the Entente.",
+   "history": "Constantine I abdicated in June 1917; Greece joined the Entente on 27 June – 2 July 1917 (sources differ)."
+  },
+  {
+   "id": "unrestricted",
+   "kind": "unrestricted",
+   "title": "UNRESTRICTED U-BOAT WAR",
+   "from": "1917-spring",
+   "chooser": "ger",
+   "text": "The Admiralty says the U-boats can starve Britain in six months, if they may sink every ship on sight.",
+   "options": [
+    {
+     "id": "yes",
+     "name": "Sink on sight",
+     "effect": "U-boat raids cost Britain double. The United States joins the Entente 2 turns later.",
+     "raidMultiplier": 2,
+     "usaJoinsAfter": 2
+    },
+    {
+     "id": "no",
+     "name": "Not yet",
+     "effect": "You may ask again next turn."
+    }
+   ],
+   "history": "Germany resumed unrestricted U-boat war on 1 February 1917; the US declared war on 6 April 1917."
+  },
+  {
+   "id": "usa-joins",
+   "kind": "join",
+   "title": "AMERICA ENTERS THE WAR",
+   "from": "1918-autumn",
+   "to": "1918-autumn",
+   "nation": "usa",
+   "side": "entente",
+   "text": "The United States has declared war on Germany.",
+   "effect": "The US collects 10 PP a turn; its units arrive at a French or British port. (If Germany never sinks on sight, the US joins now anyway.)",
+   "history": "Congress declared war on 6 April 1917."
+  },
+  {
+   "id": "revolution",
+   "kind": "revolution",
+   "title": "REVOLUTION IN PETROGRAD",
+   "from": "1917-spring",
+   "nation": "rus",
+   "trigger": {
+    "holdsAtMost": 3,
+    "of": [
+     "petrograd",
+     "moscow",
+     "poland",
+     "baltic-lands",
+     "ukraine",
+     "caucasus"
+    ],
+    "incomeBelow": 7,
+    "moraleAtMost": 2
+   },
+   "february": {
+    "ppPerTurn": -3,
+    "text": "Bread riots in Petrograd. The Tsar has abdicated.",
+    "effect": "Russia loses 3 PP a turn."
+   },
+   "october": {
+    "afterTurns": 2,
+    "cede": {
+     "poland": "ger",
+     "baltic-lands": "ger",
+     "ukraine": "aut"
+    },
+    "text": "The Bolsheviks have seized power and ask for peace.",
+    "effect": "Russia leaves the war. The Central Powers take Russian Poland, the Baltic and Ukraine."
+   },
+   "history": "February Revolution, March 1917 (new style); October Revolution, November 1917; Brest-Litovsk, 3 March 1918, gave up Poland, the Baltic lands and Ukraine."
+  },
+  {
+   "id": "mutinies",
+   "kind": "mutiny",
+   "title": "MUTINY",
+   "from": "1916-spring",
+   "nation": "fra",
+   "unitsLostAttacking": 4,
+   "text": "Whole French divisions refuse to go up to the line. They will hold, but they will not attack.",
+   "effect": "After a turn in which France lost 4 or more units attacking, France can't attack next turn.",
+   "history": "Mutinies in 21 to 54 French divisions, May–June 1917, after the Nivelle Offensive."
+  },
+  {
+   "id": "kaisers-battle",
+   "kind": "kaisers-battle",
+   "title": "THE KAISER'S BATTLE",
+   "from": "1918-spring",
+   "to": "1918-spring",
+   "nation": "ger",
+   "needsOut": "rus",
+   "pp": 4,
+   "freeStormtroopers": "west",
+   "text": "Fifty divisions are coming west from Russia. One last throw before the Americans arrive.",
+   "effect": "If Russia is out of the war: Germany gets 4 PP, and one attack in the West this turn has stormtroopers.",
+   "history": "Operation Michael opened on 21 March 1918 with divisions freed by Brest-Litovsk."
+  }
+ ]
+}

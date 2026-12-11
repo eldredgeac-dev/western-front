@@ -1,0 +1,242 @@
+{
+ "_about": "V3 starting position, August 1914 (docs/RULES-V3.md §3) [tuned]. 'units' lists pieces by place (a territory or sea zone), then nation, then unit id. A neutral nation's pieces wait in its territory until it joins. 'treasury' is each nation's PP to spend in its first turn. One infantry piece stands for very roughly 6 divisions (HISTORY.md, 'V3: the start of the war').",
+ "start": "1914-aug",
+ "treasury": {
+  "ger": 15,
+  "aut": 11,
+  "gbr": 10,
+  "fra": 9,
+  "rus": 12,
+  "srb": 1,
+  "bel": 0,
+  "ott": 0,
+  "ita": 0,
+  "bul": 0,
+  "rom": 0,
+  "gre": 0,
+  "usa": 0
+ },
+ "units": {
+  "rhineland": {
+   "ger": {
+    "inf": 11,
+    "art": 2,
+    "cav": 1
+   }
+  },
+  "alsace": {
+   "ger": {
+    "inf": 3,
+    "art": 1
+   }
+  },
+  "berlin": {
+   "ger": {
+    "inf": 4
+   }
+  },
+  "east-prussia": {
+   "ger": {
+    "inf": 4,
+    "art": 1
+   }
+  },
+  "silesia": {
+   "ger": {
+    "inf": 1
+   }
+  },
+  "vienna": {
+   "aut": {
+    "inf": 1
+   }
+  },
+  "galicia": {
+   "aut": {
+    "inf": 6,
+    "art": 1,
+    "cav": 1
+   }
+  },
+  "bosnia": {
+   "aut": {
+    "inf": 4,
+    "art": 1
+   }
+  },
+  "hungary": {
+   "aut": {
+    "inf": 1
+   }
+  },
+  "tyrol": {
+   "aut": {
+    "inf": 1
+   }
+  },
+  "paris": {
+   "fra": {
+    "inf": 2,
+    "art": 1
+   }
+  },
+  "picardy": {
+   "fra": {
+    "inf": 1,
+    "cav": 1
+   }
+  },
+  "champagne": {
+   "fra": {
+    "inf": 2,
+    "art": 1
+   }
+  },
+  "lorraine": {
+   "fra": {
+    "inf": 4,
+    "art": 1
+   }
+  },
+  "burgundy": {
+   "fra": {
+    "inf": 2
+   }
+  },
+  "london": {
+   "gbr": {
+    "inf": 2,
+    "art": 1
+   }
+  },
+  "egypt": {
+   "gbr": {
+    "inf": 1
+   }
+  },
+  "poland": {
+   "rus": {
+    "inf": 5,
+    "art": 1,
+    "cav": 2
+   }
+  },
+  "baltic-lands": {
+   "rus": {
+    "inf": 3,
+    "cav": 1
+   }
+  },
+  "ukraine": {
+   "rus": {
+    "inf": 3,
+    "art": 1
+   }
+  },
+  "petrograd": {
+   "rus": {
+    "inf": 1
+   }
+  },
+  "moscow": {
+   "rus": {
+    "inf": 1
+   }
+  },
+  "caucasus": {
+   "rus": {
+    "inf": 2
+   }
+  },
+  "serbia": {
+   "srb": {
+    "inf": 3
+   }
+  },
+  "belgium": {
+   "bel": {
+    "inf": 2
+   }
+  },
+  "constantinople": {
+   "ott": {
+    "inf": 3,
+    "art": 1
+   }
+  },
+  "anatolia": {
+   "ott": {
+    "inf": 2
+   }
+  },
+  "syria": {
+   "ott": {
+    "inf": 1
+   }
+  },
+  "rome": {
+   "ita": {
+    "inf": 1
+   }
+  },
+  "venetia": {
+   "ita": {
+    "inf": 4,
+    "art": 1
+   }
+  },
+  "bulgaria": {
+   "bul": {
+    "inf": 3
+   }
+  },
+  "romania": {
+   "rom": {
+    "inf": 3
+   }
+  },
+  "greece": {
+   "gre": {
+    "inf": 2
+   }
+  },
+  "north-sea": {
+   "gbr": {
+    "dn": 3
+   },
+   "ger": {
+    "sub": 2
+   }
+  },
+  "channel": {
+   "gbr": {
+    "dn": 1
+   }
+  },
+  "baltic": {
+   "ger": {
+    "dn": 2
+   },
+   "rus": {
+    "dn": 1
+   }
+  },
+  "med": {
+   "gbr": {
+    "dn": 1,
+    "tpt": 1
+   },
+   "fra": {
+    "dn": 1
+   },
+   "aut": {
+    "dn": 1
+   }
+  },
+  "black-sea": {
+   "ott": {
+    "dn": 1
+   }
+  }
+ }
+}
