@@ -65,15 +65,17 @@ export function createSound({ version, isOn, background }) {
     return Promise.resolve(buffers[name]);
   }
 
-  // Play a sound once, if sound is on and the page can be heard.
-  function play(name) {
+  // Play a sound once, if sound is on and the page can be heard. `heavy`: deeper,
+  // louder and longer (Heavy artillery supporting an attack, RULES.md §20).
+  function play(name, heavy = false) {
     if (!ctx || !isOn() || !SOUNDS[name] || document.hidden) return;
     const b = buffers[name];
     if (!b || typeof b.then === 'function') return;   // not loaded yet: skip it this time
     const src = ctx.createBufferSource();
     src.buffer = b;
     const gain = ctx.createGain();
-    gain.gain.value = SOUNDS[name].gain;
+    gain.gain.value = heavy ? Math.min(1, SOUNDS[name].gain * 1.35) : SOUNDS[name].gain;
+    if (heavy) src.playbackRate.value = 0.8;      // slowed down: lower and about a quarter longer
     src.connect(gain).connect(master);
     src.start();
   }

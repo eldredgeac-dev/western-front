@@ -170,6 +170,10 @@ block), not cartoon soldiers.
   - Tank: the British Mark IV rhomboid, side on.
   - Stormtroopers: a soldier in the 1916 steel helmet with a stick grenade.
   - US Infantry: a soldier in the campaign hat with a rifle.
+  - Heavy artillery (§20): a heavy howitzer side on, barrel raised; its military symbol
+    is a box with a dot (the artillery mark). In a stack it isn't counted in the total:
+    it shows as a small brass plate with the howitzer beside the stack.
+  - Brass, dashed outlines on the map mark the enemy territories a selected gun can support.
   - The small military symbol (a box with an X; a lozenge for tanks) stays in the bottom
     left corner, as on real wargame counters.
 - **Strength:** a big Courier number on a small paper chip, bottom right. Under it, a row

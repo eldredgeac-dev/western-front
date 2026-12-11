@@ -2,5 +2,5 @@
 // can check your phone has the latest one. Every release: raise VERSION here AND the
 // same "?v=" number in index.html (the stylesheet, the import map and main.js), so
 // phones fetch the new files instead of keeping old copies (tests/run.mjs checks).
-export const VERSION = '12.2';
-export const VERSION_LABEL = 'Version 12.2 · repeatable playthrough runs (?seed=) · 5 December 2026';
+export const VERSION = '12.3';
+export const VERSION_LABEL = 'Version 12.3 · Heavy artillery built (switched off) · 11 December 2026';

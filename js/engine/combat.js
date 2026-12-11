@@ -11,7 +11,8 @@
 import { copyState, currentMonth } from './state.js';
 import { roll2d6 } from './rng.js';
 import { indexBoxes, boxName } from './boxes.js';
-import { unitsIn, unitType, nationOf, sideOfUnit, findUnit, destroyUnit } from './units.js';
+import { unitsIn, unitType, nationOf, sideOfUnit, findUnit, destroyUnit, isGun, stackRoom, sideOfNation } from './units.js';
+import { gunShifts, markGuns, capturedWill, gunNews } from './artillery.js';
 import { inSupply } from './supply.js';
 import { phaseAllows, addLog, unitLabel } from './moves.js';
 import { scheduleValue } from './resources.js';
@@ -82,9 +83,10 @@ export function barrageMax(data, month, state = null, side = null) {
 }
 
 // Defenders that count: tanks alone can't hold a box (pending rule fix 8), so a box
-// with only tanks in it counts as empty.
+// with only tanks in it counts as empty. Heavy artillery never counts: it has no
+// combat strength (RULES.md §20), so it isn't a defender and takes no losses.
 function holdingDefenders(state, data, boxId) {
-  const units = unitsIn(state, boxId);
+  const units = unitsIn(state, boxId).filter((u) => !isGun(data, u));
   const holders = units.filter((u) => !unitType(data, u).cannotHoldAlone);
   return holders.length ? units : [];
 }
@@ -116,6 +118,7 @@ export function planAttack(state, data, order) {
   for (const u of attackers) {
     const label = unitLabel(data, u);
     if (sideOfUnit(data, u) !== side) reasons.push('All attackers must be on the same side.');
+    if (isGun(data, u)) reasons.push(`${label} can't attack: heavy guns support attacks with a barrage.`);
     if (!phaseAllows(state, data, u, 'attack')) reasons.push(`It is not the ${side} attack phase.`);
     if (!target.neighbours.includes(u.box)) reasons.push(`${label} is not next to the target.`);
     if (u.attacked) reasons.push(`${label} has already attacked this turn.`);
@@ -238,6 +241,12 @@ export function planAttack(state, data, order) {
   // The commander's once-only shift, if this order uses it (the Nivelle Method).
   if (shift) add(shift.name, shift.value);
 
+  // Heavy artillery (RULES.md §20): support for an attack with a barrage, and the
+  // defender's defensive fire. Outside the trench-breaking limit; the clamp still holds.
+  // (order.noGuns leaves them out: the computer uses it to rank targets for its guns.)
+  plan.guns = order.noGuns ? [] : gunShifts(state, data, side, order.target, munitions);
+  for (const g of plan.guns) shifts.push({ label: g.label, value: g.value, kind: g.kind });
+
   // 3. Clamp to the table (1:2 … 4:1).
   const total = shifts.reduce((s, x) => s + x.value, 0);
   plan.finalColumn = Math.max(0, Math.min(table.columns.length - 1, col + total));
@@ -320,15 +329,20 @@ function depthFor(data, boxId, side) {
 // Units that can't retreat are destroyed. Returns steps lost by destruction.
 //   moves — optional { retreats: [], cutOff: [] }: where each unit went (for the
 //           battle report and the animation), or which units were cut off.
-function retreat(state, data, boxId, side, moves = null) {
+function retreat(state, data, boxId, side, moves = null, captor = null) {
   const lost = {};
   const target = boxesOf(data)[boxId];
-  for (const u of unitsIn(state, boxId)) {
+  // guns go last: they follow the defenders, or are captured if none got away (§20)
+  const here = unitsIn(state, boxId);
+  const guns = here.filter((u) => isGun(data, u));
+  let went = null;
+  for (const u of here.filter((x) => !isGun(data, x))) {
     const options = target.neighbours.filter((n) => state.boxes[n].owner === side &&
-      unitsIn(state, n).length < data.unitTypes.stackLimit);
+      stackRoom(state, data, n, u) > 0);
     options.sort((a, b) => depthFor(data, b, side) - depthFor(data, a, side));
     if (options.length) {
       u.box = options[0];
+      went = went || options[0];
       if (moves) moves.retreats.push({ unit: u.id, from: boxId, to: options[0] });
       addLog(state, `${unitLabel(data, u)} fell back.`);
     } else {
@@ -339,7 +353,31 @@ function retreat(state, data, boxId, side, moves = null) {
       destroy(state, data, u);
     }
   }
+  for (const g of guns) {
+    const options = went ? target.neighbours.filter((n) => state.boxes[n].owner === side && stackRoom(state, data, n, g) > 0) : [];
+    if (options.length) {
+      const to = options.includes(went) ? went : options[0];
+      g.box = to;
+      if (moves) moves.retreats.push({ unit: g.id, from: boxId, to });
+      addLog(state, `${unitLabel(data, g)} fell back with the defenders.`);
+    } else {
+      captureGun(state, data, g, captor, moves);
+    }
+  }
   return lost;
+}
+
+// A gun whose territory fell with no defenders to retreat with is captured (§20): lost,
+// and the captor (the nation with most steps in the attack) gains Will. Its steps are
+// guns, not men, so they cost no Will.
+function captureGun(state, data, gun, captor, moves) {
+  state.units = state.units.filter((u) => u.id !== gun.id);
+  state.gunsLost = { ...(state.gunsLost || {}), [gun.nation]: ((state.gunsLost || {})[gun.nation] || 0) + 1 };
+  const will = capturedWill(data);
+  if (captor && state.will[captor] !== undefined && will) state.will[captor] += will;
+  if (moves) moves.gunsTaken = [...(moves.gunsTaken || []), { unit: gun.id, nation: gun.nation, box: gun.box, captor, will }];
+  if (captor) gunNews(state, 'taken', gun.box, sideOfNation(data, captor));
+  addLog(state, `${unitLabel(data, gun)} was captured.`);
 }
 
 // Will changes when a named box changes hands (RULES.md §11).
@@ -383,7 +421,7 @@ function capture(state, data, plan, moves = null) {
 }
 
 // An empty record of the pieces that moved after a battle.
-const noMoves = () => ({ retreats: [], cutOff: [], advanced: [] });
+const noMoves = () => ({ retreats: [], cutOff: [], advanced: [], gunsTaken: [] });
 
 // Apply a table result { a, d, r } to an attack (the dice have already been rolled).
 // Changes `state` in place; resolveAttack() calls it on a fresh copy.
@@ -404,10 +442,11 @@ export function applyCombatResult(state, data, plan, cell) {
   // The box falls on an R, or if no defenders can hold it any more (a dug-in box
   // wiped out may still be taken: RULES.md §9.4). Anyone left in it falls back.
   if ((r || !defendersLeft) && attackersLeft) {
-    retreatLost = retreat(state, data, target, defenderSide, moves);
+    retreatLost = retreat(state, data, target, defenderSide, moves, plan.payer);
     taken = true;
   }
   const will = taken ? capture(state, data, plan, moves) : {};
+  for (const g of moves.gunsTaken) if (g.captor && g.will) will[g.captor] = (will[g.captor] || 0) + g.will;
   // steps each nation lost defending this box this month (Falkenhayn's card)
   state.lostDefending = state.lostDefending || {};
   const here = state.lostDefending[target] = state.lostDefending[target] || {};
@@ -455,6 +494,7 @@ export function resolveAttack(state, data, order) {
   for (const id of plan.attackers) findUnit(next, id).attacked = true;
   if (!next.attackedBoxes.includes(order.target)) next.attackedBoxes.push(order.target);
   for (const i of plan.eventShiftsUsed || []) next.eventShifts[i].uses -= 1;
+  markGuns(next, data, plan);              // Heavy artillery used this month (§20)
   if (plan.cardShift) next.commanders[plan.cardShift.key].shiftUsed = true;   // once only
   next.attacks = [...(next.attacks || []), { side: plan.side, nations: plan.nations, month: currentMonth(next), box: order.target }];
   const name = boxName(data.map, boxesOf(data)[order.target]);
@@ -463,8 +503,9 @@ export function resolveAttack(state, data, order) {
     // An empty enemy box is taken without a roll (pending rule fix 7).
     const moves = noMoves();
     const ownerBefore = next.boxes[order.target].owner;
-    retreat(next, data, order.target, ownerBefore, moves);   // tanks alone fall back
+    retreat(next, data, order.target, ownerBefore, moves, plan.payer);   // tanks alone fall back; guns alone are taken
     const will = capture(next, data, plan, moves);
+    for (const g of moves.gunsTaken) if (g.captor && g.will) will[g.captor] = (will[g.captor] || 0) + g.will;
     return { state: next, result: { plan, empty: true, taken: true, will, stepsLost: 0,
       attackerLost: {}, defenderLost: {}, retreatLost: {}, ownerBefore, ownerAfter: plan.side, ...moves } };
   }
@@ -491,6 +532,7 @@ export function eligibleAttackers(state, data, targetId) {
     if (state.boxes[targetId].owner === side) return false;
     if (!phaseAllows(state, data, u, 'attack')) return false;
     if (!target.neighbours.includes(u.box) || u.attacked || u.railed) return false;
+    if (isGun(data, u)) return false;                       // guns support; they don't attack (§20)
     if ((nationOf(data, u.nation).traits || []).some((t) => t.kind === 'cannot-attack')) return false;
     if (state.cannotAttack && state.cannotAttack[u.nation]) return false;
     return inSupply(state, data, u);

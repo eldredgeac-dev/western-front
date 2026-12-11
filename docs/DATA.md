@@ -113,6 +113,18 @@ Copy numbers tagged [balanced] in RULES.md exactly; change them in RULES.md firs
 | `types` | `id`, `name`, `maxSteps`, `symbol` (how the counter is drawn), `rebuild` (false for tanks). Optional: `attackShift` (tanks +1), `cannotHoldAlone` (tanks), `greenTurns` (US infantry), `cancelsTrenchShift` (stormtroopers). |
 | `qualities` | `green` (`attackShiftIfMajority` −1), `regular`, `elite` (`attackShiftIfAny` +1), each with an `effect` text for the panel |
 
+**Heavy artillery** (`heavy-artillery`, RULES.md §20) has extra fields:
+
+| Field | Meaning |
+|---|---|
+| `enabled` | `false` switches the type off: it can't be bought and nothing below happens (shipped off in Version 12.3) |
+| `noCombatStrength` | its steps never count in the odds, and it can't attack |
+| `stackFree`, `maxPerBox` | it doesn't count towards `stackLimit`; at most `maxPerBox` (1) of it in a box |
+| `roadDistance` | 1 (overrides the 2 below) |
+| `support` | `{columns, minBarrage, range, perMonth}`: +`columns` to one attack a month into an enemy territory next to it, if the barrage is at least `minBarrage` (a number, or `{nation: n, "default": n}`) |
+| `defensiveFire` | `{columns, munitions, range, perMonth}`: `columns` (−1) on one enemy attack a month into a territory next to it, paying `munitions` from its nation's stockpile |
+| `capturedWill` | Will the captor gains when it is taken |
+
 ## `unit-types.json`: movement and splitting (RULES.md §8)
 `roadDistance` is how many territories a road move may cover (2). A type with
 `"canSplit": true` can be split and merged (§8.1). Each quality has a `rank`; a merged
@@ -199,8 +211,9 @@ schedule, both in `nations.json`. This file adds the rest:
 |---|---|
 | `from` | First month an order can be placed (`"1915-01"`) |
 | `arriveAfter` | Months between paying in full and arriving (1) |
-| `types` | One entry per unit type that can be bought: `type` (a `unit-types.json` id), `ip` cost, `mp` cost (taken when it's paid in full), `steps` it arrives with, optional `needsTech` `{nation: tech id}` (the tech that nation needs first; a nation not listed can't buy it), and a `note` |
+| `types` | One entry per unit type that can be bought: `type` (a `unit-types.json` id), `ip` cost, `mp` cost (taken when it's paid in full), `steps` it arrives with, optional `needsTech` `{nation: tech id}` (the tech that nation needs first; a nation not listed can't buy it), optional `from` `{nation: "YYYY-MM"}` (a later first month for that nation), and a `note` |
 | `limits` | Per nation, `{type: n}`: the most of each type it can buy in the whole war. A nation with all limits 0 (the USA) buys nothing |
+| `artillery` | `{plannedMonths}`: the computer buys Heavy artillery once its best attack score was above 0 in one of the last `plannedMonths` months (§20) |
 | `depots` | Per nation, the rear-city box ids its new units can arrive in (the player picks one; the computer and Auto-allocate pick at random) |
 
 Tech `effect` kinds:
@@ -259,7 +272,7 @@ with at least `munitions`), `played` (the turn has been played). `arrow` (`from`
   event id sent this month starts that variant; it ends `-ours` when `side` is the
   reader's side.
 
-`types` lists the headline types by `priority` (1 = game over … 6 = quiet). Each has
+`types` lists the headline types by `priority` (1 = game over … 6 = quiet; 4.5 = `guns`, Heavy artillery news, §20). Each has
 `variants`: lists of 2–3 `{head, deck}` templates. `ours` is good news for the reader's
 side, `theirs` is bad news, spun by the censor. `placeholders` lists the `{words}` the
 game fills in.

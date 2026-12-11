@@ -74,6 +74,7 @@ js/engine/explain.js       plain-English help: roll outcomes, advice, best attac
 js/engine/tutorial.js      the guided first turn's plan
 js/engine/systems/         supply.js, will.js, economy.js (later: blockade.js)
 js/engine/battles.js       the battle record (scars and pencil notes on the map)
+js/engine/artillery.js     Heavy artillery: support, defensive fire, falling back (RULES.md §20)
 js/engine/timer.js         the turn timer (real minutes per month, for the playtest)
 js/ui/map.js  zoom.js  panel.js  log.js  demo.js  ledger.js  budget.js  help.js  tutorial.js  notes.js
 js/storage.js              save / load / export / import

@@ -1,4 +1,5 @@
 """Monte Carlo simulator of docs/RULES.md (Western Front 1914-18, V1).
+V2.1 heavy artillery (docs/V2-PLAN.md §4) is here behind cfg heavy_art, off by default (BALANCE.md).
 Abstracted but follows the rules: grid map, attacks paid in munitions (V2c)/RP, 2d6 odds table,
 trenches, supply, rail, events, reinforcements, National Will, victory.
 Both sides are played by an AI with a skill level (novice/standard/expert).
@@ -93,6 +94,19 @@ DEFAULT = dict(
   tw_mode='surprise', tw_min=3, tw_months=3,               # trench mortars / flamethrowers: +1 vs trench 3 for 3 months after arrival
   tech_cost={},                                            # optional cost overrides, e.g. {'mortar': 8}
   trench_cap=2,                                            # most columns from trench-breaking (storm, mortar, flame, barrage above 2); 99 = no cap
+  # V2.1 heavy artillery (docs/V2-PLAN.md §4; NOT in RULES.md yet, off by default).
+  # heavy_art: '' = off (plays Version 1.11 exactly), or the variant:
+  #   'A' guns support barrages (+1 column, once a month each)   'B' A + defensive fire (−1 column, costs 1 munition)
+  #   'C' A + Germany starts with 2 guns and loses the 1915 "Heavy howitzers" trait   'D' B + C
+  heavy_art='',
+  ha_capset='3320',                                        # war limits GER, FRA, GBR, USA (V2-PLAN §4.2: '3320' or '2220')
+  ha_prog=2,                                               # France's limit +2 with the Heavy artillery programme (§19.5)
+  ha_cost=(6, 1, 2),                                       # IP, MP, steps it arrives with
+  ha_from=191501,                                          # first month a gun can be ordered
+  ha_from_nat=0,              # 1: historical arrival dates (GER 1915-01, GBR 1916-01, FRA 1916-07), V2.1 lever b
+  ha_minbar_e=1,              # the smallest barrage Entente guns need to support (V2.1 lever a: 2)
+  ha_ger_start=0,                                          # Gate B option (c): extra German starting guns, trait kept (1 = one gun at Verdun's support row)
+  ha_stack=1,                                              # 1: guns don't count towards stacking (at most 1 gun per box); 0: a gun is 1 of the 3 pieces
 )
 # §19.9: which research lets a nation buy tanks.
 TANK_TECH = {'GBR': 'tanks', 'FRA': 'renault', 'GER': 'a7v'}
@@ -222,6 +236,61 @@ class Game:
         self.bought = {n: {'inf':0,'tank':0} for n in ['GER','FRA','GBR','USA']}
         self.arrivals = []                                           # (month key, nation, type, steps)
         self.tw_used = set(); self.tech_month = {}; self.tw_count = {}                    # V2d: (side, turn) a 'once' weapon was used; when techs were researched
+        # V2.1 heavy artillery
+        for n in self.bought: self.bought[n]['gun'] = 0
+        self.topscore = {}                                           # (nation, turn) -> best attack score that month (§4.3 buying)
+        self.stats['guns'] = dict(captured={'G':0,'E':0}, support={'G':0,'E':0}, defence={'G':0,'E':0})
+        if self.ha_start():
+            # Variant C: two German guns in the support row of the Somme and Verdun lanes
+            for b in ((5,4), (10,4)): self.add('GER', 'gun', b)
+        elif self.ha() and self.cfg.get('ha_ger_start'):
+            # Gate B option (c): Germany starts with guns in the Verdun (then Somme) lane's
+            # support row, and keeps the 1915 Heavy howitzers trait
+            for b in ((10,4), (5,4))[:self.cfg['ha_ger_start']]: self.add('GER', 'gun', b)
+
+    # ---------- V2.1 heavy artillery: switches and helpers ----------
+    def ha(self): return self.cfg.get('heavy_art', '') in ('A','B','C','D')
+    def ha_def(self): return self.cfg.get('heavy_art', '') in ('B','D')       # defensive fire
+    def ha_start(self): return self.cfg.get('heavy_art', '') in ('C','D')     # German starting guns, no 1915 trait
+    def ha_cap(self, nat):
+        cs = str(self.cfg.get('ha_capset', '3320'))
+        cap = int(cs[['GER','FRA','GBR','USA'].index(nat)])
+        if nat == 'FRA' and 'heavyart' in self.tech: cap += self.cfg.get('ha_prog', 2)
+        return cap
+    def nstack(self, box):
+        """Pieces counting towards the stacking limit (§5): all of them, or (ha_stack=1)
+        all but Heavy artillery."""
+        if self.ha() and self.cfg.get('ha_stack'): return len(self.fighters(box))
+        return len(self.at(box))
+    def gun_room(self, box, u=None):
+        """Is there room for a gun here? ha_stack=1: no other gun in the box; else under the limit."""
+        if self.cfg.get('ha_stack'): return not [g for g in self.guns_at(box) if g is not u]
+        return len([x for x in self.at(box) if x is not u]) < self.cfg['stack']
+    def fighters(self, box):
+        """The pieces in a box that fight: everything but Heavy artillery (no combat strength)."""
+        return [u for u in self.at(box) if u['typ'] != 'gun']
+    def fsteps(self, box): return sum(u['steps'] for u in self.fighters(box))
+    def guns_at(self, box): return [u for u in self.at(box) if u['typ'] == 'gun']
+    def minbar(self, side):
+        """The smallest barrage a side's guns need before they support an attack."""
+        return self.cfg.get('ha_minbar_e', 1) if side == 'E' else 1
+    def gun_for(self, side, box):
+        """A friendly gun next to the target box that hasn't supported an attack this month."""
+        if not self.ha(): return None
+        for n in self.adj(box):
+            if self.owner[n] != side: continue
+            for u in self.guns_at(n):
+                if not u.get('used_off'): return u
+        return None
+    def def_gun(self, dside, box):
+        """Variant B: a defending gun next to the attacked box, not yet used for defence this
+        month, whose nation has a munition in its stockpile."""
+        if not self.ha_def(): return None
+        for n in self.adj(box):
+            if self.owner[n] != dside: continue
+            for u in self.guns_at(n):
+                if not u.get('used_def') and self.stock.get(u['nat'], 0) >= 1: return u
+        return None
 
     def side(self, nat): return 'G' if nat == 'GER' else 'E'
     def res(self, nat, s):
@@ -301,6 +370,7 @@ class Game:
                 else:
                     tgt = self.cfg.get('mun_target', 4)
                     mun = min(max(0, tgt - self.stock[nat]), p); p -= mun
+                    if self.gun_wanted(nat): p -= self.buy_spend(nat, p)   # V2.1 §4.3: guns before research
                     res = min(p, left, self.cfg.get('res_cap', 3)) if sk.get('research', True) else 0; p -= res
                     p -= self.buy_spend(nat, p)               # §19.9 the rest towards a new unit
                     mun += p
@@ -345,12 +415,22 @@ class Game:
         """What this nation's next order is: 'tank' if it has its tank tech and tanks
         left under the cap, else 'inf' if infantry is left under the cap, else None."""
         ci, ct = self.cfg['buy_cap'].get(nat, (0, 0))
+        if self.gun_wanted(nat): return 'gun'           # V2.1 §4.3: guns before other units
         tt = TANK_TECH.get(nat)
         if tt and self.bought[nat]['tank'] < ct and (tt in self.tech or (TECHS[tt][1] and self.has(tt))):
             return 'tank'
         if self.bought[nat]['inf'] < ci: return 'inf'
         return None
-    def buy_cost(self, typ): return self.cfg['buy_tank'] if typ == 'tank' else self.cfg['buy_inf']
+    def buy_cost(self, typ):
+        if typ == 'gun': return self.cfg['ha_cost']
+        return self.cfg['buy_tank'] if typ == 'tank' else self.cfg['buy_inf']
+    def gun_wanted(self, nat):
+        """V2.1 §4.3: buy a gun once the nation has planned attacks (its best attack score
+        was above 0 in one of the last 2 months), under its war limit."""
+        if not self.ha() or mkey(self.t) < self.cfg['ha_from']: return False
+        if self.cfg.get('ha_from_nat') and mkey(self.t) < {'GER': 191501, 'GBR': 191601, 'FRA': 191607}.get(nat, 0): return False
+        if self.bought[nat]['gun'] >= self.ha_cap(nat): return False
+        return any(self.topscore.get((nat, self.t - d), -1) > 0 for d in (1, 2))
     def buy_spend(self, nat, ip):
         """Put spare Industry towards the next unit. Returns the IP actually used.
         When the order is paid in full and there's enough Manpower this month, the unit
@@ -365,6 +445,7 @@ class Game:
             t2 = self.t + self.cfg['buy_delay']
             self.arrivals.append((mkey(t2), nat, typ, steps))
             self.stats.setdefault('bought', {}).setdefault(nat, 0); self.stats['bought'][nat] += 1
+            if typ == 'gun': G_ = self.stats.setdefault('guns_bought', {}); G_[nat] = G_.get(nat, 0) + 1
         return use
     def buy_arrive(self):
         """Units whose month has come appear in a rear city (a named E3/G3 territory)
@@ -375,18 +456,18 @@ class Game:
             if ak > k: keep.append(a); continue
             s_ = self.side(nat); col = self.rear_col(s_)
             boxes = [(l, col) for l in range(LANES) if (l, col) in VP and self.owner[(l, col)] == s_
-                     and len(self.at((l, col))) < self.cfg['stack']]
+                     and (self.gun_room((l, col)) if typ == 'gun' else self.nstack((l, col)) < self.cfg['stack'])]
             if nat == 'GBR': boxes = [b for b in boxes if b[0] <= 5]
-            if boxes: self.add(nat, 'inf' if typ == 'inf' else 'tank', self.rng.choice(boxes), steps=steps)
+            if boxes: self.add(nat, typ if typ in ('inf', 'tank', 'gun') else 'tank', self.rng.choice(boxes), steps=steps)
             else: keep.append(a)
         self.arrivals = keep
 
     def rear_box(self, s):
         col = self.rear_col(s)
-        b = [(l, col) for l in range(LANES) if self.owner[(l, col)] == s and len(self.at((l, col))) < self.cfg['stack']]
+        b = [(l, col) for l in range(LANES) if self.owner[(l, col)] == s and self.nstack((l, col)) < self.cfg['stack']]
         return self.rng.choice(b) if b else (0, col)
     def add(self, nat, typ, box, steps=None):
-        mx = 5 if typ == 'usinf' else (2 if typ == 'tank' else 4)
+        mx = 5 if typ == 'usinf' else (2 if typ in ('tank', 'gun') else 4)
         u = dict(nat=nat, typ=typ, steps=steps or mx, mx=mx, box=box, attacked=False, moved_rail=False)
         self.units.append(u); return u
     def at(self, box): return [u for u in self.units if u['box'] == box]
@@ -427,8 +508,8 @@ class Game:
         hb = self.cfg.get('heavy_barrage_e' if side == 'E' else 'heavy_barrage_g', 0)
         if hb and mkey(self.t) >= hb: m += 1
         return m
-    def column(self, att, box, mun, side, gas=0):
-        dsteps = sum(u['steps'] for u in self.at(box))
+    def column(self, att, box, mun, side, gas=0, guns=True):
+        dsteps = self.fsteps(box)
         asteps = sum(u['steps'] for u in att)
         if dsteps == 0: col = 5
         else:
@@ -446,8 +527,8 @@ class Game:
             if any(u['typ'] == 'tank' for u in att): sh += 1
         sh += mun
         if self.cfg.get('traits', True):
-            defn = [u['nat'] for u in self.at(box)]
-            if side == 'G' and k <= 191512: sh += 1                       # German heavy howitzers
+            defn = [u['nat'] for u in self.fighters(box)]
+            if side == 'G' and k <= 191512 and not self.ha_start(): sh += 1   # German heavy howitzers (gone in V2.1 variant C)
             if side == 'G' and defn and defn[0] == 'FRA' and self.trench[box] <= 1 and k <= 191612: sh -= 1  # French 75s
             if side == 'E' and k >= 191808: sh += 1                       # German army exhausted
             green = sum(u['steps'] for u in att if u.get('green_until', 0) > k)
@@ -462,10 +543,13 @@ class Game:
             over = tb + max(0, mun - 2) - self.cfg['trench_cap']
             if over > 0: sh -= over
         sh += gas
+        # V2.1 heavy artillery: outside the trench-breaking cap, still clamped below
+        if guns and mun >= self.minbar(side) and self.gun_for(side, box): sh += 1
+        if guns and dsteps and self.def_gun('G' if side == 'E' else 'E', box): sh -= 1
         return max(0, min(5, col + sh))
     def exp_outcome(self, col, box):
         dug = self.trench[box] >= self.cfg['dug_in_level']
-        dsteps = sum(u['steps'] for u in self.at(box))
+        dsteps = self.fsteps(box)
         ea = ed = pt = 0
         did = self.at(box) and self.at(box)[0]['nat'] == 'GER' and (self.has('depth') if self.cfg.get('economy') else mkey(self.t) >= 191701) and self.trench[box] >= 2 and self.cfg.get('traits', True)
         if did: ea += 1
@@ -511,14 +595,23 @@ class Game:
         for u in units:
             if u['steps'] <= 0 and u in self.units:
                 self.units.remove(u)
-                if u['typ'] != 'tank': self.pool[u['nat']] += 1
+                if u['typ'] not in ('tank', 'gun'): self.pool[u['nat']] += 1
 
     def resolve(self, att, box, mun, side, lost, gas=0):
         col = self.column(att, box, mun, side, gas)
+        dside = 'G' if side == 'E' else 'E'
+        if self.ha():
+            # V2.1: mark the gun that supported (and, variant B, the one that fired in defence)
+            gs = self.gun_for(side, box) if mun >= 1 else None
+            if gs: gs['used_off'] = True; self.stats['guns']['support'][side] += 1
+            gd = self.def_gun(dside, box) if self.fsteps(box) else None
+            if gd:
+                gd['used_def'] = True; self.stock[gd['nat']] -= 1; self.stats['guns']['defence'][dside] += 1
+        guns_here = self.guns_at(box)
         if self.cfg.get('tw_mode') == 'once' and self.tw_col(side, box): self.tw_used.add((side, self.t))
         if self.cfg.get('tw_mode') == 'uses' and self.tw_col(side, box): self.tw_count[side] = self.tw_count.get(side, 0) + 1
         self.last_col = col
-        defs = self.at(box)
+        defs = self.fighters(box)
         dug = self.trench[box] >= self.cfg['dug_in_level']
         if not defs:
             a, d, r = 0, 0, 1
@@ -531,20 +624,34 @@ class Game:
         before_fra = lost['FRA']
         self.take_losses(att, a, lost); self.take_losses(defs, d, lost)
         if box == (10,2) and side == 'G': self.verdun_fra += lost['FRA'] - before_fra
-        defs = self.at(box)
+        defs = self.fighters(box)
         for u in att: u['attacked'] = True
         took = False
         if r or not defs:
             enemy = 'G' if side == 'E' else 'E'
+            went = None                                  # where the first defender retreated to
             for u in defs:
-                opts = [n for n in self.adj(box) if self.owner[n] == enemy and len(self.at(n)) < self.cfg['stack']]
+                opts = [n for n in self.adj(box) if self.owner[n] == enemy and self.nstack(n) < self.cfg['stack']]
                 if opts:
                     deeper = [n for n in opts if (n[1] > box[1] if enemy == 'G' else n[1] < box[1])]
-                    u['box'] = (deeper or opts)[0]
+                    u['box'] = (deeper or opts)[0]; went = went or u['box']
                 else:
                     self.units.remove(u); lost[u['nat']] += u['steps']
                     if u['typ'] != 'tank': self.pool[u['nat']] += 1
             alive = sorted([u for u in att if u['steps'] > 0], key=lambda x: -x['steps'])
+            if alive and guns_here:
+                # V2.1: guns retreat with the defenders, or are captured if none got away
+                for g_ in guns_here:
+                    dest = None
+                    if went:
+                        opts = [n for n in self.adj(box) if self.owner[n] == enemy and self.gun_room(n, g_)]
+                        dest = went if went in opts else (opts[0] if opts else None)
+                    if dest: g_['box'] = dest
+                    else:
+                        self.units.remove(g_); self.stats['guns']['captured'][enemy] += 1
+                        cap_nat = max(set(u['nat'] for u in alive), key=lambda n_: sum(u['steps'] for u in alive if u['nat'] == n_))
+                        if cap_nat in self.will: self.will[cap_nat] += 1
+                        else: self.will['FRA'] += 1      # (USA has no Will pool in the simulator's scoring)
             if alive:
                 for u in alive[:2]: u['box'] = box
                 prev = self.owner[box]; self.owner[box] = side; self.trench[box] = 0; took = True
@@ -571,8 +678,8 @@ class Game:
     def front_boxes(self, s):
         return [b for b, o in self.owner.items() if o == s and any(self.owner[n] != s for n in self.adj(b))]
     def threat(self, b, s):
-        en = sum(u['steps'] for n in self.adj(b) if self.owner[n] != s for u in self.at(n))
-        own = sum(u['steps'] for u in self.at(b))
+        en = sum(self.fsteps(n) for n in self.adj(b) if self.owner[n] != s)
+        own = self.fsteps(b)
         val = VP.get(b, 0) * 0.3
         return en - own - 2*self.trench[b] + val + (6 if own == 0 else 0)
     def path_step(self, u, target, s):
@@ -611,22 +718,105 @@ class Game:
         for _ in range(self.cfg.get('move_passes', 2)):
             fl = sorted(front, key=lambda b: -self.threat(b, s))
             for u in [u for u in self.units if self.side(u['nat']) == s]:
-                if u['nat'] == 'BEL' or u['moved_rail']: continue
+                if u['nat'] == 'BEL' or u['moved_rail'] or u['typ'] == 'gun': continue
                 if only is not None and id(u) not in only: continue
                 here = u['box']
                 if here in front:
-                    stack = self.at(here)
+                    stack = self.fighters(here)
                     if len(stack) <= 1 or self.threat(here, s) > -4: continue
                 tgt = None
                 for b in fl:
-                    if b != here and len(self.at(b)) < self.cfg['stack'] and self.threat(b, s) > -6:
+                    if b != here and self.nstack(b) < self.cfg['stack'] and self.threat(b, s) > -6:
                         tgt = b; break
                 if not tgt: continue
                 if tgt in self.adj(here): u['box'] = tgt; road.add(id(u)); continue
                 if id(u) not in road and rails[u['nat']] > 0 and tgt in self.supplied_boxes(s, [here]):
                     rails[u['nat']] -= 1; u['box'] = tgt; u['moved_rail'] = True; continue
                 nb = self.path_step(u, tgt, s)
-                if nb and len(self.at(nb)) < self.cfg['stack']: u['box'] = nb; road.add(id(u))
+                if nb and self.nstack(nb) < self.cfg['stack']: u['box'] = nb; road.add(id(u))
+        self.rails_left = rails                        # V2.1: guns use the rail moves left over
+    # ---------- V2.1 heavy artillery: the computer's gun moves (V2-PLAN §4.3) ----------
+    def gun_targets(self, s, n=3):
+        """The side's top n attack targets this month, scored like ai_attack (no noise, no
+        gun bonus), with the best barrage the paying nation can afford."""
+        sk = self.sk[s]; sm = self.supply_maps(); out = []
+        nats = ['GER'] if s == 'G' else ['FRA','GBR','USA']
+        targets = set(t for b in self.front_boxes(s) for t in self.adj(b) if self.owner[t] != s)
+        for tb in targets:
+            best = None
+            for nat in nats:
+                att = [u for b in self.adj(tb) if self.owner[b] == s for u in self.fighters(b)
+                       if u['nat'] == nat and self.in_supply(u, sm)]
+                if not att: continue
+                mn = max(self.minbar(s), min(self.stock.get(nat, 0) - self.cfg.get('attack_ip', 0), self.max_mun(s)))
+                col = self.column(att, tb, mn, s, 0, guns=False)
+                if col is None: continue
+                col = min(5, col + 1)                      # as it would be with the guns
+                ea, ed, pt = self.exp_outcome(col, tb)
+                val = (VP.get(tb) or 1) + 0.5*max((tb[1] - 2) if s == 'E' else (3 - tb[1]), 0)
+                sc = pt*val - ea*sk['loss_w']
+                if best is None or sc > best: best = sc
+            if best is not None: out.append((best, tb))
+        out.sort(key=lambda x: -x[0])
+        return [tb for _, tb in out[:n]]
+    def ai_guns(self, s):
+        """Move each gun towards a friendly territory next to one of the top 3 targets
+        (variant B: or next to one of the 3 most threatened friendly territories). One road
+        step, or a rail move left over from ai_move. Never end alone next to the enemy."""
+        guns = [u for u in self.units if u['typ'] == 'gun' and self.side(u['nat']) == s]
+        if not guns: return
+        tg = self.gun_targets(s)
+        want = {}                                          # friendly box -> how useful a gun is there
+        for tb in tg:
+            for b in self.adj(tb):
+                if self.owner[b] == s: want[b] = want.get(b, 0) + 1
+        if self.ha_def():
+            front = sorted(self.front_boxes(s), key=lambda b: -self.threat(b, s))[:3]
+            for fb in front:
+                for b in list(self.adj(fb)) :
+                    if self.owner[b] == s and any(self.owner[n] != s for n in self.adj(b)): want[b] = want.get(b, 0) + 1
+        if not want: return
+        rails = self.rails_left or {}
+        taken = set()
+        def ok_end(b, u):
+            front_ = any(self.owner[n] != s for n in self.adj(b))
+            mates = [x for x in self.fighters(b)]
+            room = self.gun_room(b, u)
+            return room and (mates or not front_)
+        for u in guns:
+            here = u['box']
+            # already useful where it stands, and no other gun took this spot: stay
+            if want.get(here) and here not in taken and self.fighters(here): taken.add(here); continue
+            cands = [b for b in want if b not in taken and self.fighters(b) and ok_end(b, u)]
+            if not cands: continue
+            dist = self.dist_from(here, s)
+            cands = [b for b in cands if b in dist]
+            if not cands: continue
+            dest = max(cands, key=lambda b: (want[b], -dist[b]))
+            taken.add(dest)
+            if dest in self.adj(here): u['box'] = dest; continue
+            if rails.get(u['nat'], 0) > 0 and dest in self.supplied_boxes(s, [here]):
+                rails[u['nat']] -= 1; u['box'] = dest; u['moved_rail'] = True; continue
+            nb = self.path_step(u, dest, s)
+            if nb and ok_end(nb, u): u['box'] = nb
+    def dist_from(self, start, s):
+        d = {start: 0}; dq = deque([start])
+        while dq:
+            b = dq.popleft()
+            for n in self.adj(b):
+                if n not in d and self.owner[n] == s: d[n] = d[b] + 1; dq.append(n)
+        return d
+    def guns_fall_back(self, s):
+        """V2-PLAN §4.1: a gun that ends a move phase alone next to the enemy falls back 1
+        territory towards the rear (to a friendly box with room, one with pieces if possible)."""
+        for u in [u for u in self.units if u['typ'] == 'gun' and self.side(u['nat']) == s]:
+            b = u['box']
+            if self.fighters(b) or not any(self.owner[n] != s for n in self.adj(b)): continue
+            back = [n for n in self.adj(b) if self.owner[n] == s and self.gun_room(n, u)
+                    and (n[1] < b[1] if s == 'E' else n[1] > b[1])]
+            if not back:
+                back = [n for n in self.adj(b) if self.owner[n] == s and self.gun_room(n, u)]
+            if back: u['box'] = max(back, key=lambda n: len(self.fighters(n)))
     def probe(self, res, sm):
         # The counting tool (DECISIONS.md 82, tools/count.py): at the start of the Entente
         # attack phase, how many French units stand in the front line, how many German
@@ -643,7 +833,7 @@ class Game:
         if self.mutiny_left > 0: return
         mu = min(res['FRA'][1], self.max_mun('E'))
         for tb in set(n for b in front for n in self.adj(b) if self.owner[n] != 'E'):
-            att = [u for n in self.adj(tb) if self.owner[n] == 'E' for u in self.at(n)
+            att = [u for n in self.adj(tb) if self.owner[n] == 'E' for u in self.fighters(n)
                    if u['nat'] == 'FRA' and not u['attacked'] and not u['moved_rail'] and self.in_supply(u, sm)]
             if not att: continue
             P['targets'] += 1
@@ -677,9 +867,10 @@ class Game:
                 if sk['stop_loss'] and spent_loss[nat] > rp + 2: continue
                 targets = set(n for b in self.front_boxes(s) for n in self.adj(b) if self.owner[n] != s)
                 for tb in targets:
-                    att = [u for n in self.adj(tb) if self.owner[n] == s for u in self.at(n)
+                    att = [u for n in self.adj(tb) if self.owner[n] == s for u in self.fighters(n)
                            if u['nat'] == nat and not u['attacked'] and not u['moved_rail'] and self.in_supply(u, sm)]
                     if not att: continue
+                    gun_here = self.gun_for(s, tb) is not None     # V2.1 §4.3: always fire ≥1 munition with a gun
                     # keep at least one unit in each source box unless capture is likely
                     gas = 2 if (nat == 'GER' and k == 191504 and tb[0] == 1 and not gas_used) else 0
                     if nat == 'FRA' and cmdr(self, 'FRA') == 'nivelle' and not self.nivelle_used and k >= 191704: gas = 2
@@ -688,12 +879,18 @@ class Game:
                     if not sk['smart_mun']:
                         mun_opts = [self.rng.randint(0, min(mu, mmax))]
                     for mn in mun_opts:
+                        if gun_here and mn < self.minbar(s) and sk['smart_mun'] and mu >= self.minbar(s): continue
                         col = self.column(att, tb, mn, s, gas)
                         if col is None: continue
                         mc = sk['min_col']
                         # V2c option: with shells to spare (stockpile full), a careful computer
                         # also takes attacks one column worse.
                         if self.cfg.get('spare_col') and mc <= 5 and self.stock.get(nat, 0) >= self.cfg['stock_cap'] - self.cfg.get('spare_col') + 1: mc -= 1
+                        if self.ha() and not gun_here and mn >= self.minbar(s) and sk['min_col'] <= 5 and col < min(mc,5) <= col + 1:
+                            # V2.1 §4.3 buying: an attack a gun would make worth doing counts as planned
+                            ea_, ed_, pt_ = self.exp_outcome(col + 1, tb)
+                            sc_ = pt_*((VP.get(tb) or 1)) - ea_*sk['loss_w']
+                            if sc_ > self.topscore.get((nat, self.t), -99): self.topscore[(nat, self.t)] = sc_
                         if col < min(mc,5) or sk['min_col'] > 5: continue
                         ea, ed, pt = self.exp_outcome(col, tb)
                         if self.tw_saves(s, tb): ea = max(0.0, ea - 1)
@@ -716,6 +913,8 @@ class Game:
                         attr = ed/lde - ea/ldo
                         score = pt*(val+urge) + sk['attr_w']*attr*3 - ea*sk['loss_w'] - 0.15*mn
                         score *= 1 + self.rng.uniform(-sk['noise'], sk['noise'])
+                        kk = (nat, self.t)
+                        if score > self.topscore.get(kk, -99): self.topscore[kk] = score
                         if best is None or score > best[0]:
                             best = (score, nat, tb, att, mn, gas, ea)
             if not best or best[0] <= sk.get('thresh', 0): break
@@ -759,7 +958,7 @@ class Game:
             for l in range(4, 8):
                 if self.owner[(l,3)] == 'G':
                     for u in self.at((l,3)):
-                        if len(self.at((l,4))) < self.cfg['stack']: u['box'] = (l,4)
+                        if self.nstack((l,4)) < self.cfg['stack']: u['box'] = (l,4)
                         else: u['box'] = (l,5)
                     if not self.at((l,3)) and self.owner[(l,2)] == 'E':
                         self.owner[(l,3)] = 'E'; self.trench[(l,3)] = 0
@@ -778,7 +977,7 @@ class Game:
         for nat, typ in self.reinf.get(k, []):
             if self.cfg.get('economy') and typ == 'tank' and ((k == 191609 and 'tanks' in self.tech) or (k == 191806 and 'renault' in self.tech)): continue
             s_ = self.side(nat); col = self.rear_col(s_)
-            boxes = [(l, col) for l in range(LANES) if self.owner[(l, col)] == s_ and len(self.at((l, col))) < self.cfg['stack']]
+            boxes = [(l, col) for l in range(LANES) if self.owner[(l, col)] == s_ and self.nstack((l, col)) < self.cfg['stack']]
             if nat == 'GBR': boxes = [b for b in boxes if b[0] <= 5] or boxes
             if nat == 'USA': boxes = [b for b in boxes if b[0] >= 8] or boxes
             if boxes:
@@ -788,7 +987,7 @@ class Game:
                     if nat == 'USA': mm = k % 100 + (2 if (self.cfg.get('commanders') and 'pershing' not in self.cfg.get('cmd_off', ())) else 3); u['green_until'] = (k//100 + (mm-1)//12)*100 + (mm-1) % 12 + 1
     def step(self):
         k = mkey(self.t)
-        for u in self.units: u['attacked'] = False; u['moved_rail'] = False
+        for u in self.units: u['attacked'] = False; u['moved_rail'] = False; u['used_off'] = False; u['used_def'] = False
         self.attacked_boxes = set(); self.month_att = {}; self.verdun_fra = 0
         lost = {n: 0 for n in ['GER','FRA','GBR','USA','BEL']}
         self.events()
@@ -796,8 +995,12 @@ class Game:
             self.economy('G'); self.economy('E')
         for s in ('G', 'E'):
             start = {id(u): u['box'] for u in self.units}
-            if self.sk[s].get('moves', True): self.ai_move(s)
+            self.rails_left = None
+            if self.sk[s].get('moves', True):
+                self.ai_move(s)
+                if self.ha(): self.ai_guns(s)
             elif self.cfg.get('auto_reinforce', {}).get(s): self.ai_move(s, only=self.idle_rear(s))
+            if self.ha(): self.guns_fall_back(s)
             for u in self.units:   # months in a row without moving (idle reserves)
                 if self.side(u['nat']) == s: u['idle'] = 0 if u['box'] != start.get(id(u), u['box']) else u.get('idle', 0) + 1
             res = self.ai_attack(s, lost)
@@ -807,14 +1010,15 @@ class Game:
         sm = self.supply_maps()
         for u in list(self.units):
             if not self.in_supply(u, sm):
-                u['steps'] -= 1; lost[u['nat']] += 1
+                u['steps'] -= 1
+                if u['typ'] != 'gun': lost[u['nat']] += 1        # gun steps aren't men (no Will)
                 if u['steps'] <= 0:
                     self.units.remove(u)
-                    if u['typ'] != 'tank': self.pool[u['nat']] += 1
+                    if u['typ'] not in ('tank', 'gun'): self.pool[u['nat']] += 1
         # dig in
         for b in self.owner:
             mt = self.max_trench(b)
-            if self.at(b) and b not in self.attacked_boxes and self.trench[b] < mt:
+            if self.fighters(b) and b not in self.attacked_boxes and self.trench[b] < mt:
                 self.trench[b] += 1
         # replacements
         for nat, s in [('GER','G'),('FRA','E'),('GBR','E'),('USA','E')]:
@@ -826,7 +1030,7 @@ class Game:
             while rp > 0:
                 if rp >= 2 and self.pool[nat] > 0 and (not mine or self.pool[nat] > 0 and len(mine) == 0 or rp >= 3):
                     col = self.rear_col(s)
-                    boxes = [(l, col) for l in range(LANES) if self.owner[(l, col)] == s and len(self.at((l, col))) < self.cfg['stack']]
+                    boxes = [(l, col) for l in range(LANES) if self.owner[(l, col)] == s and self.nstack((l, col)) < self.cfg['stack']]
                     if boxes:
                         self.add(nat, 'inf', self.rng.choice(boxes), steps=1); self.pool[nat] -= 1; rp -= 2; continue
                 mine = [u for u in mine if u['steps'] < u['mx']]

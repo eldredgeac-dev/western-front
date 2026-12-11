@@ -3,7 +3,9 @@
 // (RULES.md §16), and ledger(), which gathers everything the War Office screen shows.
 // Nothing here changes how the game plays.
 
+import { gunType, gunsOf, gunsLost } from './artillery.js';
 import { currentMonth, addMonths } from './state.js';
+import { isGun } from './units.js';
 import { resourcesFor, applyDifficulty } from './resources.js';
 import { applyCardResources } from './commanders.js';
 import { armisticeScore, capturedVp } from './systems/will.js';
@@ -12,7 +14,8 @@ import { hasEconomy, manpower, industry, cityEffects, researchProgress, expected
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 // Total steps of a nation's units on the map.
-const stepsOf = (state, nation) => sum(state.units.filter((u) => u.nation === nation).map((u) => u.steps));
+// (Heavy artillery's steps are guns, not men: left out, RULES.md §20)
+const stepsOf = (state, data, nation) => sum(state.units.filter((u) => u.nation === nation && !isGun(data, u)).map((u) => u.steps));
 
 // End of a month (turn.js calls this): add its row to state.history and its losses to
 // the running totals. Changes `state`.
@@ -24,7 +27,7 @@ export function recordMonth(state, data) {
     month: currentMonth(state),
     will: { ...state.will },
     score: armisticeScore(state, data),    // the Armistice Score at the end of the month (the war barometer)
-    steps: Object.fromEntries(nations.map((n) => [n, stepsOf(state, n)])),
+    steps: Object.fromEntries(nations.map((n) => [n, stepsOf(state, data, n)])),
     lost: { ...state.lostThisTurn },
     // the war economy (RULES.md §19.6): this month's Manpower and Industry
     manpower: Object.fromEntries(Object.entries(state.budget || {}).map(([n, b]) => [n, b.manpower])),
@@ -226,7 +229,9 @@ export function ledger(state, data) {
       resources: ['attacks', 'munitions', 'rp', 'rail'].map((k) => ({ key: k, left: (state.resources[n.id] || {})[k] || 0,
         of: k === 'munitions' && hasEconomy(data) ? data.economy.stockCap : (full[n.id] || {})[k] || 0 })),
       units: state.units.filter((u) => u.nation === n.id).length,
-      steps: stepsOf(state, n.id),
+      steps: stepsOf(state, data, n.id),
+      // Heavy artillery (§20): guns on the map, guns the enemy has taken
+      guns: gunType(data) ? { now: gunsOf(state, data, n.id), lost: gunsLost(state, n.id) } : null,
       bill: { month: casualties(data, lostMonth), total: casualties(data, lostTotal) },
       commander: card ? { id: card.id, name: card.name, nickname: card.nickname || null, title: card.title || null } : null,
       cannotAttack: (state.cannotAttack || {})[n.id] || null,
@@ -239,7 +244,7 @@ export function ledger(state, data) {
   // Belgium has no Will of its own, but still gets a page (its losses count against another nation)
   const others = data.nations.nations.filter((n) => state.will[n.id] === undefined && n.willCountsAgainst).map((n) => ({
     id: n.id, name: n.name, side: n.side, color: n.color, will: null, countsAgainst: n.willCountsAgainst,
-    units: state.units.filter((u) => u.nation === n.id).length, steps: stepsOf(state, n.id),
+    units: state.units.filter((u) => u.nation === n.id).length, steps: stepsOf(state, data, n.id),
     bill: { month: casualties(data, state.lostThisTurn[n.id] || 0),
       total: casualties(data, ((state.lossesTotal || {})[n.id] || 0) + (state.lostThisTurn[n.id] || 0)) },
     effects: effectsOf(state, data, n, month), cannotAttack: (state.cannotAttack || {})[n.id] || null,
@@ -283,7 +288,7 @@ export function ledger(state, data) {
   const point = (m, steps) => ({ month: m, ...Object.fromEntries(data.nations.sides.map((s) =>
     [s.id, sum(Object.entries(steps).filter(([n]) => nationSide[n] === s.id).map(([, v]) => v))])) });
   const series = (state.history || []).map((h) => point(h.month, h.steps));
-  series.push(point(month, Object.fromEntries(data.nations.nations.map((n) => [n.id, stepsOf(state, n.id)]))));
+  series.push(point(month, Object.fromEntries(data.nations.nations.map((n) => [n.id, stepsOf(state, data, n.id)]))));
 
   // industrial cities held and lost, with their effect on Industry (RULES.md §19.3, §19.6)
   const industrialCities = cityEffects(state, data);

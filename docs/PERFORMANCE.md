@@ -227,3 +227,19 @@ shallow copy, not a deep one). Measured with `node tools/perf.mjs`:
 | AI turn | 50–74 ms |
 
 No difference beyond run-to-run noise.
+
+## Heavy artillery, switched off (Version 12.3, 11 December 2026)
+Nothing new is drawn at start-up (the gun's plate and outline are only drawn when a gun
+is on the map, and guns are switched off). `node tools/perf.mjs`, 3 rounds, on the
+slower cloud machine of Version 11.8's section:
+
+| | Board | Map | Target |
+|---|---:|---:|---|
+| First playable | 2142 ms | 2263 ms | < 2 s |
+| Pan / pinch | 60 / 56 fps | 60 / 56 fps | ≥ 30 fps throttled |
+| Tap feedback | 29 ms | 23 ms | < 100 ms |
+| Commit → playback | 166 ms | 175 ms | |
+| AI turn | 81 ms | 54 ms | < 1 s |
+
+First load is over 2 s here, as it was for main on this machine (2.3–2.4 s, Version 11.8
+section); everything else is inside its target.

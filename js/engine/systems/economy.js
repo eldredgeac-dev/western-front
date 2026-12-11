@@ -21,6 +21,7 @@ import { placeUnit, applyEffect } from '../events.js';
 import { addLog, unitLabel } from '../moves.js';
 import { cardValue } from '../commanders.js';
 import { sideOfNation, stackRoom } from '../units.js';
+import { gunType } from '../artillery.js';
 import { next as rngNext } from '../rng.js';
 
 const nationOf = (data, id) => data.nations.nations.find((n) => n.id === id);
@@ -145,9 +146,19 @@ const nameOfBox = (data, id) => data.map.boxes.find((b) => b.id === id).name;
 // How many units of a type a nation has bought so far, and may still buy.
 export const purchased = (state, nationId, type) => ((state.purchased || {})[nationId] || {})[type] || 0;
 export function purchasesLeft(state, data, nationId, type) {
+  return Math.max(0, warLimit(state, data, nationId, type) - purchased(state, nationId, type));
+}
+
+// A nation's war limit for a unit type: data/economy.json "limits", plus any researched
+// tech whose effect raises it (the Heavy artillery programme: +2 guns, §20).
+export function warLimit(state, data, nationId, type) {
   const u = unitsRules(data);
-  const limit = u ? ((u.limits[nationId] || {})[type] || 0) : 0;
-  return Math.max(0, limit - purchased(state, nationId, type));
+  let limit = u ? ((u.limits[nationId] || {})[type] || 0) : 0;
+  for (const t of data.economy.techs) {
+    const ul = t.effect.unitLimit;
+    if (ul && ul.type === type && t.effect.nation === nationId && techResearched(state, t.id)) limit += ul.extra;
+  }
+  return limit;
 }
 
 // The order a nation is saving towards: { progress, type, city }.
@@ -162,19 +173,36 @@ export function buyOptions(state, data, nationId, month = currentMonth(state)) {
   const u = unitsRules(data);
   if (!u || month < u.from) return [];
   return u.types
+    .filter((t) => unitTypeOn(data, t.type))
+    .filter((t) => !(t.from && t.from[nationId] && month < t.from[nationId]))   // a later start for some nations
     .filter((t) => purchasesLeft(state, data, nationId, t.type) > 0)
     .filter((t) => !t.needsTech || (t.needsTech[nationId] && techActive(state, data, t.needsTech[nationId], month)))
     .map((t) => ({ ...t, left: purchasesLeft(state, data, nationId, t.type) }));
 }
 
+// Is a unit type in play? (Heavy artillery can be switched off: "enabled": false.)
+function unitTypeOn(data, typeId) {
+  const t = data.unitTypes.types.find((x) => x.id === typeId);
+  return Boolean(t) && t.enabled !== false;
+}
+
 // The rear cities a nation's new units can arrive in now: its depots that its side
-// holds. `withRoom` also drops the ones already full (3 units).
-export function depotsFor(state, data, nationId, withRoom = false) {
+// holds. `withRoom` also drops the ones already full (3 units; for a gun, one that
+// already has a gun: pass its `type`).
+export function depotsFor(state, data, nationId, withRoom = false, type = null) {
   const u = unitsRules(data);
   if (!u) return [];
   const side = sideOfNation(data, nationId);
+  const probe = type ? { id: null, type } : null;
   return (u.depots[nationId] || [])
-    .filter((id) => state.boxes[id].owner === side && (!withRoom || stackRoom(state, data, id) > 0));
+    .filter((id) => state.boxes[id].owner === side && (!withRoom || stackRoom(state, data, id, probe) > 0));
+}
+
+// The name of a unit type for the dispatches: "a Tank unit", "an Infantry unit".
+function aUnit(data, typeId) {
+  const name = (data.unitTypes.types.find((x) => x.id === typeId) || {}).name || typeId;
+  const label = isGunType(data, typeId) ? `${name} piece` : `${name} unit`;
+  return `${/^[AEIOU]/.test(label) ? 'an' : 'a'} ${label}`;
 }
 
 // The order is paid in full: if this month's Manpower covers it, take the men and
@@ -185,7 +213,7 @@ function placeOrder(state, data, nationId) {
   if (!t || prod.progress < t.ip) return;
   const r = state.resources[nationId];
   if (!r || r.rp < t.mp) {
-    addLog(state, `NEW UNIT: ${nationOf(data, nationId).name}'s ${t.type === 'tanks' ? 'tanks are' : 'new corps is'} paid for, but it needs ${t.mp} Manpower; it waits.`);
+    addLog(state, `NEW UNIT: ${nationOf(data, nationId).name}'s ${t.type === 'tanks' ? 'tanks are' : t.type === 'infantry' ? 'new corps is' : 'new guns are'} paid for, but it needs ${t.mp} Manpower; it waits.`);
     return;
   }
   r.rp -= t.mp;
@@ -197,13 +225,13 @@ function placeOrder(state, data, nationId) {
   const arrives = addMonths(currentMonth(state), unitsRules(data).arriveAfter);
   const where = prod.city ? ` at ${nameOfBox(data, prod.city)}` : '';
   state.ordered = [...(state.ordered || []), { nation: nationId, type: t.type, steps: t.steps, month: arrives, box: prod.city || null }];
-  addLog(state, `NEW UNIT: ${nationOf(data, nationId).name} orders ${t.type === 'tanks' ? 'a Tank unit' : 'an Infantry unit'} (${t.ip} IP, ${t.mp} MP). It arrives${where} in ${monthLabel(arrives)}.`);
+  addLog(state, `NEW UNIT: ${nationOf(data, nationId).name} orders ${aUnit(data, t.type)} (${t.ip} IP, ${t.mp} MP). It arrives${where} in ${monthLabel(arrives)}.`);
 }
 
 // Put a new unit on the map: in the city chosen for it if that's still held and has
 // room, otherwise in a random one of the nation's rear cities with room.
 function placeBought(state, data, order) {
-  const options = depotsFor(state, data, order.nation, true);
+  const options = depotsFor(state, data, order.nation, true, order.type);
   if (!options.length) return null;
   let box = options.includes(order.box) ? order.box : null;
   if (!box) {
@@ -350,20 +378,44 @@ export function autoBudget(state, data, nationId, researchCap = Infinity) {
   let ip = industry(state, data, nationId);
   const munitions = Math.max(0, Math.min(e.stockCap - stockpile(state, nationId), Math.floor(ip / e.munitionCost)));
   ip -= munitions * e.munitionCost;
+  // Heavy artillery (§20, V2-PLAN §4.3): once the nation has planned attacks, guns come
+  // before research
+  const gun = gunWanted(state, data, nationId);
+  const buy = gun || autoUnit(state, data, nationId);
+  const need = buy ? Math.max(0, buy.ip - production(state, nationId).progress) : 0;
+  let build = gun ? Math.min(ip, need) : 0;
+  ip -= build;
   // the cheapest tech first; ties go to the one listed first in data/economy.json
   const options = [...researchOptions(state, data, nationId)].sort((a, b) => a.cost - b.cost);
   const tech = options[0] || null;
   const research = tech ? Math.max(0, Math.min(ip, researchCap, tech.cost - researchProgress(state, tech.id))) : 0;
   ip -= research;
-  const buy = autoUnit(state, data, nationId);
-  const build = buy ? Math.max(0, Math.min(ip, buy.ip - production(state, nationId).progress)) : 0;
+  if (buy) build += Math.max(0, Math.min(ip, need - build));
   return { munitions, research, tech: research > 0 ? tech.id : null, build, buildType: buy ? buy.type : null, city: null };
 }
 
-// The unit Auto-allocate and the computer save towards: a tank if possible.
+// The unit Auto-allocate and the computer save towards: a tank if possible, then
+// infantry. (Heavy artillery is bought by gunWanted's rule, not here.)
 export function autoUnit(state, data, nationId) {
-  const options = buyOptions(state, data, nationId);
+  const options = buyOptions(state, data, nationId).filter((o) => !isGunType(data, o.type));
   return options.find((o) => o.type === 'tanks') || options[0] || null;
+}
+const isGunType = (data, typeId) => Boolean((data.unitTypes.types.find((x) => x.id === typeId) || {}).noCombatStrength);
+
+// Heavy artillery (V2-PLAN.md §4.3): should this nation's automatic budget buy a gun?
+// Yes once it can (under its war limit) and has planned attacks: its best attack score
+// (state.topScore, ai.js) was above 0 in one of the last 'plannedMonths' months.
+// Returns the buy option or null.
+export function gunWanted(state, data, nationId) {
+  const t = gunType(data);
+  if (!t) return null;
+  const opt = buyOptions(state, data, nationId).find((o) => o.type === t.id);
+  if (!opt) return null;
+  const months = ((unitsRules(data) || {}).artillery || {}).plannedMonths || 2;
+  const scores = (state.topScore || {})[nationId] || {};
+  const month = currentMonth(state);
+  for (let i = 1; i <= months; i++) if ((scores[addMonths(month, -i)] ?? -1) > 0) return opt;
+  return null;
 }
 
 // Who spends a side's budget automatically: the computer, or a player who has

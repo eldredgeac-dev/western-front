@@ -138,6 +138,7 @@ function nationPage(n, l, monthName, nameOf, commanders) {
   }
   row('Units', String(n.units));
   row('Strength (steps)', String(n.steps));
+  if (n.guns && (n.guns.now || n.guns.lost)) row('Heavy artillery', `${n.guns.now} gun${n.guns.now === 1 ? '' : 's'}` + (n.guns.lost ? ` · ${n.guns.lost} taken by the enemy` : ''));
   if (side) {
     const total = side.cities.reduce((t, c) => t + c.vp, 0);
     const td = el('td', 'ledger-text');

@@ -10,14 +10,16 @@
 //   Questions (U-boats, the Hindenburg Line) are answered in events.js.
 // Every function changes the state it is given (turn.js passes a copy).
 
-import { currentMonth, copyState } from './state.js';
-import { unitsIn, stackRoom, sideOfNation, nationOf, unitType } from './units.js';
+import { currentMonth, copyState, addMonths } from './state.js';
+import { unitsIn, fightersIn, stackRoom, sideOfNation, nationOf, unitType, isGun } from './units.js';
 import { indexBoxes } from './boxes.js';
 import { moveUnit, railMove, railTargets, mergeUnits, mergeReason, addLog } from './moves.js';
 import { threat } from './systems/replacements.js';
 import { eligibleAttackers, oddsPreview, resolveAttack, barrageMax } from './combat.js';
 import { next as rngNext } from './rng.js';
 import { onceShift, cardById } from './commanders.js';
+import { gunType, supportGun, gunsFallBack, touchesEnemy, minBarrage } from './artillery.js';
+import { inSupply } from './supply.js';
 
 const boxesOf = (data) => indexBoxes(data.map);
 
@@ -113,7 +115,7 @@ function planMoves(plan, data, side, only = null) {
       const u = plan.units.find((x) => x.id === id);
       if (!u || u.moved || u.railed) continue;           // moved before the phase, or by rail
       const here = u.box;
-      if (front.has(here) && (unitsIn(plan, here).length <= 1 || threat(plan, data, here) > cfg.keepThreatAbove)) continue;
+      if (front.has(here) && (fightersIn(plan, data, here).length <= 1 || threat(plan, data, here) > cfg.keepThreatAbove)) continue;
       const target = ranked.find((b) => b !== here && stackRoom(plan, data, b) > 0 && threat(plan, data, b) > cfg.fillThreatAbove);
       if (!target) continue;
       if (boxes[here].neighbours.includes(target)) {     // next door: step in
@@ -138,6 +140,8 @@ function planMoves(plan, data, side, only = null) {
 export function aiMove(state, data, side, record = null) {
   aiMerge(state, data, side, record);
   giveOrders(state, data, side, planMoves(copyState(state), data, side), record);
+  aiGuns(state, data, side, record);
+  for (const m of gunsFallBack(state, data, side)) if (record) record({ kind: 'move', side, ...m }, state);
 }
 
 // Give the real orders for planned moves. Returns how many were made. A box can still
@@ -158,8 +162,153 @@ function giveOrders(state, data, side, todo, record) {
   return made;
 }
 
-// A piece the computer may move (not a nation that can't attack, like Belgium).
-const mobile = (data, u) => !(nationOf(data, u.nation).traits || []).some((t) => t.kind === 'cannot-attack');
+// A piece the computer may move with planMoves (not a nation that can't attack, like
+// Belgium, and not Heavy artillery, which aiGuns places).
+const mobile = (data, u) => !isGun(data, u) && !(nationOf(data, u.nation).traits || []).some((t) => t.kind === 'cannot-attack');
+
+// ---------------------------------------------------------------- Heavy artillery
+// (RULES.md §20, docs/V2-PLAN.md §4.3; it copies ai_guns in tools/wfsim.py.)
+
+// A scratch copy of the board where any of the side's fighting pieces may be scored as
+// attackers (no phase, nothing used up this month), for looking ahead.
+function lookAhead(state, data) {
+  const s = copyState(state);
+  for (const u of s.units) { u.attacked = false; u.railed = false; u.moved = false; }
+  for (const r of Object.values(s.resources)) r.attacks = Math.max(1, r.attacks || 0);
+  return { s, d: { ...data, phases: null } };
+}
+
+// The side's top `n` attack targets now, scored as the computer scores attacks
+// (no noise, no gun bonus) as they would be with a gun's +1 and the best barrage the
+// paying nation can afford.
+export function gunTargets(state, data, side, n = 3) {
+  const { s, d } = lookAhead(state, data);
+  const skill = data.ai.skills[(state.aiSkill || {})[side] || 'standard'];
+  const sup = (gunType(data) || {}).support || { columns: 1 };
+  const month = currentMonth(state);
+  const ipCost = data.combat.attackCost.single;
+  const targets = new Set();
+  for (const b of frontBoxes(s, d, side)) for (const t of boxesOf(d)[b].neighbours) if (s.boxes[t].owner !== side) targets.add(t);
+  const scored = [];
+  for (const target of targets) {
+    let best = null;
+    for (const nation of d.nations.nations.filter((x) => x.side === side).map((x) => x.id)) {
+      const units = s.units.filter((u) => u.nation === nation && !isGun(d, u) && boxesOf(d)[target].neighbours.includes(u.box) &&
+        s.boxes[u.box].owner === side && inSupply(s, d, u)).map((u) => u.id);
+      if (!units.length) continue;
+      const mun = Math.max(minBarrage(d, nation), Math.min(((s.resources[nation] || {}).munitions || 0) - ipCost, barrageMax(d, month, s, side)));
+      const odds = oddsPreview(s, d, { target, units, munitions: mun, noGuns: true, extraShifts: [{ label: 'guns', value: sup.columns }] });
+      if (odds.plan.ratioColumn === null || odds.plan.ratioColumn < 0) continue;
+      const box = boxesOf(d)[target];
+      const value = (box.vp > 0 ? box.vp : 1) + 0.5 * depthPast(d, target, side);
+      const sc = odds.pTake * value - odds.attackerLoss * skill.lossWeight;
+      if (best === null || sc > best) best = sc;
+    }
+    if (best !== null) scored.push({ target, score: best });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, n).map((x) => x.target);
+}
+
+// Steps through friendly territory from `from` to every territory it can reach.
+function distances(state, data, from, side) {
+  const dist = { [from]: 0 };
+  const queue = [from];
+  while (queue.length) {
+    const b = queue.shift();
+    for (const n of boxesOf(data)[b].neighbours) {
+      if (!(n in dist) && state.boxes[n].owner === side) { dist[n] = dist[b] + 1; queue.push(n); }
+    }
+  }
+  return dist;
+}
+
+// Move each gun towards a friendly territory next to one of the side's top 3 targets
+// (and, with defensive fire, next to one of its 3 most threatened territories), one gun
+// a spot: next door by road, else by a rail move the nation has left, else 1 step along
+// the way. A gun never ends alone next to the enemy. Changes `state`.
+export function aiGuns(state, data, side, record = null) {
+  const t = gunType(data);
+  if (!t) return;
+  const guns = state.units.filter((u) => isGun(data, u) && sideOfNation(data, u.nation) === side && !u.moved && !u.railed);
+  if (!guns.length) return;
+  const want = {};
+  for (const target of gunTargets(state, data, side)) {
+    for (const b of boxesOf(data)[target].neighbours) if (state.boxes[b].owner === side) want[b] = (want[b] || 0) + 1;
+  }
+  if (t.defensiveFire) {
+    const front = frontBoxes(state, data, side).sort((a, b) => threat(state, data, b) - threat(state, data, a)).slice(0, 3);
+    for (const f of front) {
+      for (const b of boxesOf(data)[f].neighbours) {
+        if (state.boxes[b].owner === side && touchesEnemy(state, data, b, side)) want[b] = (want[b] || 0) + 1;
+      }
+    }
+  }
+  if (!Object.keys(want).length) return;
+  const taken = new Set();
+  const okEnd = (b, u) => stackRoom(state, data, b, u) > 0 && (fightersIn(state, data, b).length > 0 || !touchesEnemy(state, data, b, side));
+  for (const gun of guns) {
+    const u = state.units.find((x) => x.id === gun.id);
+    const here = u.box;
+    if (want[here] && !taken.has(here) && fightersIn(state, data, here).length) { taken.add(here); continue; }
+    const dist = distances(state, data, here, side);
+    const cands = Object.keys(want).filter((b) => !taken.has(b) && fightersIn(state, data, b).length && okEnd(b, u) && b in dist);
+    if (!cands.length) continue;
+    const dest = cands.reduce((a, b) => (want[b] > want[a] || (want[b] === want[a] && dist[b] < dist[a]) ? b : a));
+    taken.add(dest);
+    let to = null; let rail = false;
+    if (boxesOf(data)[here].neighbours.includes(dest)) to = dest;
+    else if ((state.resources[u.nation] || {}).rail > 0 && railTargets(state, data, u.id).includes(dest)) { to = dest; rail = true; }
+    else {
+      const path = pathTowards(state, data, here, dest, side);
+      if (path && path.length && okEnd(path[0], u)) to = path[0];
+    }
+    if (!to) continue;
+    const ok = apply(state, (s2) => (rail ? railMove(s2, data, u.id, to) : moveUnit(s2, data, u.id, to)));
+    if (ok && record) record({ kind: rail ? 'rail' : 'move', side, unit: u.id, from: here, to }, state);
+  }
+}
+
+// Planned attacks (V2-PLAN.md §4.3 buying): note a nation's best attack score this
+// month (state.topScore[nation][month]); the War Office buys guns once it was above 0
+// in one of the last 2 months. An attack a gun's +1 would make worth taking counts too.
+export function notePlanned(state, nation, score) {
+  const month = currentMonth(state);
+  state.topScore = state.topScore || {};
+  const mine = state.topScore[nation] = state.topScore[nation] || {};
+  if (mine[month] === undefined) {
+    for (const m of Object.keys(mine)) if (m < addMonths(month, -3)) delete mine[m];   // keep it small
+    mine[month] = score;
+  } else if (score > mine[month]) mine[month] = score;
+}
+
+// For a person's side (Auto-allocate buys guns by the same rule): the best score the
+// computer would give any attack its pieces could make now, with and without a gun's +1.
+export function recordPlanned(state, data, side) {
+  if (!gunType(data) || !data.ai) return;
+  const { s, d } = lookAhead(state, data);
+  const skill = data.ai.skills.standard;
+  const sup = (gunType(data).support || { columns: 1 }).columns;
+  const month = currentMonth(state);
+  const ipCost = data.combat.attackCost.single;
+  const targets = new Set();
+  for (const b of frontBoxes(s, d, side)) for (const t of boxesOf(d)[b].neighbours) if (s.boxes[t].owner !== side) targets.add(t);
+  for (const nation of d.nations.nations.filter((x) => x.side === side && state.will[x.id] !== undefined).map((x) => x.id)) {
+    const mun = Math.min(((s.resources[nation] || {}).munitions || 0) - ipCost, barrageMax(d, month, s, side));
+    if (mun < 0) continue;
+    for (const target of targets) {
+      const units = s.units.filter((u) => u.nation === nation && !isGun(d, u) && boxesOf(d)[target].neighbours.includes(u.box) &&
+        s.boxes[u.box].owner === side && inSupply(s, d, u)).map((u) => u.id);
+      if (!units.length) continue;
+      const plain = scoreAttack(s, d, side, nation, target, units, mun, skill);
+      if (plain) notePlanned(state, nation, plain.score);
+      if (mun >= minBarrage(d, nation) && !supportGun(s, d, side, target)) {
+        const withGun = scoreAttack(s, d, side, nation, target, units, mun, skill, false, [{ label: 'guns', value: sup }]);
+        if (withGun) notePlanned(state, nation, withGun.score);
+      }
+    }
+  }
+}
 
 // ---------------------------------------------------------------- idle reserves
 // (RULES.md §13) A side's pieces in rear territories (not touching the enemy) that
@@ -227,8 +376,8 @@ function urge(data, side, nation, boxId, month) {
 }
 
 // Score one possible attack (RULES.md §14 step 3). Returns null if not worth a look.
-function scoreAttack(state, data, side, nation, target, units, munitions, skill, cardShift = false) {
-  const odds = oddsPreview(state, data, { target, units, munitions, cardShift });
+function scoreAttack(state, data, side, nation, target, units, munitions, skill, cardShift = false, extraShifts = []) {
+  const odds = oddsPreview(state, data, { target, units, munitions, cardShift, extraShifts });
   if (!odds.plan.ok) return null;
   const minCol = data.combat.columns.findIndex((c) => c.label === skill.minColumn);
   if (!odds.plan.empty && odds.plan.finalColumn < minCol) return null;
@@ -242,7 +391,7 @@ function scoreAttack(state, data, side, nation, target, units, munitions, skill,
   }
   const month = currentMonth(state);
   // Will lost: expected steps lost ÷ each nation's steps-per-Will.
-  const defNation = (unitsIn(state, target)[0] || {}).nation;
+  const defNation = (fightersIn(state, data, target)[0] || {}).nation;
   const enemyRate = defNation ? (nationOf(data, defNation).stepsPerWill || 2) : 2;
   const ownRate = nationOf(data, nation).stepsPerWill || 2;
   const willSwing = odds.defenderLoss / enemyRate - odds.attackerLoss / ownRate;
@@ -277,12 +426,25 @@ export function aiAttack(state, data, side, record = null) {
         const units = eligibleAttackers(state, data, target).filter((id) => state.units.find((u) => u.id === id).nation === nation);
         if (!units.length) continue;
         const maxMun = Math.min(res.munitions - ipCost, barrageMax(data, month, state, side));
-        for (let mun = 0; mun <= maxMun; mun++) {
+        // Heavy artillery (§20, V2-PLAN §4.3): with a gun next to the target, always
+        // fire a barrage of at least 1, so the gun counts
+        // (the smallest barrage its guns need, minBarrage)
+        const near = supportGun(state, data, side, target);
+        const need = near ? minBarrage(data, near.nation) : 1;
+        const gunNear = Boolean(near) && maxMun >= need;
+        const sup = ((gunType(data) || {}).support || {}).columns || 0;
+        for (let mun = gunNear ? need : 0; mun <= maxMun; mun++) {
           const s = scoreAttack(state, data, side, nation, target, units, mun, skill, cardShift);
+          // planned attacks for buying guns: one a gun's +1 would make worth taking counts
+          if (!s && sup && !gunNear && mun >= minBarrage(data, nation) && guard === 0) {
+            const g = scoreAttack(state, data, side, nation, target, units, mun, skill, cardShift, [{ label: 'guns', value: sup }]);
+            if (g) notePlanned(state, nation, g.score);
+          }
           if (!s) continue;
           const { value: r, rng } = rngNext(state.rng);
           state.rng = rng;
           const noisy = s.score * (1 + (r * 2 - 1) * skill.noise);
+          if (sup) notePlanned(state, nation, noisy);
           if (!best || noisy > best.score) best = { score: noisy, nation, target, units, mun, cardShift, loss: s.odds.attackerLoss };
         }
       }

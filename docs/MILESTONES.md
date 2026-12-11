@@ -272,15 +272,17 @@ V2.0 build tools ─► Alex plays ─► fixes ─► GATE A ─► V2.1 design
     `tools/wfsim.py` (V2-PLAN.md §4.2), then **Gate B** (Alex picks the variant), then
     the build (§4.3–§4.6), then fixes. Switch: `enabled` in the data.
   - Acceptance:
-    - [ ] Variant chosen at Gate B with the simulator tables in BALANCE.md.
+    - [x] Variant chosen at Gate B with the simulator tables in BALANCE.md (B 3/3/2/0).
     - [ ] Game engine (js-par 200) inside every healthy range. Report whether the Entente
-          lean is fixed.
+          lean is fixed. **Not met** (Version 12.3): with guns on the engine gives 22 / 69 / 9,
+          and neither lever (a barrage of 2 for Entente guns, historical arrival dates)
+          brings Germany above 28%. Shipped switched off; see BALANCE.md (V2.1 in the game).
     - [ ] Stalemate check passed (captures per year within ±15% for 1915–17).
     - [ ] French wasted IP down at least 30%.
-    - [ ] RULES.md §20 written (Version 2.0), and §4, §9.1 and §19.9 updated.
-    - [ ] HISTORY.md has sourced notes. STYLE.md has the piece. DATA.md updated.
-    - [ ] All tests pass. `ui_playthrough.py --all` 4/4. Performance targets met.
-    - [ ] Phone checks added (selecting guns and their range, the order slip, the War Office).
+    - [x] RULES.md §20 written (Version 2.0), and §4, §9.1 and §19.9 updated.
+    - [x] HISTORY.md has sourced notes. STYLE.md has the piece. DATA.md updated.
+    - [x] All tests pass. `ui_playthrough.py --all` 4/4 (and a run with guns on). Performance as before (PERFORMANCE.md, Version 12.3).
+    - [x] Phone checks added (selecting guns and their range, the order slip, the War Office), for when guns are switched on.
 
 - [ ] **V2.2 Quiet sectors** (V2-PLAN.md §5; *only if Gate C says yes*; RULES.md §2, §3, §12)
   - Merge the support and front rows in the Yser, Argonne and Vosges: 72 → 66

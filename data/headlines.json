@@ -131,6 +131,24 @@
         {"head": "ENEMY GAINS A LITTLE GROUND AT {lane}", "deck": "At ruinous cost to himself"},
         {"head": "{lane}: FIGHTING CONTINUES", "deck": "Our reserves are coming up"}]
     }},
+    {"id": "guns", "priority": 4.5, "_about": "Heavy artillery (RULES.md §20): enemy guns captured this month, else a heavy-gun bombardment. After any territory captured, before the biggest battle.", "variants": {
+      "taken-ours": [
+        {"head": "ENEMY GUNS TAKEN AT {box}", "deck": "Heavy howitzers fall into our hands"},
+        {"head": "{enemy}'S HEAVY GUNS CAPTURED", "deck": "Our men take the batteries at {box}"}
+      ],
+      "taken-theirs": [
+        {"head": "GUNS WITHDRAWN AT {box}", "deck": "Some pieces could not be brought away, it is admitted"},
+        {"head": "HEAVY BATTERIES LOST NEAR {box}", "deck": "The crews fought to the last, says the communiqué"}
+      ],
+      "bombardment-ours": [
+        {"head": "GREAT BOMBARDMENT AT {box}", "deck": "Our heavy guns pound the enemy lines on {lane}"},
+        {"head": "THE BIG GUNS SPEAK AT {box}", "deck": "A storm of shells before the infantry went in"}
+      ],
+      "bombardment-theirs": [
+        {"head": "ENEMY BOMBARDMENT AT {box}", "deck": "Our trenches stood up to the heavy shells"},
+        {"head": "HEAVY SHELLING NEAR {box}", "deck": "The enemy's guns are busy on {lane}"}
+      ]
+    }},
     {"id": "biggest-battle", "priority": 5, "variants": {
       "we-held": [
         {"head": "BLOODY REPULSE AT {lane}", "deck": "Enemy attack breaks on our wire"},

@@ -21,7 +21,7 @@ def patched(self, s, lost):
 wfsim.Game.ai_attack = patched
 def one(i):
     g = wfsim.Game('standard', 'standard', cfg, seed=i); r = g.play()
-    return r, g.stats.get('waste', {}), g.stats.get('att', {}), g.stats.get('opout', {}), g.t
+    return r, g.stats.get('waste', {}), g.stats.get('att', {}), g.stats.get('opout', {}), g.t, g.stats.get('guns_bought', {})
 if __name__ == '__main__':
     with Pool() as p: out = p.map(one, range(N))
     res = {'G':0,'E':0,'D':0}
@@ -32,3 +32,5 @@ if __name__ == '__main__':
         for nat in ['GER','FRA','GBR','USA']:
             row = [sum(o[key].get(nat, {}).get(y, 0) for o in out)/N for y in (1915,1916,1917,1918)]
             print(f"  {nat}: " + '  '.join(f"{v:5.1f}" for v in row))
+    # V2.1 heavy artillery (cfg heavy_art): guns bought a war
+    print('Heavy artillery bought a war: ' + '  '.join(f"{nat} {sum(o[5].get(nat, 0) for o in out)/N:.1f}" for nat in ['GER','FRA','GBR','USA']))

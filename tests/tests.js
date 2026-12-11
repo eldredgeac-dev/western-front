@@ -13,7 +13,7 @@ import { beginGame, endPhase, phaseOf, digIn, submitBudget, answerEvent, answerC
 import { commandersPhase, applyCardResources, historicalCommanders, currentCard, successors, questionDue, sackReason,
   sackCommander, onceShift, cardWill, unseenCardNews } from '../js/engine/commanders.js';
 import { manpower, industry, industryParts, cityEffects, researchOptions, techActive, checkBudget, applyBudget,
-  autoBudget, warOfficePhase, expectedMonth, budgetChoice, buyOptions, production, purchasesLeft, depotsFor,
+  autoBudget, warOfficePhase, expectedMonth, budgetChoice, buyOptions, production, purchasesLeft, warLimit, depotsFor,
   deliverUnits, trenchWeapons, nextResearch, researchManpower } from '../js/engine/systems/economy.js';
 import { inSupply, rearColumn, supplySources } from '../js/engine/supply.js';
 import { supplyPhase } from '../js/engine/systems/supply.js';
@@ -35,6 +35,9 @@ import { NOTES_KEY, BUNDLE_KIND, readNotes, writeNotes, noteTag, addNote, editNo
   claudeText, bugBundle, bundleName } from '../js/notes.js';
 import { reportCard, stampFor, billAgainstHistory, citiesAgainstHistory, willAgainstHistory } from '../js/engine/report.js';
 import { addOrder as queueOrder, commitOrders as commitQueued } from '../js/engine/orders.js';
+import { gunType, supportGun, minBarrage, gunsFallBack, idleSupport } from '../js/engine/artillery.js';
+import { aiGuns } from '../js/engine/ai.js';
+import { gunWanted } from '../js/engine/systems/economy.js';
 import { columnAverages, ratioColumn, planAttack, oddsPreview, resolveAttack, applyCombatResult,
   barrageMax, eligibleAttackers } from '../js/engine/combat.js';
 
@@ -1502,7 +1505,8 @@ test('commanders: only real historical nicknames (Papa Joffre, Black Jack); the 
 
 test('headlines: every RULES.md §17 type, in priority order, 2–3 versions each', () => {
   const types = data.headlines.types;
-  check(types.map((t) => t.priority).join() === '1,2,3,4,5,6', 'priorities 1–6');
+  // 4.5: Heavy artillery news (§20) sits between a capture and the biggest battle
+  check(types.map((t) => t.priority).join() === '1,2,3,4,4.5,5,6', 'priorities 1–6, with 4.5 for the guns');
   for (const t of types) {
     for (const [v, list] of Object.entries(t.variants)) {
       check(list.length >= 2 && list.length <= 3, `${t.id}/${v} has ${list.length}`);
@@ -1974,7 +1978,8 @@ function nextMonth(s) {
 test('buying §19.9: what each nation can buy, and when', () => {
   check(buyOptions(ecoAt('1914-12'), eco(), 'ger').length === 0, 'no orders before January 1915');
   const jan = ecoAt('1915-01');
-  check(buyOptions(jan, eco(), 'ger').map((o) => o.type).join() === 'infantry', 'Jan 1915: Germany can buy infantry, no tanks');
+  check(buyOptions(jan, eco(), 'ger').map((o) => o.type).join() === 'infantry', 'Jan 1915: Germany can buy infantry, no tanks (Heavy artillery is switched off)');
+  check(buyOptions(jan, gunData(), 'ger').map((o) => o.type).join() === 'infantry,heavy-artillery', 'with Heavy artillery on: infantry and guns');
   check(buyOptions(jan, eco(), 'usa').length === 0, 'the USA never buys units');
   const inf = buyOptions(jan, eco(), 'fra')[0];
   check(inf.ip === 6 && inf.mp === 2 && inf.steps === 2 && inf.left === 2, 'infantry: 6 IP + 2 MP, 2 steps, France 2 in the war');
@@ -2028,7 +2033,7 @@ test('buying §19.9: no Manpower, no unit; it waits for a month with enough', ()
 test('buying §19.9: the war limit, and where it goes when its city is lost or full', () => {
   let s = ecoAt('1915-05');
   s.purchased = { ger: { infantry: 4 } };
-  check(!buyOptions(s, eco(), 'ger').length, 'Germany has bought all 4: no more');
+  check(!buyOptions(s, eco(), 'ger').some((o) => o.type === 'infantry'), 'Germany has bought all 4: no more');
   check(checkBudget(s, eco(), 'ger', { munitions: 0, research: 0, build: 2, buildType: 'infantry' }).length > 0, 'refused');
   s = ecoAt('1915-05');
   s.boxes['l11-g3'].owner = 'entente';
@@ -2065,9 +2070,9 @@ test('buying §19.9: Auto-allocate and the computer save the rest towards a unit
   for (let i = 0; i < 2000 && !g.over; i++) g = endPhase(g, eco());
   check(g.over, 'the war ends');
   for (const [n, lim] of Object.entries(data.economy.units.limits)) {
-    for (const [type, max] of Object.entries(lim)) check(((g.purchased[n] || {})[type] || 0) <= max, `${n} ${type} within its limit`);
+    for (const type of Object.keys(lim)) check(((g.purchased[n] || {})[type] || 0) <= warLimit(g, eco(), n, type), `${n} ${type} within its limit`);
   }
-  check((g.purchased.ger || {}).infantry > 0, 'the German computer bought infantry: ' + JSON.stringify(g.purchased));
+  check(Object.values(g.purchased.ger || {}).reduce((a, b) => a + b, 0) > 0, 'the German computer bought units: ' + JSON.stringify(g.purchased));
 });
 
 test('saves: a version 7 save gets empty purchases', () => {
@@ -2133,7 +2138,7 @@ test('economy §19.4: the War Office phase — the computer spends; a player\'s 
   check(endPhase(s, eco()) === s, 'End Phase waits for the budget');
   const quiet = ecoAt('1915-03', { player: 'entente', level: 'regular' });
   quiet.autoAllocate.entente = false;
-  quiet.purchased = { fra: { infantry: 2 }, gbr: { infantry: 3 } };
+  quiet.purchased = { fra: { infantry: 2, 'heavy-artillery': 3 }, gbr: { infantry: 3, 'heavy-artillery': 2 } };
   check(!budgetChoice(quiet, eco(), 'entente'), 'Mar 1915: nothing to research and no units left to buy, no choice');
   warOfficePhase(quiet, eco());
   check(!quiet.pendingBudget && quiet.resources.fra.munitions > 0, 'no choice: spent automatically on munitions');
@@ -3261,6 +3266,151 @@ test('field notes: the bug bundle holds the notes, a loadable save and the versi
   check(back.ok && JSON.stringify(back.state) === JSON.stringify(s), 'the save inside loads as the same game: ' + back.error);
   check(bundleName(s) === 'western-front-bug-1914-12.json' && bundleName(null) === 'western-front-bug-no-game.json', bundleName(s));
   check(bugBundle(notes, null, paperData(), { version: '12.0' }).save === null, 'no game: no save');
+});
+
+// ---------------------------------------------------------------- Heavy artillery (RULES.md §20)
+// These tests switch the gun on in a copy of the data, so they hold whether or not
+// data/unit-types.json has it "enabled".
+function gunData(change = {}) {
+  const d = eco();
+  const types = data.unitTypes.types.map((t) => (t.id === 'heavy-artillery'
+    ? { ...t, enabled: true, ...change, support: { ...t.support, ...(change.support || {}) } } : t));
+  return { ...d, unitTypes: { ...data.unitTypes, types } };
+}
+const addGun = (s, id, nation, box) => {
+  s.units.push({ id, nation, type: 'heavy-artillery', box, steps: 2, quality: 'regular', moved: false, railed: false, attacked: false });
+  return s;
+};
+const gunPlan = (s, d, munitions = 0, extra = {}) => planAttack(s, d, { target: 'l06-e1', units: ['ger-06'], munitions, ...extra });
+
+test('§20 Heavy artillery: switched off ("enabled": false) it is not bought and adds nothing', () => {
+  const d = gunData({ enabled: false });
+  check(gunType(d) === null, 'no gun type');
+  const s = addGun(trenchAttack('1916-06'), 'ger-g1', 'ger', 'l06-g1');
+  check(shiftOf(gunPlan(s, d, 1), 'Heavy guns') === undefined, 'no support');
+  check(!buyOptions(ecoAt('1916-06'), d, 'ger').some((o) => o.type === 'heavy-artillery'), 'not on the War Office list');
+});
+
+test('§20 support: +1 column next to the target, only with a barrage, once a month per gun', () => {
+  const d = gunData();
+  const s = addGun(trenchAttack('1916-06'), 'ger-g1', 'ger', 'l06-g1');
+  check(shiftOf(gunPlan(s, d, 0), 'Heavy guns') === undefined, 'no barrage: no support');
+  check(shiftOf(gunPlan(s, d, 1), 'Heavy guns') === 1, 'barrage 1: +1');
+  check(idleSupport(s, d, 'germany', 'l06-e1', 0).need === 1, 'the slip says the guns are idle without a barrage');
+  const far = addGun(trenchAttack('1916-06'), 'ger-g1', 'ger', 'l06-g3');
+  check(shiftOf(gunPlan(far, d, 1), 'Heavy guns') === undefined, 'not next to the target: nothing');
+  const out = resolveAttack(s, d, { target: 'l06-e1', units: ['ger-06'], munitions: 1 });
+  check(unit(out.state, 'ger-g1').gunSupports === 1, 'used for the month');
+  check(supportGun(out.state, d, 'germany', 'l06-e1') === null, 'no second support this month');
+  // one bonus only, even with two guns next to the target
+  const two = addGun(addGun(trenchAttack('1916-06'), 'ger-g1', 'ger', 'l06-g1'), 'ger-g2', 'ger', 'l05-g1');
+  check(gunPlan(two, d, 1).shifts.filter((x) => x.kind === 'support').length === 1, 'one +1 per attack');
+});
+
+test('§20 support: outside the +2 trench-breaking limit, but still clamped to the table', () => {
+  const d = gunData();
+  const s = addGun(trenchAttack('1918-03', 'germany', (x) => {
+    x.techs = ['flamethrowers']; x.techAt = { flamethrowers: '1918-02' };
+    unit(x, 'ger-06').type = 'stormtroopers';
+  }), 'ger-g1', 'ger', 'l06-g1');
+  const p = gunPlan(s, d, 3);
+  check(shiftOf(p, 'Trench-breaking limit') === -1 && shiftOf(p, 'Heavy guns') === 1, p.shifts.map((x) => `${x.label} ${x.value}`).join(', '));
+  check(p.finalColumn <= d.combat.columns.length - 1, 'clamped');
+  // at odds below 1:2 the guns can't make an attack allowed
+  const weak = addGun(trenchAttack('1916-06'), 'ger-g1', 'ger', 'l06-g1');
+  unit(weak, 'ger-06').steps = 1;
+  check(!gunPlan(weak, d, 1).ok, 'still not allowed below 1:2');
+});
+
+test('§20 support: a nation may need a bigger barrage (support.minBarrage)', () => {
+  const d = gunData({ support: { minBarrage: { default: 1, ger: 2 } } });
+  check(minBarrage(d, 'ger') === 2 && minBarrage(d, 'fra') === 1, 'per nation');
+  const s = addGun(trenchAttack('1916-06'), 'ger-g1', 'ger', 'l06-g1');
+  check(shiftOf(gunPlan(s, d, 1), 'Heavy guns') === undefined, 'barrage 1 is not enough');
+  check(shiftOf(gunPlan(s, d, 2), 'Heavy guns') === 1, 'barrage 2 is');
+  check(idleSupport(s, d, 'germany', 'l06-e1', 1).need === 2, 'the slip asks for 2');
+});
+
+test('§20 defensive fire: −1 column for 1 munition from the defender, once a month per gun', () => {
+  const d = gunData();
+  let s = addGun(trenchAttack('1916-06'), 'fra-g1', 'fra', 'l06-e2');
+  check(shiftOf(gunPlan(s, d, 0), 'Enemy guns') === -1, '−1 with munitions in the French stockpile');
+  const out = resolveAttack(s, d, { target: 'l06-e1', units: ['ger-06'], munitions: 0 });
+  check(out.state.resources.fra.munitions === s.resources.fra.munitions - 1, 'France pays 1 munition');
+  check(unit(out.state, 'fra-g1').gunDefends === 1, 'fired for the month');
+  s = addGun(trenchAttack('1916-06'), 'fra-g1', 'fra', 'l06-e2');
+  s.resources.fra.munitions = 0;
+  check(shiftOf(gunPlan(s, d, 0), 'Enemy guns') === undefined, 'no munitions: no defensive fire');
+});
+
+test('§20 a gun has no combat strength: it can’t attack, isn’t counted, and doesn’t count for stacking', () => {
+  const d = gunData();
+  const s = addGun(trenchAttack('1916-06'), 'ger-g1', 'ger', 'l06-g1');
+  check(!planAttack(s, d, { target: 'l06-e1', units: ['ger-g1'] }).ok, 'it can’t attack');
+  check(!eligibleAttackers(s, d, 'l06-e1').includes('ger-g1'), 'not offered as an attacker');
+  check(stackRoom(s, d, 'l06-g1') === stackRoom(trenchAttack('1916-06'), d, 'l06-g1'), 'no room taken from the other pieces');
+  check(stackRoom(s, d, 'l06-g1', { type: 'heavy-artillery' }) === 0, 'but only one gun a territory');
+});
+
+test('§20 moving: road 1, rail as normal; left alone next to the enemy it falls back', () => {
+  const d = gunData();
+  let s = addGun(copyOf({ ...trenchAttack('1916-06'), phase: phaseIndex('germany-move') }), 'ger-g1', 'ger', 'l06-g2');
+  const road = moveTargets(s, d, 'ger-g1');
+  check(road.length && road.every((b) => boxById('l06-g2').neighbours.includes(b)), 'road: next door only: ' + road.join());
+  check(railTargets(s, d, 'ger-g1').length > 0, 'it can go by rail');
+  s = addGun(trenchAttack('1916-06'), 'ger-g1', 'ger', 'l05-g1');
+  place(s, 'ger-05', 'l05-g2');
+  const moves = gunsFallBack(s, d, 'germany');
+  check(moves.length === 1 && unit(s, 'ger-g1').box !== 'l05-g1', 'alone at the front: falls back');
+});
+
+test('§20 retreat and capture: guns go with their defenders, or are taken (+1 Will to the captor)', () => {
+  const d = gunData();
+  // alone in an empty box that is attacked: taken
+  let s = atWar('1915-04', 'entente');
+  place(s, 'ger-05', 'l05-g2');
+  addGun(s, 'ger-g1', 'ger', 'l05-g1');
+  const will = s.will.fra;
+  const out = resolveAttack(s, d, { target: 'l05-g1', units: ['fra-02'] });
+  check(!unit(out.state, 'ger-g1'), 'captured');
+  check(out.state.gunsLost.ger === 1 && out.state.will.fra === will + 1, 'Germany lost a gun; France +1 Will');
+  check(out.result.gunsTaken.length === 1, 'the battle report knows');
+  check(battleReport(d, { side: 'entente', target: 'l05-g1', result: out.result, after: out.state }).lines.some((l) => l.startsWith('Heavy guns captured')), 'and says so');
+});
+
+test('§20 buying: 6 IP + 1 MP, war limits 3/3/2/0, +2 for France with the Heavy artillery programme', () => {
+  const d = gunData();
+  const t = d.economy.units.types.find((x) => x.type === 'heavy-artillery');
+  check(t.ip === 6 && t.mp === 1 && t.steps === 2, 'cost');
+  const s = ecoAt('1916-06');
+  check(['ger', 'fra', 'gbr', 'usa'].map((n) => warLimit(s, d, n, 'heavy-artillery')).join() === '3,3,2,0', 'limits');
+  s.techs = ['heavy-artillery'];
+  check(warLimit(s, d, 'fra', 'heavy-artillery') === 5, 'the programme adds 2');
+  // a later first month for some nations (economy units.types[].from)
+  const late = { ...d, economy: { ...d.economy, units: { ...d.economy.units,
+    types: d.economy.units.types.map((x) => (x.type === 'heavy-artillery' ? { ...x, from: { fra: '1916-07' } } : x)) } } };
+  check(!buyOptions(ecoAt('1916-06'), late, 'fra').some((o) => o.type === 'heavy-artillery'), 'France: not before July 1916');
+  check(buyOptions(ecoAt('1916-07'), late, 'fra').some((o) => o.type === 'heavy-artillery'), 'France: from July 1916');
+});
+
+test('§20 the computer buys guns once it has planned attacks, and places them next to its targets', () => {
+  const d = gunData();
+  const s = ecoAt('1916-06');
+  check(gunWanted(s, d, 'ger') === null, 'no planned attacks: no gun');
+  s.topScore = { ger: { '1916-05': 0.8 } };
+  check(gunWanted(s, d, 'ger') && gunWanted(s, d, 'ger').type === 'heavy-artillery', 'a planned attack last month: buy one');
+  const m = copyOf({ ...trenchAttack('1916-06'), phase: phaseIndex('germany-move') });
+  addGun(m, 'ger-g1', 'ger', 'l06-g3');
+  aiGuns(m, { ...d, ai: data.ai }, 'germany');
+  const at = unit(m, 'ger-g1').box;
+  check(at !== 'l06-g3', 'it moved up from the rear: ' + at);
+});
+
+test('§20 saves: a version 11 save loads, with no guns lost and no planned attacks', () => {
+  const old = copyOf(started());
+  old.version = 11; delete old.gunsLost; delete old.topScore;
+  const s = migrateState(old);
+  check(s.version === STATE_VERSION && s.gunsLost && s.topScore, 'migrated');
 });
 
 export async function runAll(loadJson, loadText) {

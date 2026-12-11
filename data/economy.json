@@ -5,20 +5,23 @@
   "aiResearchCap": 3,
   "autoAllocateDefault": true,
   "units": {
-    "_about": "Buying units with Industry (RULES.md §19.9) [balanced]. 'from': the first month an order can be placed. 'arriveAfter': months between paying in full and arriving. 'types': what each unit costs (IP, then MP when it's paid in full) and the steps it arrives with; 'needsTech' names the research a nation needs first (per nation). 'limits': the most of each type a nation can buy in the whole war. 'depots': the rear cities each nation's new units can arrive in.",
+    "_about": "Buying units with Industry (RULES.md §19.9) [balanced]. 'from': the first month an order can be placed. 'arriveAfter': months between paying in full and arriving. 'types': what each unit costs (IP, then MP when it's paid in full) and the steps it arrives with; 'needsTech' names the research a nation needs first (per nation). 'limits': the most of each type a nation can buy in the whole war (a tech's effect.unitLimit can add to one). 'artillery': the computer's Heavy artillery buying (§20, docs/V2-PLAN.md §4.3): it buys guns before research once its best attack score was above 0 in one of the last 'plannedMonths' months. 'depots': the rear cities each nation's new units can arrive in.",
     "from": "1915-01",
+    "artillery": {"plannedMonths": 2},
     "arriveAfter": 1,
     "types": [
       {"type": "infantry", "ip": 6, "mp": 2, "steps": 2,
        "note": "A new corps of about five divisions: the guns and staff come from the factories, the men from the depots."},
       {"type": "tanks", "ip": 8, "mp": 1, "steps": 2, "needsTech": {"gbr": "landships", "fra": "renault-ft", "ger": "a7v"},
-       "note": "Machines instead of men, as General Estienne argued: dear in factories, cheap in soldiers."}
+       "note": "Machines instead of men, as General Estienne argued: dear in factories, cheap in soldiers."},
+      {"type": "heavy-artillery", "ip": 6, "mp": 1, "steps": 2,
+       "note": "Heavy howitzers and their gunners. They don't fight; they make barrages count (§20)."}
     ],
     "limits": {
-      "ger": {"infantry": 4, "tanks": 1},
-      "fra": {"infantry": 2, "tanks": 3},
-      "gbr": {"infantry": 3, "tanks": 3},
-      "usa": {"infantry": 0, "tanks": 0}
+      "ger": {"infantry": 4, "tanks": 1, "heavy-artillery": 3},
+      "fra": {"infantry": 2, "tanks": 3, "heavy-artillery": 3},
+      "gbr": {"infantry": 3, "tanks": 3, "heavy-artillery": 2},
+      "usa": {"infantry": 0, "tanks": 0, "heavy-artillery": 0}
     },
     "depots": {
       "ger": ["l01-g3", "l05-g3", "l06-g3", "l08-g3", "l10-g3", "l11-g3", "l12-g3"],
@@ -56,8 +59,8 @@
      "text": "The June 1918 French Tank unit arrives now.",
      "note": "The first tank with a turret that turned all the way round; Renault's factories built thousands in 1918."},
     {"id": "heavy-artillery", "name": "Heavy artillery programme", "nations": ["fra"], "historical": null, "earliest": "1916-01", "cost": 10,
-     "effect": {"kind": "industry", "nation": "fra", "value": 1},
-     "text": "France +1 Industry every month.",
+     "effect": {"kind": "industry", "nation": "fra", "value": 1, "unitLimit": {"type": "heavy-artillery", "extra": 2}},
+     "text": "France +1 Industry every month, and may buy 2 more Heavy artillery.",
      "note": "France ended the war with about 6,000 heavy guns. This programme starts the surge sooner."},
     {"id": "defence-in-depth", "name": "Defence in depth", "nations": ["ger"], "historical": "1917-01", "earliest": "1916-07", "cost": 8,
      "effect": {"kind": "trait", "nation": "ger", "trait": "defence-in-depth"},

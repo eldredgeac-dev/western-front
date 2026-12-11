@@ -17,7 +17,10 @@ import { historicalCommanders, applyCardResources } from './commanders.js';
 //   8: buying units with Industry (RULES.md §19.9): production, purchased, ordered
 //   9: attacks cost Industry (V2c): resources.op becomes resources.attacks (attacks left)
 //  10: research from 1915 (V2d): techAt, the month each tech was researched
-export const STATE_VERSION = 11;
+//  11: the turn timer (V2.0)
+//  12: Heavy artillery (V2.1, RULES.md §20): guns lost, and each nation's best attack
+//      score by month (for the computer's gun buying)
+export const STATE_VERSION = 12;
 
 // Build a brand-new game from a scenario (data/scenarios/*.json).
 //   seed — any whole number; it drives every dice roll (js/engine/rng.js)
@@ -58,6 +61,8 @@ export function newGame(scenario, seed, data = {}, options = {}) {
     resources: {},            // this turn's OP, munitions, RP and rail moves per nation
     attackedBoxes: [],        // boxes attacked this turn (they don't dig in)
     lostThisTurn: {},         // steps lost this turn per nation
+    gunsLost: {},             // Heavy artillery captured, per nation (RULES.md §20)
+    topScore: {},             // each nation's best attack score by month (ai.js, gun buying)
     battles: [],              // the battle record (js/engine/battles.js)
     orders: [],               // orders queued this phase, not yet committed (js/engine/orders.js)
     history: [],              // one row per month: Will, strength, losses (js/engine/history.js)
@@ -224,6 +229,12 @@ export function migrateState(saved, scenario, data) {
   if (version < 11) {
     // Version 11 (V2.0) added the turn timer. Older games start timing from now.
     state.playTime = {};
+  }
+  if (version < 12) {
+    // Version 12 (V2.1) added Heavy artillery. An older game simply has no guns yet;
+    // they can be bought from the next War Office (RULES.md §20).
+    state.gunsLost = {};
+    state.topScore = {};
   }
   state.version = STATE_VERSION;
   return state;

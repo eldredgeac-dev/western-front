@@ -6,7 +6,7 @@ import { copyState, currentMonth, monthLabel } from './state.js';
 import { resourcesFor, applyDifficulty } from './resources.js';
 import { aiMove, aiAttack } from './ai.js';
 import { trenchMax, indexBoxes } from './boxes.js';
-import { unitsIn } from './units.js';
+import { fightersIn } from './units.js';
 import { addLog } from './moves.js';
 import { supplyPhase } from './systems/supply.js';
 import { replacementsPhase } from './systems/replacements.js';
@@ -18,6 +18,8 @@ import { commandersPhase, answerQuestion } from './commanders.js';
 import { chooseOption } from './events.js';
 import { fileUnread } from './telegrams.js';
 import { newspaperPhase, printPaper } from './newspaper.js';
+import { gunsFallBack } from './artillery.js';
+import { recordPlanned } from './ai.js';
 
 // Clear what units did last turn and hand out this month's resources.
 // With the war economy (RULES.md §19) munitions aren't handed out: the stockpile
@@ -27,6 +29,7 @@ function startOfTurn(state, data) {
     // months in a row it hasn't moved (idle reserves, RULES.md §13; ai.js idleRearUnits)
     u.idle = u.moved || u.railed ? 0 : (u.idle || 0) + 1;
     u.moved = false; u.railed = false; u.attacked = false;
+    if (u.gunSupports || u.gunDefends) { u.gunSupports = 0; u.gunDefends = 0; }   // Heavy artillery, once a month (§20)
   }
   state.attackedBoxes = [];
   state.lostDefending = {};             // steps lost defending each box (Falkenhayn, commanders.js)
@@ -45,7 +48,8 @@ export function digIn(state, data) {
   const boxes = indexBoxes(data.map);
   let deepened = 0;
   for (const [id, box] of Object.entries(state.boxes)) {
-    if (unitsIn(state, id).length === 0 || state.attackedBoxes.includes(id)) continue;
+    // a territory with only guns in it doesn't dig in (they hold no ground, §20)
+    if (fightersIn(state, data, id).length === 0 || state.attackedBoxes.includes(id)) continue;
     const max = trenchMax(boxes[id], data.terrain, month);
     if (box.trench < max) { box.trench += 1; deepened += 1; }
   }
@@ -122,6 +126,12 @@ export function beginGame(state, data, options = {}) {
 export function endPhase(state, data, options = {}) {
   if (state.over || state.pendingChoice || state.pendingBudget || state.pendingCommander) return state;
   const next = copyState(state);
+  // Leaving a person's move or attack phase. Heavy artillery (§20): a gun left alone
+  // next to the enemy falls back (commitOrders already did it if orders were committed),
+  // and the side's best possible attack is noted for Auto-allocate's gun buying.
+  const leaving = phaseOf(next, data);
+  if (leaving && !leaving.auto && leaving.kind === 'move') gunsFallBack(next, data, leaving.side);
+  if (leaving && !leaving.auto && data.ai && (next.controllers || {})[leaving.side] !== 'ai') recordPlanned(next, data, leaving.side);
   next.phase += 1;
   next.orders = [];
   const sent = (state.telegrams || []).length;
