@@ -1196,7 +1196,7 @@ I'll change it.
 208. **Heavy artillery on, re-run** (as you asked): as built 42 / 46 / 13, with lever (b)
      38 / 44 / 18; the old Entente lean is gone. But V2-PLAN.md §4.2's stalemate check
      (captures within ±15% of the game without guns) fails in 1916 for both (+28%,
-     +17%), so **the guns stay switched off** (`"enabled": false`). Question 13 asks
+     +17%), so **the guns stayed switched off** at first (`"enabled": false`; then switched on, 209). Question 13 asks
      whether that check should compare with the simulator instead, where both pass.
      Also: the war barometer's forecast (`data/victory.json`) re-made with
      `node tools/par.mjs 200`; the counting tool (`tools/count.mjs`) now counts empty
@@ -1207,9 +1207,30 @@ I'll change it.
      4/4 (Entente/Recruit 48 papers, Germany won; Entente/Regular 21 papers, Germany won
      early; Germany/Regular 48, the Entente won; two players 48, the Entente won). The map
      and start-up didn't change, so PERFORMANCE.md wasn't re-measured.
+209. **Heavy artillery switched on in Version 12.5 (your answer to question 13: (a)).**
+     Pull request #29 (Version 12.4) was merged before this was pushed, so the guns come
+     in their own release, 12.5: phones fetch the data files by version, and a phone that
+     had loaded 12.4 would keep the copy with the guns off. The stalemate
+     check now compares the engine's captures with the simulator's (V2-PLAN.md §4.2,
+     updated), and B 3/3/2/0 as built passes it: −2 / −1 / +6% in 1915 / 16 / 17.
+     `"enabled": true` in `data/unit-types.json`; RULES.md §20 and the introduction,
+     DATA.md and MILESTONES.md say so. Lever (b) stays in the data, unused.
+210. **Re-run with guns on:** `js-par 200` **42 / 46 / 13** (sudden endings 14%, French
+     mutinies 79%, 78 attacks a war). The war barometer's forecast re-made again
+     (`node tools/par.mjs 200`). Tests: the buying test now checks "no guns" on a copy
+     of the data with guns off, and 1 new test checks the data has them on; 260 pass.
+     `ui_playthrough.py --all` with guns on: see below (211).
+211. **`ui_playthrough.py --all` with guns on: 4/4 pass, no errors** (Entente/Recruit 48
+     papers, Germany won; Entente/Regular 17 papers, Germany won early; Germany/Regular 48,
+     the Entente won; two players 48, the Entente won). In a sample engine war (seed 3)
+     both sides bought guns and fired them in support and in defence. The gun phone
+     checks are below ("Version 12.5: Heavy artillery is on").
 
 ## Questions for you (Version 12.4)
-13. **Switch the guns on? The capture check depends on what it's compared with.**
+13. **Switch the guns on? — answered (11 December 2026): (a).** Compare the capture check
+    with the simulator, and switch B 3/3/2/0 on as built (decisions 209–211). The rest of
+    this question, as asked:
+    **The capture check depends on what it's compared with.**
     With this fix, the game without guns fights fewer battles in 1916 than the
     simulator (8.8 captures a war against 11.4). With guns (as built) it's 11.3, so B as
     built matches the simulator in every year (−2 / −1 / +6%) and gives 42 / 46 / 13.
@@ -1364,13 +1385,27 @@ I'll change it.
       territories empty, with a trench of 2 or more or on a ridge: the computer no longer
       grabs every empty territory, but it still takes an empty one with no trench. The
       odds on your own order slip are as before (an empty territory: no dice, 1 IP).
-- [ ] **Version 12.3 (Heavy artillery, switched off).** The title screen says
-      "Version 12.3". Play a month or two: nothing has changed (no guns on the War Office
-      page, no brass plates on the map). When the guns are switched on later, check:
-      tap a gun and the enemy territories next to it are outlined brass, dashed; the
-      order slip for an attack next to it lists "Heavy guns at … (barrage fired)" (and
-      "Heavy guns idle" with no barrage); the War Office lists "Heavy artillery · 2 steps"
-      with "6 IP + 1 MP · 3 of 3 left"; Nations shows a "Heavy artillery" row.
+- [ ] **Version 12.5: Heavy artillery is on (RULES.md §20).** The title screen says
+      "Version 12.5". Check each:
+  - [ ] **Buying:** from January 1915 the War Office lists "Heavy artillery · 2 steps"
+        with "6 IP + 1 MP · 3 of 3 left" (Britain 2 of 2; France gets 2 more with the
+        Heavy artillery programme). A gun you pay for arrives next month in a rear city.
+  - [ ] **The piece:** it shows on the map with its brass plate and the howitzer symbol,
+        and it isn't counted in the 3 pieces a territory holds (at most 1 gun in one).
+  - [ ] **Its range:** tap a gun and the enemy territories next to it are outlined
+        brass, dashed.
+  - [ ] **Support:** the order slip for an attack next to your gun lists "Heavy guns at …
+        (barrage fired)" with +1 column when you fire a barrage, and "Heavy guns idle"
+        with none. Each gun supports one attack a month.
+  - [ ] **Defensive fire:** order an attack on a territory next to an enemy gun: the
+        order slip lists "Enemy guns at …: defensive fire" (−1 column).
+  - [ ] **Moving and retreat:** a gun moves 1 territory by road (or by rail), never
+        ends alone next to the enemy when the computer moves it, falls back with the
+        defenders, and is captured if none get away (the captor gains 1 Will).
+  - [ ] **Nations screen:** a "Heavy artillery" row, with how often each nation's guns
+        fired in support and in defence.
+  - [ ] **The computer buys and uses them:** by mid-1916 both sides have a few guns on
+        the map, next to the places they attack.
 Two automated full wars in a phone-sized touch browser (Version 11.9, December 2026)
 covered everything else up to then: the Entente on Regular at 390 × 844 and Germany on
 Veteran at 800 × 844, each 48 months to November 1918. Each had 48 papers, the commander

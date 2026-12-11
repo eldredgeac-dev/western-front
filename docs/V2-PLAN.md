@@ -222,7 +222,9 @@ winner):
   Reckless/Standard both ways, Beginner/Standard both ways.
 - Difficulty table (`levels.py`), including the Recruit beginner-as-Germany row.
 - **Captures per year (1915, 1916, 1917, 1918),** to check the stalemate survives. Stay
-  within ±15% of V2d in 1915–17.
+  within ±15% of V2d in 1915–17. In the simulator, compare with the simulator without
+  guns; for the game's engine, compare with **the simulator** (the tuned model), not the
+  engine without guns (Alex, 11 December 2026, DECISIONS.md question 13).
 - Attacks per war, mutiny rate, average war length.
 - **Wasted IP per nation per year** (`tools/waste.py`). Goal: French waste down at
   least 30%.
@@ -295,7 +297,8 @@ winner):
 - [ ] Variant chosen at Gate B with the simulator tables in BALANCE.md.
 - [ ] Game engine (js-par 200) inside every healthy range. Report whether the Entente
       lean is fixed.
-- [ ] Stalemate check passed (captures per year within ±15% for 1915–17).
+- [ ] Stalemate check passed (captures per year within ±15% for 1915–17; the engine's
+      compared with the simulator's, §4.2).
 - [ ] French wasted IP down at least 30%.
 - [ ] RULES.md §20 written (Version 2.0), and §4, §9.1 and §19.9 updated.
 - [ ] HISTORY.md has sourced notes. STYLE.md has the piece. DATA.md updated.

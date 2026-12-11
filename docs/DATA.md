@@ -117,7 +117,7 @@ Copy numbers tagged [balanced] in RULES.md exactly; change them in RULES.md firs
 
 | Field | Meaning |
 |---|---|
-| `enabled` | `false` switches the type off: it can't be bought and nothing below happens (shipped off in Version 12.3) |
+| `enabled` | `false` switches the type off: it can't be bought and nothing below happens (shipped off in Version 12.3, on from Version 12.5) |
 | `noCombatStrength` | its steps never count in the odds, and it can't attack |
 | `stackFree`, `maxPerBox` | it doesn't count towards `stackLimit`; at most `maxPerBox` (1) of it in a box |
 | `roadDistance` | 1 (overrides the 2 below) |

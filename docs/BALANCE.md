@@ -925,6 +925,25 @@ Entente attacks a year with guns: 8.8 / 9.0 / 10.4 / 8.2 (as built) and 8.8 / 8.
 (lever b), against 6.7 in 1916 without; the old lean (22 / 69 / 9) is gone. Both are
 inside the win and draw ranges. The stalemate check in docs/V2-PLAN.md §4.2 compares
 captures with the game **without guns** ("within ±15% of V2d"), and on that both fail in
-1916 (+28%, +17%). So, as asked, **the guns stay switched off**. (Against the simulator
-both would pass, and B as built is the closest match to it on every number: DECISIONS.md
-question 13.)
+1916 (+28%, +17%). (Against the simulator both pass, and B as built is the closest
+match to it on every number: DECISIONS.md question 13.)
+
+**Answered (11 December 2026): the stalemate check compares the engine with the
+simulator** (the tuned model; V2-PLAN.md §4.2 updated), **and B 3/3/2/0 is switched on as
+built** (`"enabled": true`). With the real data, `node tools/js-par.mjs 200`:
+
+| Guns on (Version 12.5) | Germany | Entente | Draw | Attacks a war | Captures 1915 / 16 / 17 | Sudden endings | French mutinies |
+|---|---|---|---|---|---|---|---|
+| Engine | **42%** | **46%** | **13%** | 78 | 14.0 / 11.3 / 15.9 | 14% | 79% |
+| Simulator, guns on (600 wars, V2.1 table) | 40% | 46% | 15% | — | 14.4 / 11.3 / 15.5 | — | — |
+
+Inside every range: each side 35–55%, draws under 25%, captures within ±15% of the
+simulator in 1915–17 (−2 / −1 / +6% against the simulator without guns). The Entente lean
+of Version 12.3 (22 / 69 / 9 with guns on) is gone. The war barometer's forecast was
+re-made with guns on (`node tools/par.mjs 200`).
+
+**For later (not urgent): French mutinies.** The engine's French mutiny in 86% of wars
+with guns off and 79% with guns on, against 70% in the simulator (76% in the engine
+before this fix). Worth a look when the French side is next tuned: what drives French
+Will below 35 more often in the engine (losses, futile attacks, Joffre's no-attack
+penalty).

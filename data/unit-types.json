@@ -7,7 +7,7 @@
     {"id": "us-infantry", "name": "US Infantry", "maxSteps": 5, "symbol": "us-infantry", "rebuild": true, "greenTurns": 3, "canSplit": true},
     {"id": "tanks", "name": "Tanks", "maxSteps": 2, "symbol": "tank", "rebuild": false, "attackShift": 1, "cannotHoldAlone": true},
     {"id": "stormtroopers", "name": "Stormtroopers", "maxSteps": 4, "symbol": "stormtroopers", "rebuild": true, "cancelsTrenchShift": 1, "canSplit": true},
-    {"id": "heavy-artillery", "name": "Heavy artillery", "maxSteps": 2, "symbol": "howitzer", "rebuild": false, "enabled": false,
+    {"id": "heavy-artillery", "name": "Heavy artillery", "maxSteps": 2, "symbol": "howitzer", "rebuild": false, "enabled": true,
      "roadDistance": 1, "cannotHoldAlone": true, "noCombatStrength": true, "stackFree": true, "maxPerBox": 1,
      "support": {"columns": 1, "minBarrage": 1, "range": "adjacent", "perMonth": 1},
      "defensiveFire": {"columns": -1, "munitions": 1, "range": "adjacent", "perMonth": 1},

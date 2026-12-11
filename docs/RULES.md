@@ -25,9 +25,9 @@ card (§16–18); none of them changes how the game plays. Version 1.13 makes th
 paper's headline always say the result, and censors the war's running total when your
 month's losses are withheld (§17); again nothing changes how the game plays. Version 2.0
 (V2.1) adds **Heavy artillery** (§20): guns you buy that support attacks and fire in
-defence. It is built but **switched off** for now (`"enabled": false`), because in the game
-it tips the war towards the Entente (`docs/BALANCE.md`, V2.1); with it off, the game plays
-exactly as Version 1.13. It has been **balance-tested**: thousands of simulated computer-vs-computer games
+defence. It was first shipped switched off, because in the game it tipped the war towards
+the Entente; once the computer's attack choice was fixed (game Version 12.4) it is, from Version 12.5,
+**switched on** (`"enabled": true`; `docs/BALANCE.md`, V2.1). It has been **balance-tested**: thousands of simulated computer-vs-computer games
 (see `docs/BALANCE.md`). Numbers marked **[balanced]** were tuned by that testing. Change
 them only if playtesting shows a problem, and then re-run `tools/wfsim.py`.
 
@@ -921,13 +921,13 @@ With Heavy artillery switched on (§20), it can be bought here too: **6 IP + 1 M
 arriving with 2 steps; war limits Germany 3, France 3 (+2 with the Heavy artillery
 programme), Britain 2, USA 0.
 
-## 20. Heavy artillery (Version 2.0) — built, switched off
+## 20. Heavy artillery (Version 2.0)
 
 Heavy guns are pieces you buy (§19.9). They have **no combat strength**: they make your
 attacks stronger and the enemy's weaker. The rules below are all in
-`data/unit-types.json` and `data/economy.json`; the type is **switched off**
-(`"enabled": false`) until the balance problem in `docs/BALANCE.md` (V2.1) is solved, so
-none of this happens in a game yet. Variant **B 3/3/2/0** was chosen at Gate B
+`data/unit-types.json` and `data/economy.json`; the type is **switched on**
+(`"enabled": true`, since game Version 12.5; `"enabled": false` would take it out of the
+game). Variant **B 3/3/2/0** was chosen at Gate B
 (`docs/DECISIONS.md` 10–11).
 
 **The piece.** 2 steps. It can't attack, can't hold a territory on its own and isn't
