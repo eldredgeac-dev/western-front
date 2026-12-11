@@ -2001,7 +2001,7 @@ function nextMonth(s) {
 test('buying §19.9: what each nation can buy, and when', () => {
   check(buyOptions(ecoAt('1914-12'), eco(), 'ger').length === 0, 'no orders before January 1915');
   const jan = ecoAt('1915-01');
-  check(buyOptions(jan, eco(), 'ger').map((o) => o.type).join() === 'infantry', 'Jan 1915: Germany can buy infantry, no tanks (Heavy artillery is switched off)');
+  check(buyOptions(jan, gunData({ enabled: false }), 'ger').map((o) => o.type).join() === 'infantry', 'Jan 1915: Germany can buy infantry, no tanks (Heavy artillery switched off)');
   check(buyOptions(jan, gunData(), 'ger').map((o) => o.type).join() === 'infantry,heavy-artillery', 'with Heavy artillery on: infantry and guns');
   check(buyOptions(jan, eco(), 'usa').length === 0, 'the USA never buys units');
   const inf = buyOptions(jan, eco(), 'fra')[0];
@@ -3305,6 +3305,10 @@ const addGun = (s, id, nation, box) => {
   return s;
 };
 const gunPlan = (s, d, munitions = 0, extra = {}) => planAttack(s, d, { target: 'l06-e1', units: ['ger-06'], munitions, ...extra });
+
+test('§20 Heavy artillery is switched on in the data (Version 12.5, DECISIONS.md question 13)', () => {
+  check(gunType(data) !== null && data.unitTypes.types.find((t) => t.id === 'heavy-artillery').enabled === true, 'enabled: true');
+});
 
 test('§20 Heavy artillery: switched off ("enabled": false) it is not bought and adds nothing', () => {
   const d = gunData({ enabled: false });
