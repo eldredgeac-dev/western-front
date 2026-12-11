@@ -352,13 +352,17 @@ export function reinforceIdle(state, data, side, record = null) {
 }
 
 // ---------------------------------------------------------------- 3. attack
-// How far past the attacker's own front column a box lies (0.5 VP per column).
+// How many columns past the attacker's start line a box lies, toward the enemy's rear
+// (0.5 VP per column). A box on the attacker's own side of the start line (one it lost
+// and is taking back) gets no bonus, as in tools/wfsim.py.
 function depthPast(data, boxId, side) {
   const cols = data.map.columns;
   const gap = cols.findIndex((c) => c.id === data.map.frontGapAfterColumn);
-  const ownFront = side === cols[gap].side ? gap : gap + 1;
   const i = cols.findIndex((c) => c.id === boxesOf(data)[boxId].column);
-  return Math.abs(i - ownFront);
+  // the columns run from one side's rear to the other's: count away from my own rear
+  const mineFirst = cols[0].side === side;
+  const past = mineFirst ? i - gap : (gap + 1) - i;
+  return Math.max(0, past);
 }
 
 // Historical urges (RULES.md §14 step 4).
@@ -377,10 +381,14 @@ function urge(data, side, nation, boxId, month) {
 
 // Score one possible attack (RULES.md §14 step 3). Returns null if not worth a look.
 function scoreAttack(state, data, side, nation, target, units, munitions, skill, cardShift = false, extraShifts = []) {
-  const odds = oddsPreview(state, data, { target, units, munitions, cardShift, extraShifts });
+  // asDefended: an empty territory is scored at 4:1 plus every shift, with the table's
+  // expected losses, and needs 2:1 after shifts like any other attack, as tools/wfsim.py
+  // scores it (RULES.md §8, §14). Without this the computer took every empty territory
+  // as a free win, attacking far more often than the simulator (DECISIONS.md 4).
+  const odds = oddsPreview(state, data, { target, units, munitions, cardShift, extraShifts, asDefended: true });
   if (!odds.plan.ok) return null;
   const minCol = data.combat.columns.findIndex((c) => c.label === skill.minColumn);
-  if (!odds.plan.empty && odds.plan.finalColumn < minCol) return null;
+  if (odds.plan.finalColumn < minCol) return null;
   const box = boxesOf(data)[target];
   let value = box.vp > 0 ? box.vp : 1;
   value += 0.5 * depthPast(data, target, side);
@@ -445,7 +453,7 @@ export function aiAttack(state, data, side, record = null) {
           state.rng = rng;
           const noisy = s.score * (1 + (r * 2 - 1) * skill.noise);
           if (sup) notePlanned(state, nation, noisy);
-          if (!best || noisy > best.score) best = { score: noisy, nation, target, units, mun, cardShift, loss: s.odds.attackerLoss };
+          if (!best || noisy > best.score) best = { score: noisy, nation, target, units, mun: s.odds.plan.empty ? 0 : mun, cardShift, loss: s.odds.attackerLoss };
         }
       }
     }

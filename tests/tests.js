@@ -1465,6 +1465,29 @@ test('computer: only attacks at 2:1 or better, never with no attacks left or an 
   check((s.attacks || []).length <= 3, `at most 3 attacks a month: ${(s.attacks || []).length}`);
 });
 
+test('computer: scores an empty territory at 4:1 plus shifts and needs 2:1, as tools/wfsim.py (DECISIONS.md 4)', () => {
+  const setup = (trench) => {
+    const s = atWar('1915-04', 'entente');
+    place(s, 'ger-05', 'l05-g2');                                   // leave Arras G1 empty
+    s.boxes['l05-g1'].trench = trench;
+    s.resources.fra.munitions = 1; s.resources.fra.attacks = 3;      // the attack's IP, no barrage
+    s.resources.gbr.attacks = 0;
+    return s;
+  };
+  let s = setup(3);
+  const est = oddsPreview(s, bundle(), { target: 'l05-g1', units: ['fra-02'], asDefended: true });
+  check(est.plan.empty && est.plan.columnLabel === '3:2', `4:1 − trench 3 + nothing else = 3:2: ${est.plan.columnLabel}`);
+  check(est.pTake === 1 && est.attackerLoss > 0 && est.defenderLoss === 0, `losses expected from the table: ${est.attackerLoss}`);
+  const real = oddsPreview(s, bundle(), { target: 'l05-g1', units: ['fra-02'] });
+  check(real.plan.empty && real.attackerLoss === 0, 'the player\'s preview is unchanged: no losses');
+  aiAttack(s, bundle(), 'entente');
+  check(!(s.attacks || []).some((a) => a.box === 'l05-g1'), 'below 2:1 after shifts: not attacked');
+  s = setup(0);
+  aiAttack(s, bundle(), 'entente');
+  check((s.attacks || []).some((a) => a.box === 'l05-g1') && s.boxes['l05-g1'].owner === 'entente', 'no trench: taken');
+  check(s.resources.fra.munitions === 0, 'an empty territory still costs just its 1 IP');
+});
+
 test('computer: a full computer-vs-computer war plays to a result, the same way every time', () => {
   const war = (seed) => {
     let s = newGame(data.scenario, seed, bundle());
@@ -3063,7 +3086,7 @@ test('newspaper: Real Voices triggers (data/quotes.json), each understood', () =
 });
 
 test('newspaper: a paper each month for the player, each quote once, the last 12 kept', () => {
-  let s = beginGame(newGame(data.scenario, 5, paperData(), { player: 'entente', level: 'regular' }), paperData());
+  let s = beginGame(newGame(data.scenario, 6, paperData(), { player: 'entente', level: 'regular' }), paperData());
   check(!(s.papers || []).length, 'no paper before the first month ends');
   const turn = s.turn;
   for (let i = 0; i < 20 && s.turn === turn; i++) s = endPhase(s, paperData());
@@ -3075,7 +3098,7 @@ test('newspaper: a paper each month for the player, each quote once, the last 12
     if (s.pendingCommander) s = answerCommander(s, paperData(), s.pendingCommander[0].key, s.pendingCommander[0].offers[0]);
     else s = s.pendingChoice ? chooseOption(s, paperData(), pendingChoice(s, paperData()).aiChoice) : endPhase(s, paperData());
   }
-  check(s.papers.length === 12 && s.papers[11].month === '1916-02' && s.papersPrinted === 15, `${s.papers.length} kept, ${s.papersPrinted} printed`);
+  check(s.papers.length === 12 && s.papers[11].month === '1916-02' && s.papersPrinted === 15, `${s.papers.length} kept, ${s.papersPrinted} printed, ${currentMonth(s)} ${s.over ? s.result.how : ''}`);
   check(new Set(s.quotesUsed).size === s.quotesUsed.length, 'no quote twice');
   check(!s.papers.some((p, i) => i && p.head === s.papers[i - 1].head), 'never the same headline two months running');
   const ai = beginGame(newGame(data.scenario, 5, paperData(), { player: 'both' }), paperData());

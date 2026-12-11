@@ -144,7 +144,11 @@ export function planAttack(state, data, order) {
   // (an empty territory needs no dice, so the shift isn't spent on it)
   const shift = order.cardShift && payer && !empty ? onceShift(state, data, payer) : null;
   if (order.cardShift && !empty && !shift) reasons.push('That commander’s once-only attack bonus isn’t available.');
-  const munitions = empty ? 0 : (order.munitions || 0);
+  // order.asDefended (only the computer's scoring uses it, ai.js): look at an empty
+  // territory the way tools/wfsim.py scores it, at 4:1 with every shift and the barrage
+  // it would fire (RULES.md §8, §14). The real attack on it is still free (§9.4).
+  const asDefended = empty && Boolean(order.asDefended);
+  const munitions = empty && !asDefended ? 0 : (order.munitions || 0);
   const res = payer ? state.resources[payer] : null;
   if (payer && (!res || res.attacks < 1)) {
     reasons.push(`No attacks left this month for ${nationOf(data, payer).name}.`);
@@ -164,14 +168,14 @@ export function planAttack(state, data, order) {
     attackSteps, defendSteps, shifts: [], ratioColumn: null, finalColumn: null, columnLabel: null,
     cardShift: shift,
   };
-  if (empty) {
+  if (empty && !asDefended) {
     plan.columnLabel = 'empty';
     plan.ok = reasons.length === 0;
     return plan;
   }
 
   // 1. The odds column.
-  const col = ratioColumn(table, attackSteps, defendSteps);
+  const col = empty ? table.columns.length - 1 : ratioColumn(table, attackSteps, defendSteps);
   if (col < 0) reasons.push('The odds are below 1:2: you need at least half the defending steps.');
   plan.ratioColumn = col;
 
@@ -244,7 +248,8 @@ export function planAttack(state, data, order) {
   // Heavy artillery (RULES.md §20): support for an attack with a barrage, and the
   // defender's defensive fire. Outside the trench-breaking limit; the clamp still holds.
   // (order.noGuns leaves them out: the computer uses it to rank targets for its guns.)
-  plan.guns = order.noGuns ? [] : gunShifts(state, data, side, order.target, munitions);
+  plan.guns = order.noGuns ? [] : gunShifts(state, data, side, order.target, munitions)
+    .filter((g) => !(empty && g.kind === 'defence'));      // no defensive fire on an empty territory
   for (const g of plan.guns) shifts.push({ label: g.label, value: g.value, kind: g.kind });
 
   // 3. Clamp to the table (1:2 … 4:1).
@@ -274,7 +279,8 @@ export function extraAttackerLoss(state, data, plan) {
 // and the expected losses on each side, worked out exactly from the 2d6 odds.
 export function oddsPreview(state, data, order) {
   const plan = planAttack(state, data, order);
-  if (plan.empty) return { plan, pTake: 1, attackerLoss: 0, defenderLoss: 0 };
+  if (plan.empty && !order.asDefended) return { plan, pTake: 1, attackerLoss: 0, defenderLoss: 0 };
+  if (plan.empty) return { plan, pTake: 1, attackerLoss: emptyBoxLoss(data, plan.finalColumn), defenderLoss: 0 };
   if (plan.finalColumn === null || plan.ratioColumn < 0) return { plan, pTake: 0, attackerLoss: 0, defenderLoss: 0 };
   const dug = state.boxes[order.target].trench >= data.combat.dugInTrench;
   const extra = extraAttackerLoss(state, data, plan);
@@ -289,6 +295,16 @@ export function oddsPreview(state, data, order) {
     if ((r || d >= plan.defendSteps) && a < plan.attackSteps) pTake += p;
   }
   return { plan, pTake, attackerLoss, defenderLoss };
+}
+
+// The computer's estimate of its losses against an empty territory (order.asDefended):
+// the table's average attacker loss in that column, as tools/wfsim.py scores it. (The
+// real attack loses nothing: §9.4.) This makes the computer wary of empty territories
+// behind deep trenches or on ridges, as the simulator's computer is.
+function emptyBoxLoss(data, column) {
+  let loss = 0;
+  for (let t = 2; t <= 12; t++) loss += chance2d6(t) * tableResult(data.combat, t, column).a;
+  return loss;
 }
 
 // ---------------------------------------------------------------- applying a result

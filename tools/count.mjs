@@ -36,11 +36,13 @@ function look(tot, state) {
     const units = eligibleAttackers(state, data, target).filter((id) => state.units.find((u) => u.id === id).nation === 'fra');
     if (!units.length) continue;
     t.targets += 1;
-    const plan = planAttack(state, data, { target, units, munitions: mun });
-    if (plan.empty || (plan.ratioColumn >= 0 && plan.finalColumn >= MIN_COLUMN)) t.ok += 1;
+    // asDefended: an empty territory counts at 4:1 plus its shifts, as the computer
+    // scores it and as tools/count.py counts it (DECISIONS.md 204)
+    const plan = planAttack(state, data, { target, units, munitions: mun, asDefended: true });
+    if (plan.ratioColumn >= 0 && plan.finalColumn >= MIN_COLUMN) t.ok += 1;
     t.asteps += plan.attackSteps; t.dsteps += plan.defendSteps; t.trench += state.boxes[target].trench;
-    t.ratio += plan.empty ? 5 : plan.ratioColumn;
-    t.final += plan.empty ? 5 : plan.ratioColumn < 0 ? -1 : plan.finalColumn;
+    t.ratio += plan.ratioColumn;
+    t.final += plan.ratioColumn < 0 ? -1 : plan.finalColumn;
   }
 }
 

@@ -277,6 +277,9 @@ V2.0 build tools ─► Alex plays ─► fixes ─► GATE A ─► V2.1 design
           lean is fixed. **Not met** (Version 12.3): with guns on the engine gives 22 / 69 / 9,
           and neither lever (a barrage of 2 for Entente guns, historical arrival dates)
           brings Germany above 28%. Shipped switched off; see BALANCE.md (V2.1 in the game).
+          Version 12.4 fixed the engine's computer (empty territories, DECISIONS.md 204–208):
+          guns on now give 42 / 46 / 13 (lever b: 38 / 44 / 18), but 1916 captures are +28%
+          (+17%) against the game without guns, so they stay off for now (question 13).
     - [ ] Stalemate check passed (captures per year within ±15% for 1915–17).
     - [ ] French wasted IP down at least 30%.
     - [x] RULES.md §20 written (Version 2.0), and §4, §9.1 and §19.9 updated.
