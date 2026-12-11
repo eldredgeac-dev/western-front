@@ -13,6 +13,7 @@ import { currentMonth } from './state.js';
 import { boxName } from './boxes.js';
 import { unitLabel } from './moves.js';
 import { attackBoard } from './orders.js';
+import { idleSupport } from './artillery.js';
 import { idleRearUnits, weakFront, autoReinforceOn } from './ai.js';
 
 const pct = (p) => `${Math.round(p * 100)}%`;
@@ -113,7 +114,14 @@ export function attackAdvice(state, data, order) {
       out.fixes.push((order.munitions || 0) < maxBarrage
         ? `${v}: a barrage gives +1 per munition (you can use ${maxBarrage} here).`
         : `${v}: your barrage is already as big as it can be (${maxBarrage}).`);
+    } else if (s.kind === 'defence') {
+      out.fixes.push(`${v}: each enemy gun fires in defence once a month, so another attack next to it this month would use it up.`);
     } else out.fixes.push(`${v}: this is the ground or the enemy's strength. Another territory may be easier.`);
+  }
+  // Heavy artillery next to the target that this barrage is too small for (§20).
+  const idle = idleSupport(state, data, plan.side, order.target, order.munitions || 0);
+  if (idle && maxBarrage >= idle.need) {
+    out.fixes.push(`Heavy guns idle: fire a barrage of ${idle.need} or more and they add +1 column.`);
   }
   const next = stepsToNextColumn(data, plan);
   if (next && plan.attackers.length < 3) out.fixes.push(`Odds ${plan.attackSteps} to ${plan.defendSteps}: ${next.steps} more step${next.steps === 1 ? '' : 's'} would reach ${next.label} (up to 3 units can stand in one territory).`);
@@ -243,6 +251,10 @@ export function battleReport(data, action) {
   for (const m of r.retreats || []) (groups[m.to] = groups[m.to] || []).push(labelOf(m.unit));
   for (const [to, names] of Object.entries(groups)) lines.push(`Fell back to ${place(to)}: ${names.join(', ')}.`);
   if ((r.cutOff || []).length) lines.push(`Cut off and destroyed: ${r.cutOff.length} unit${r.cutOff.length === 1 ? '' : 's'} with nowhere to fall back.`);
+  for (const g of r.gunsTaken || []) {
+    lines.push(`Heavy guns captured: ${nation(g.nation).name}\u2019s guns had no one left to cover their withdrawal` +
+      (g.captor && g.will ? ` (${nation(g.captor).name} +${g.will} Will).` : '.'));
+  }
   if ((r.advanced || []).length) lines.push(`Advanced into ${place(action.target)}: ${r.advanced.map((m) => labelOf(m.unit)).join(', ')}.`);
   // the front line
   if (r.taken) lines.push(`The front line moved: ${place(action.target)} now belongs to ${side ? (side.theName || side.name) : sideName}.`);

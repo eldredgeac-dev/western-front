@@ -1257,6 +1257,23 @@ I'll change it.
     next to the enemy (alone in the rear is fine). A captured gun's +1 Will goes to the
     nation with the most steps in the attack; gun steps lost out of supply cost no Will.
     (Variant C's starting guns didn't arise.)
+12. **Heavy artillery in the game — answered (11 December 2026): option 2, then the levers;
+    none passed, so it ships switched off.** Built, B leans hard to the Entente in the
+    game's own engine (Germany 22%, Entente 69%). Comparing the engine's computer with the
+    simulator's (30–45 minutes, as you asked): both buy about the same guns each year and
+    fire the same barrages, but in the engine the Entente's guns turn into *more Entente
+    attacks* (+2.4 a year in 1916 and +2.3 in 1917, against +0.2 and +0.4 in the
+    simulator). The engine's Entente already attacks far more than the simulator's in
+    1916 without guns (14.9 a year against 8.7: the gap of question 4), so the gun's +1
+    lifts many more attacks over its 2:1 minimum. That is the old engine/simulator gap, not
+    a gun bug, so there was nothing to fix in the gun code. Neither lever (Entente support
+    needs a barrage of 2; historical arrival dates GER Jan 1915, GBR Jan 1916, FRA Jul
+    1916) nor both brought Germany above 28% (table in BALANCE.md). So, as you said:
+    Heavy artillery is built, tested and documented, with `"enabled": false` in
+    `data/unit-types.json`; the game plays exactly as before. Both levers are in the data
+    and the simulator, ready for a later try. A suggested next step is to close question
+    4's gap first (the engine's Entente attacking more readily in 1916–17), then switch
+    the guns on and re-run.
 1. **Combat table — answered: RULES.md is right.**
    - The balance tests used `tools/t2.py`, which patched the simulator's 1:2 and 1:1
      columns to match RULES.md. Those columns now sit directly in `wfsim.py`, and `t2.py`
@@ -1280,6 +1297,13 @@ I'll change it.
    before changing anything.
 
 ## Check on my phone
+- [ ] **Version 12.3 (Heavy artillery, switched off).** The title screen says
+      "Version 12.3". Play a month or two: nothing has changed (no guns on the War Office
+      page, no brass plates on the map). When the guns are switched on later, check:
+      tap a gun and the enemy territories next to it are outlined brass, dashed; the
+      order slip for an attack next to it lists "Heavy guns at … (barrage fired)" (and
+      "Heavy guns idle" with no barrage); the War Office lists "Heavy artillery · 2 steps"
+      with "6 IP + 1 MP · 3 of 3 left"; Nations shows a "Heavy artillery" row.
 Two automated full wars in a phone-sized touch browser (Version 11.9, December 2026)
 covered everything else up to then: the Entente on Regular at 390 × 844 and Germany on
 Veteran at 800 × 844, each 48 months to November 1918. Each had 48 papers, the commander

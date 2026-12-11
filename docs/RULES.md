@@ -1,4 +1,4 @@
-# Rules — Western Front 1914–18 (Version 1.13)
+# Rules — Western Front 1914–18 (Version 2.0)
 
 These rules are the source of truth. The code must do what this file says.
 
@@ -23,7 +23,11 @@ changes no numbers, and Recruit was re-run in the simulator (`docs/BALANCE.md`).
 1.12 builds the newspaper, the Butcher's Bill line, Real Voices and the end-of-war report
 card (§16–18); none of them changes how the game plays. Version 1.13 makes the last
 paper's headline always say the result, and censors the war's running total when your
-month's losses are withheld (§17); again nothing changes how the game plays. It has been **balance-tested**: thousands of simulated computer-vs-computer games
+month's losses are withheld (§17); again nothing changes how the game plays. Version 2.0
+(V2.1) adds **Heavy artillery** (§20): guns you buy that support attacks and fire in
+defence. It is built but **switched off** for now (`"enabled": false`), because in the game
+it tips the war towards the Entente (`docs/BALANCE.md`, V2.1); with it off, the game plays
+exactly as Version 1.13. It has been **balance-tested**: thousands of simulated computer-vs-computer games
 (see `docs/BALANCE.md`). Numbers marked **[balanced]** were tuned by that testing. Change
 them only if playtesting shows a problem, and then re-run `tools/wfsim.py`.
 
@@ -88,6 +92,8 @@ Each army fought differently, and the game reflects that. These traits are shown
 **Germany**
 - **Heavy howitzers (Dec 1914 – Dec 1915):** German attacks get +1 column. In 1914 Germany
   had far more modern heavy field howitzers than France or Britain.
+  (It stays with Heavy artillery switched on: the trait is Germany's 1915 head start, the
+  guns of §20 are what every nation can buy later.)
 - **Defence in depth (from Jan 1917, or earlier by research, §19.5):** when Entente units attack a German box with trench
   level 2 or more, the attacker loses +1 extra step. This models the outpost zone, the
   battle zone and the counter-attack divisions.
@@ -243,6 +249,8 @@ In its own move phase, a side may split and merge its pieces. Neither uses up a 
    the Entente's maximum is 1 more (so 4) [balanced]. By the Hundred Days the Allies had
    the guns and shells for far heavier bombardments than in 1916; Germany's maximum stays 3.
    So a stockpile of 4 pays for one attack with a barrage of 3, or four plain attacks.
+   With Heavy artillery (§20) switched on, a barrage of at least 1 is also what lets your
+   guns next to the target add their +1, and enemy guns next to it can take 1 off.
 5. **Before the player confirms, show them** the final column, the chance of taking the
    box, the expected losses on each side, and a list of every shift that applied (terrain,
    traits, trench and so on).
@@ -902,3 +910,60 @@ Manpower falls to 1 in 1918, so it can't buy infantry then, just as in 1918 it w
 breaking divisions up, not raising them. Tanks cost little Manpower and a lot of Industry:
 machines instead of men, which was General Estienne's case for the Renault FT.
 Balance results are in `docs/BALANCE.md` (V2a).
+
+With Heavy artillery switched on (§20), it can be bought here too: **6 IP + 1 MP**,
+arriving with 2 steps; war limits Germany 3, France 3 (+2 with the Heavy artillery
+programme), Britain 2, USA 0.
+
+## 20. Heavy artillery (Version 2.0) — built, switched off
+
+Heavy guns are pieces you buy (§19.9). They have **no combat strength**: they make your
+attacks stronger and the enemy's weaker. The rules below are all in
+`data/unit-types.json` and `data/economy.json`; the type is **switched off**
+(`"enabled": false`) until the balance problem in `docs/BALANCE.md` (V2.1) is solved, so
+none of this happens in a game yet. Variant **B 3/3/2/0** was chosen at Gate B
+(`docs/DECISIONS.md` 10–11).
+
+**The piece.** 2 steps. It can't attack, can't hold a territory on its own and isn't
+counted in the odds (attacking or defending). It doesn't count towards the 3 pieces in a
+territory, but a territory holds at most **1 gun**. By road it moves **1** territory; by
+rail as normal (it uses one of its nation's rail moves). Out of supply it loses steps
+like any piece.
+
+**Buying.** 6 IP + 1 MP from January 1915; it arrives the next month in a rear city with
+no gun in it. War limits: Germany 3, France 3 (+2 with the Heavy artillery programme,
+§19.5), Britain 2, USA 0. `data/economy.json` can give a nation a later first month
+(`units.types[].from`).
+
+**Support.** Once a month, a gun adds **+1 column** to one attack by its side into an
+enemy territory **next to the gun**, if that attack fires a barrage of at least **1**
+munition (`support.minBarrage`, which can differ by nation). Only one gun's +1 counts per
+attack. The +1 is outside the +2 limit on trench-breaking bonuses (§9.2), but the column
+is still kept on the table (1:2 … 4:1), and the guns can't make an attack below 1:2
+allowed.
+
+**Defensive fire.** Once a month, a gun takes **−1 column** off an enemy attack into a
+friendly territory **next to the gun**. It costs its nation **1 munition** from the
+stockpile, and happens automatically (for you too) when the nation has one.
+
+**Holding ground.** A gun that ends a move phase alone next to the enemy falls back 1
+territory towards the rear.
+
+**Retreat and capture.** When the defenders retreat, the guns go with them. If no
+defender gets away (all destroyed, or the territory was empty but for guns), the guns are
+**captured**: they are gone, and the nation that paid for the attack gains **+1 Will**
+for each.
+
+**The computer** buys a gun (after munitions, before research) once its best attack score
+was above 0 in one of the last 2 months, places guns next to its top 3 targets and its 3
+most threatened territories (one gun a territory), and always fires a barrage of at least
+the guns' minimum when a gun is next to the target.
+
+**On screen.** Tap a gun and the enemy territories it can support are outlined brass,
+dashed. The order slip lists "Heavy guns at …" and "Enemy guns at …: defensive fire", and
+says when guns next to the target sit idle for want of a barrage. The War Office lists
+Heavy artillery with its cost and how many are left. The Nations screen shows each
+nation's guns and how many the enemy took. The newspaper can lead with **GREAT
+BOMBARDMENT AT …** or **ENEMY GUNS TAKEN AT …**, and the barrage sounds heavier when guns
+support it.
+

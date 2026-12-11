@@ -10,7 +10,7 @@
 // one-line history note. Every figure comes from js/engine/systems/economy.js.
 
 import { manpower, industryParts, stockpile, researchOptions, researchProgress, autoBudget, nextResearch,
-  checkBudget, techResearched, techActive, buyOptions, production, depotsFor } from '../engine/systems/economy.js';
+  checkBudget, techResearched, techActive, buyOptions, production, depotsFor, warLimit } from '../engine/systems/economy.js';
 import { addMonths, currentMonth } from '../engine/state.js';
 import { barrageMax } from '../engine/combat.js';
 
@@ -87,7 +87,9 @@ function spending(state, data, nationId, plan) {
 }
 
 const boxNameOf = (data, id) => { const b = data.map.boxes.find((x) => x.id === id); return b.short || b.name; };
-const typeName = (type) => (type === 'tanks' ? 'Tanks' : 'Infantry');
+// A unit type's name from data/unit-types.json ("Infantry", "Tanks", "Heavy artillery").
+let typeNames = {};
+const typeName = (type) => typeNames[type] || (type === 'tanks' ? 'Tanks' : 'Infantry');
 
 // A row of radio buttons in the ledger style (techs, unit types, cities).
 function radioGroup(label) {
@@ -120,6 +122,7 @@ function nationCard(state, data, nationId, plan, names, monthNow) {
   const side = (data.nations.nations.find((n) => n.id === nationId) || {}).side;
   const maxBarrage = barrageMax(data, currentMonth(state), state, side);
   const options = researchOptions(state, data, nationId);
+  typeNames = Object.fromEntries(((data.unitTypes || {}).types || []).map((t) => [t.id, t.name]));
   const buys = buyOptions(state, data, nationId);
   const prod = production(state, nationId);
   const mpNow = (state.resources[nationId] || {}).rp || 0;
@@ -213,7 +216,7 @@ function nationCard(state, data, nationId, plan, names, monthNow) {
       const done = Math.min(prod.progress, o.ip);
       b.appendChild(el('span', 'tech-name', `${typeName(o.type)} · ${o.steps} steps`));
       b.appendChild(progressBar(done, o.ip, `${typeName(o.type)}: ${done} of ${o.ip}`));
-      b.appendChild(el('span', 'tech-figures ledger-num', `${o.ip} IP + ${o.mp} MP · ${o.left} left`));
+      b.appendChild(el('span', 'tech-figures ledger-num', `${o.ip} IP + ${o.mp} MP · ${o.left} of ${warLimit(state, data, nationId, o.type)} left`));
       typeButtons.push(b);
       list.appendChild(b);
     }

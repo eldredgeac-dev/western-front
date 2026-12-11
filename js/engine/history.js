@@ -3,6 +3,7 @@
 // (RULES.md §16), and ledger(), which gathers everything the War Office screen shows.
 // Nothing here changes how the game plays.
 
+import { gunType, gunsOf, gunsLost } from './artillery.js';
 import { currentMonth, addMonths } from './state.js';
 import { isGun } from './units.js';
 import { resourcesFor, applyDifficulty } from './resources.js';
@@ -229,6 +230,8 @@ export function ledger(state, data) {
         of: k === 'munitions' && hasEconomy(data) ? data.economy.stockCap : (full[n.id] || {})[k] || 0 })),
       units: state.units.filter((u) => u.nation === n.id).length,
       steps: stepsOf(state, data, n.id),
+      // Heavy artillery (§20): guns on the map, guns the enemy has taken
+      guns: gunType(data) ? { now: gunsOf(state, data, n.id), lost: gunsLost(state, n.id) } : null,
       bill: { month: casualties(data, lostMonth), total: casualties(data, lostTotal) },
       commander: card ? { id: card.id, name: card.name, nickname: card.nickname || null, title: card.title || null } : null,
       cannotAttack: (state.cannotAttack || {})[n.id] || null,

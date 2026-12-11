@@ -174,6 +174,7 @@ export function buyOptions(state, data, nationId, month = currentMonth(state)) {
   if (!u || month < u.from) return [];
   return u.types
     .filter((t) => unitTypeOn(data, t.type))
+    .filter((t) => !(t.from && t.from[nationId] && month < t.from[nationId]))   // a later start for some nations
     .filter((t) => purchasesLeft(state, data, nationId, t.type) > 0)
     .filter((t) => !t.needsTech || (t.needsTech[nationId] && techActive(state, data, t.needsTech[nationId], month)))
     .map((t) => ({ ...t, left: purchasesLeft(state, data, nationId, t.type) }));

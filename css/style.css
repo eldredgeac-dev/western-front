@@ -526,6 +526,7 @@ html, body {
 .map-svg .target { fill: none; stroke: var(--brass); stroke-width: max(1.4px, calc(2.6px * var(--u))); stroke-linejoin: round; }
 .map-svg .target.rail { stroke: var(--river); stroke-dasharray: calc(5px * var(--u)) calc(3px * var(--u)); stroke-opacity: 0.95; }
 /* enemy territories you can attack this phase */
+.map-svg .target.support { stroke: var(--brass); stroke-dasharray: calc(2px * var(--u)) calc(4px * var(--u)); stroke-opacity: 0.9; }
 .map-svg .target.attackable { stroke: var(--front-red); stroke-dasharray: calc(3px * var(--u)) calc(3px * var(--u)); stroke-opacity: 0.8; }
 /* Best attacks: suggestion arrows, lighter than real orders */
 .map-svg .arrow.suggest .plan-arrow { stroke-dasharray: calc(2px * var(--u)) calc(4px * var(--u)); opacity: 0.9; }

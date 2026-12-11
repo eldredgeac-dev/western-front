@@ -35,12 +35,24 @@ function gunsNextTo(state, data, side, targetId) {
   return out;
 }
 
+// The smallest barrage a nation's guns need before they support an attack (§20).
+// support.minBarrage in data/unit-types.json is a number, or { nation: number,
+// "default": number }. Without it, 1.
+export function minBarrage(data, nationId) {
+  const t = gunType(data);
+  const m = t && t.support ? t.support.minBarrage : undefined;
+  if (m && typeof m === 'object') return m[nationId] ?? m.default ?? 1;
+  return m ?? 1;
+}
+
 // Support (§20): the first gun of `side` next to the target that hasn't supported an
-// attack this month, or null. Only an attack with a barrage gets it (the caller checks).
-export function supportGun(state, data, side, targetId) {
+// attack this month, or null. With `munitions` (the attack's barrage), only a gun that
+// barrage is big enough for; without it, any unused gun.
+export function supportGun(state, data, side, targetId, munitions = null) {
   const t = gunType(data);
   if (!t || !t.support) return null;
-  return gunsNextTo(state, data, side, targetId).find((u) => (u.gunSupports || 0) < t.support.perMonth) || null;
+  return gunsNextTo(state, data, side, targetId).find((u) => (u.gunSupports || 0) < t.support.perMonth &&
+    (munitions === null || munitions >= minBarrage(data, u.nation))) || null;
 }
 
 // Defensive fire (§20): the first gun of the defending side next to the attacked
@@ -61,7 +73,7 @@ export function gunShifts(state, data, side, targetId, munitions) {
   if (!t) return [];
   const out = [];
   const name = (u) => boxName(data.map, boxesOf(data)[u.box]);
-  const sup = t.support && munitions >= 1 ? supportGun(state, data, side, targetId) : null;
+  const sup = t.support && munitions >= 1 ? supportGun(state, data, side, targetId, munitions) : null;
   if (sup) out.push({ label: `Heavy guns at ${name(sup)} (barrage fired)`, value: t.support.columns, gun: sup.id, kind: 'support' });
   const defSide = state.boxes[targetId].owner;
   const def = defSide !== side ? defenceGun(state, data, defSide, targetId) : null;
@@ -80,7 +92,10 @@ export function markGuns(state, data, plan) {
     const uses = state.gunUses = state.gunUses || {};
     const mine = uses[u.nation] = uses[u.nation] || { support: 0, defence: 0 };
     mine[g.kind] += 1;
-    if (g.kind === 'support') u.gunSupports = (u.gunSupports || 0) + 1;
+    if (g.kind === 'support') {
+      u.gunSupports = (u.gunSupports || 0) + 1;
+      gunNews(state, 'bombardment', plan.order.target, plan.side);
+    }
     else {
       u.gunDefends = (u.gunDefends || 0) + 1;
       state.resources[u.nation].munitions -= t.defensiveFire.munitions;
@@ -88,12 +103,22 @@ export function markGuns(state, data, plan) {
   }
 }
 
-// An attack that fires no barrage, next to an unused friendly gun: the order slip says
-// so ("Heavy guns idle: add a barrage to use them"). Returns the gun or null.
+// The month's Heavy artillery news for the newspaper (newspaper.js):
+// state.gunNews = [{ turn, kind: 'bombardment' | 'taken', box, side }], this month only.
+// `side` is the side the news is good for (the attacker, or the captor).
+export function gunNews(state, kind, box, side) {
+  state.gunNews = (state.gunNews || []).filter((n) => n.turn === state.turn);   // keep this month's only
+  state.gunNews.push({ turn: state.turn, kind, box, side });
+}
+
+// An attack whose barrage is too small for an unused friendly gun next to the target:
+// the order slip says so ("Heavy guns idle: fire a barrage of 1 to use them"). Returns
+// { gun, need } or null.
 export function idleSupport(state, data, side, targetId, munitions) {
   const t = gunType(data);
-  if (!t || !t.support || munitions >= 1) return null;
-  return supportGun(state, data, side, targetId);
+  if (!t || !t.support || supportGun(state, data, side, targetId, munitions)) return null;
+  const gun = supportGun(state, data, side, targetId);
+  return gun ? { gun, need: minBarrage(data, gun.nation) } : null;
 }
 
 // How deep a territory is for a side: higher = further behind its own front line.

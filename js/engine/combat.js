@@ -11,8 +11,8 @@
 import { copyState, currentMonth } from './state.js';
 import { roll2d6 } from './rng.js';
 import { indexBoxes, boxName } from './boxes.js';
-import { unitsIn, unitType, nationOf, sideOfUnit, findUnit, destroyUnit, isGun, stackRoom } from './units.js';
-import { gunShifts, markGuns, capturedWill } from './artillery.js';
+import { unitsIn, unitType, nationOf, sideOfUnit, findUnit, destroyUnit, isGun, stackRoom, sideOfNation } from './units.js';
+import { gunShifts, markGuns, capturedWill, gunNews } from './artillery.js';
 import { inSupply } from './supply.js';
 import { phaseAllows, addLog, unitLabel } from './moves.js';
 import { scheduleValue } from './resources.js';
@@ -245,7 +245,7 @@ export function planAttack(state, data, order) {
   // defender's defensive fire. Outside the trench-breaking limit; the clamp still holds.
   // (order.noGuns leaves them out: the computer uses it to rank targets for its guns.)
   plan.guns = order.noGuns ? [] : gunShifts(state, data, side, order.target, munitions);
-  for (const g of plan.guns) add(g.label, g.value);
+  for (const g of plan.guns) shifts.push({ label: g.label, value: g.value, kind: g.kind });
 
   // 3. Clamp to the table (1:2 … 4:1).
   const total = shifts.reduce((s, x) => s + x.value, 0);
@@ -376,6 +376,7 @@ function captureGun(state, data, gun, captor, moves) {
   const will = capturedWill(data);
   if (captor && state.will[captor] !== undefined && will) state.will[captor] += will;
   if (moves) moves.gunsTaken = [...(moves.gunsTaken || []), { unit: gun.id, nation: gun.nation, box: gun.box, captor, will }];
+  if (captor) gunNews(state, 'taken', gun.box, sideOfNation(data, captor));
   addLog(state, `${unitLabel(data, gun)} was captured.`);
 }
 

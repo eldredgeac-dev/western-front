@@ -103,6 +103,8 @@ DEFAULT = dict(
   ha_prog=2,                                               # France's limit +2 with the Heavy artillery programme (§19.5)
   ha_cost=(6, 1, 2),                                       # IP, MP, steps it arrives with
   ha_from=191501,                                          # first month a gun can be ordered
+  ha_from_nat=0,              # 1: historical arrival dates (GER 1915-01, GBR 1916-01, FRA 1916-07), V2.1 lever b
+  ha_minbar_e=1,              # the smallest barrage Entente guns need to support (V2.1 lever a: 2)
   ha_ger_start=0,                                          # Gate B option (c): extra German starting guns, trait kept (1 = one gun at Verdun's support row)
   ha_stack=1,                                              # 1: guns don't count towards stacking (at most 1 gun per box); 0: a gun is 1 of the 3 pieces
 )
@@ -269,6 +271,9 @@ class Game:
         return [u for u in self.at(box) if u['typ'] != 'gun']
     def fsteps(self, box): return sum(u['steps'] for u in self.fighters(box))
     def guns_at(self, box): return [u for u in self.at(box) if u['typ'] == 'gun']
+    def minbar(self, side):
+        """The smallest barrage a side's guns need before they support an attack."""
+        return self.cfg.get('ha_minbar_e', 1) if side == 'E' else 1
     def gun_for(self, side, box):
         """A friendly gun next to the target box that hasn't supported an attack this month."""
         if not self.ha(): return None
@@ -423,6 +428,7 @@ class Game:
         """V2.1 §4.3: buy a gun once the nation has planned attacks (its best attack score
         was above 0 in one of the last 2 months), under its war limit."""
         if not self.ha() or mkey(self.t) < self.cfg['ha_from']: return False
+        if self.cfg.get('ha_from_nat') and mkey(self.t) < {'GER': 191501, 'GBR': 191601, 'FRA': 191607}.get(nat, 0): return False
         if self.bought[nat]['gun'] >= self.ha_cap(nat): return False
         return any(self.topscore.get((nat, self.t - d), -1) > 0 for d in (1, 2))
     def buy_spend(self, nat, ip):
@@ -538,7 +544,7 @@ class Game:
             if over > 0: sh -= over
         sh += gas
         # V2.1 heavy artillery: outside the trench-breaking cap, still clamped below
-        if guns and mun >= 1 and self.gun_for(side, box): sh += 1
+        if guns and mun >= self.minbar(side) and self.gun_for(side, box): sh += 1
         if guns and dsteps and self.def_gun('G' if side == 'E' else 'E', box): sh -= 1
         return max(0, min(5, col + sh))
     def exp_outcome(self, col, box):
@@ -742,7 +748,7 @@ class Game:
                 att = [u for b in self.adj(tb) if self.owner[b] == s for u in self.fighters(b)
                        if u['nat'] == nat and self.in_supply(u, sm)]
                 if not att: continue
-                mn = max(1, min(self.stock.get(nat, 0) - self.cfg.get('attack_ip', 0), self.max_mun(s)))
+                mn = max(self.minbar(s), min(self.stock.get(nat, 0) - self.cfg.get('attack_ip', 0), self.max_mun(s)))
                 col = self.column(att, tb, mn, s, 0, guns=False)
                 if col is None: continue
                 col = min(5, col + 1)                      # as it would be with the guns
@@ -873,14 +879,14 @@ class Game:
                     if not sk['smart_mun']:
                         mun_opts = [self.rng.randint(0, min(mu, mmax))]
                     for mn in mun_opts:
-                        if gun_here and mn == 0 and sk['smart_mun'] and mu >= 1: continue
+                        if gun_here and mn < self.minbar(s) and sk['smart_mun'] and mu >= self.minbar(s): continue
                         col = self.column(att, tb, mn, s, gas)
                         if col is None: continue
                         mc = sk['min_col']
                         # V2c option: with shells to spare (stockpile full), a careful computer
                         # also takes attacks one column worse.
                         if self.cfg.get('spare_col') and mc <= 5 and self.stock.get(nat, 0) >= self.cfg['stock_cap'] - self.cfg.get('spare_col') + 1: mc -= 1
-                        if self.ha() and not gun_here and mn >= 1 and sk['min_col'] <= 5 and col < min(mc,5) <= col + 1:
+                        if self.ha() and not gun_here and mn >= self.minbar(s) and sk['min_col'] <= 5 and col < min(mc,5) <= col + 1:
                             # V2.1 §4.3 buying: an attack a gun would make worth doing counts as planned
                             ea_, ed_, pt_ = self.exp_outcome(col + 1, tb)
                             sc_ = pt_*((VP.get(tb) or 1)) - ea_*sk['loss_w']

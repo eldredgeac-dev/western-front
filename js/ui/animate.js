@@ -105,7 +105,9 @@ export function createPlayback(view) {
   async function playAttack(a) {
     const r = a.result;
     const words = view.describe(a);
-    if (a.munitions > 0 && !skipAll) sound('barrage');      // heard in fast mode too
+    // heard in fast mode too; louder and longer with Heavy artillery support (§20)
+    const heavy = ((r.plan || {}).guns || []).some((g) => g.kind === 'support');
+    if (a.munitions > 0 && !skipAll) sound('barrage', heavy);
     if (!view.fast()) {
       if (a.munitions > 0 && !skipAll) {
         view.mapView.puffs(a.target);

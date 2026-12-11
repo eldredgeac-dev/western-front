@@ -15,7 +15,8 @@ import { armisticeScore } from './engine/systems/will.js';
 import { warForecast } from './engine/forecast.js';
 import { unseenTelegrams, markSeen, openQuestion } from './engine/telegrams.js';
 import { showTelegram, hideTelegram, showTelegramLog } from './ui/telegram.js';
-import { unitsIn, unitType, nationOf } from './engine/units.js';
+import { unitsIn, unitType, nationOf, isGun } from './engine/units.js';
+import { minBarrage } from './engine/artillery.js';
 import { moveTargets, railTargets, phaseAllows, splitUnit, splitReason, mergeUnits, mergeReason, movableIn, groupTargets } from './engine/moves.js';
 import { beginGame, endPhase, phaseOf, submitBudget, answerEvent, answerCommander } from './engine/turn.js';
 import { onceShift, cardById, cardFacts, currentCard, unseenCardNews, markCardSeen, sackReason, sackCommander, successors, sideOfHolder } from './engine/commanders.js';
@@ -372,6 +373,7 @@ function unitRule(unit) {
   const phase = humanPhase();
   if (!phase || !phaseAllows(state, orderData(), unit, phase.kind)) return null;
   const nation = nationOf(data.engine, unit.nation);
+  if (isGun(orderData(), unit)) return gunRule(unit, phase, nation);
   if (phase.kind === 'move') {
     const rail = (state.resources[unit.nation] || {}).rail || 0;
     return `Road: up to 2 territories through your own lines (3 pieces at most where it stops). Rail: any distance through your own ` +
@@ -384,6 +386,20 @@ function unitRule(unit) {
   if (unit.attacked) return 'It has already attacked this turn.';
   if (!inSupply(state, orderData(), unit)) return 'It is out of supply, so it can\u2019t attack.';
   return 'Attack phase: tap an enemy territory next to this unit (outlined in red). Each unit attacks once a turn.';
+}
+
+// The rule for a Heavy artillery piece (RULES.md §20), in one line.
+function gunRule(unit, phase, nation) {
+  const need = minBarrage(orderData(), unit.nation);
+  const support = `Once a month it adds +1 column to one of your attacks into an enemy territory next to it ` +
+    `(outlined brass) if that attack fires a barrage of ${need} or more. Once a month it also takes \u22121 column off ` +
+    `an enemy attack into a territory next to it, for 1 munition. It can\u2019t attack or hold ground alone.`;
+  if (phase.kind === 'move') {
+    const rail = (state.resources[unit.nation] || {}).rail || 0;
+    return `Road: 1 territory. Rail: as normal (${nation.name} has ${rail} rail move${rail === 1 ? '' : 's'} left). ` +
+      `One gun per territory; guns don\u2019t count towards the 3 pieces. ${support}`;
+  }
+  return support;
 }
 
 // Why a unit has no moves right now, in plain English.
@@ -729,11 +745,23 @@ function refreshTargets() {
   if (selectedUnits.length) {
     const g = groupTargets(groupPreview(), orderData(), selectedUnits);
     const attacks = [...new Set(selectedUnits.flatMap((id) => unitAttackTargets(id)))];
-    mapView.showTargets(g.road, g.rail, attacks);
+    mapView.showTargets(g.road, g.rail, attacks, gunSupportTargets());
     return;
   }
   const phase = humanPhase();
   mapView.showTargets([], [], attackOrdersNow(phase) ? attackableBoxes(state, orderData(), phase.side) : []);
+}
+// Heavy artillery (RULES.md §20): the enemy territories next to a selected gun, which it
+// can support an attack into.
+function gunSupportTargets() {
+  const d = orderData();
+  const out = new Set();
+  for (const id of selectedUnits) {
+    const u = state.units.find((x) => x.id === id);
+    if (!u || !isGun(d, u)) continue;
+    for (const n of data.boxesById[u.box].neighbours) if (state.boxes[n].owner !== state.boxes[u.box].owner) out.add(n);
+  }
+  return [...out];
 }
 // The enemy territories a unit could attack this turn: from where it stands (after its
 // queued move), or after stepping up by road (C1: move into an enemy territory to attack).
@@ -1248,7 +1276,7 @@ function showMap() {
     playback = createPlayback({
       mapView, mapArea: $('map-area'), bar: $('playback'), barLabel: $('playback-label'), skip: $('btn-skip'),
       slip: $('playback-slip'), showBoard, lookFor, describe: describeAction, fast: () => Boolean(settings.fast),
-      focus: focusOn, sound: (name) => sound.play(name),
+      focus: focusOn, sound: (name, heavy) => sound.play(name, heavy),
     });
     $('btn-zoom-in').addEventListener('click', () => zoom.zoomIn());
     $('btn-zoom-out').addEventListener('click', () => zoom.zoomOut());

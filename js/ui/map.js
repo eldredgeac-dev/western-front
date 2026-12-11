@@ -658,8 +658,11 @@ export function createMapView(container, svg, { nations, boxNameFn, noteNameFn, 
 
   // Outline where things can happen: moveIds by road (brass), railIds by rail (river
   // blue, dashed), attackIds the enemy territories you can attack (front-red, dashed).
-  function showTargets(moveIds, railIds, attackIds = []) {
+  // supportIds: the enemy territories a selected Heavy artillery piece could support
+  // an attack into (brass, dashed).
+  function showTargets(moveIds, railIds, attackIds = [], supportIds = []) {
     targetsLayer.replaceChildren();
+    for (const id of supportIds) targetsLayer.appendChild(svgEl('use', { href: shapeRef(id), class: 'target support' }));
     for (const id of attackIds) targetsLayer.appendChild(svgEl('use', { href: shapeRef(id), class: 'target attackable' }));
     for (const id of railIds) if (!moveIds.includes(id)) targetsLayer.appendChild(svgEl('use', { href: shapeRef(id), class: 'target rail' }));
     for (const id of moveIds) targetsLayer.appendChild(svgEl('use', { href: shapeRef(id), class: 'target move' }));

@@ -18,7 +18,7 @@ import { threat } from './systems/replacements.js';
 import { eligibleAttackers, oddsPreview, resolveAttack, barrageMax } from './combat.js';
 import { next as rngNext } from './rng.js';
 import { onceShift, cardById } from './commanders.js';
-import { gunType, supportGun, gunsFallBack, touchesEnemy } from './artillery.js';
+import { gunType, supportGun, gunsFallBack, touchesEnemy, minBarrage } from './artillery.js';
 import { inSupply } from './supply.js';
 
 const boxesOf = (data) => indexBoxes(data.map);
@@ -196,7 +196,7 @@ export function gunTargets(state, data, side, n = 3) {
       const units = s.units.filter((u) => u.nation === nation && !isGun(d, u) && boxesOf(d)[target].neighbours.includes(u.box) &&
         s.boxes[u.box].owner === side && inSupply(s, d, u)).map((u) => u.id);
       if (!units.length) continue;
-      const mun = Math.max(1, Math.min(((s.resources[nation] || {}).munitions || 0) - ipCost, barrageMax(d, month, s, side)));
+      const mun = Math.max(minBarrage(d, nation), Math.min(((s.resources[nation] || {}).munitions || 0) - ipCost, barrageMax(d, month, s, side)));
       const odds = oddsPreview(s, d, { target, units, munitions: mun, noGuns: true, extraShifts: [{ label: 'guns', value: sup.columns }] });
       if (odds.plan.ratioColumn === null || odds.plan.ratioColumn < 0) continue;
       const box = boxesOf(d)[target];
@@ -302,7 +302,7 @@ export function recordPlanned(state, data, side) {
       if (!units.length) continue;
       const plain = scoreAttack(s, d, side, nation, target, units, mun, skill);
       if (plain) notePlanned(state, nation, plain.score);
-      if (mun >= 1 && !supportGun(s, d, side, target)) {
+      if (mun >= minBarrage(d, nation) && !supportGun(s, d, side, target)) {
         const withGun = scoreAttack(s, d, side, nation, target, units, mun, skill, false, [{ label: 'guns', value: sup }]);
         if (withGun) notePlanned(state, nation, withGun.score);
       }
@@ -428,12 +428,15 @@ export function aiAttack(state, data, side, record = null) {
         const maxMun = Math.min(res.munitions - ipCost, barrageMax(data, month, state, side));
         // Heavy artillery (§20, V2-PLAN §4.3): with a gun next to the target, always
         // fire a barrage of at least 1, so the gun counts
-        const gunNear = maxMun >= 1 && Boolean(supportGun(state, data, side, target));
+        // (the smallest barrage its guns need, minBarrage)
+        const near = supportGun(state, data, side, target);
+        const need = near ? minBarrage(data, near.nation) : 1;
+        const gunNear = Boolean(near) && maxMun >= need;
         const sup = ((gunType(data) || {}).support || {}).columns || 0;
-        for (let mun = gunNear ? 1 : 0; mun <= maxMun; mun++) {
+        for (let mun = gunNear ? need : 0; mun <= maxMun; mun++) {
           const s = scoreAttack(state, data, side, nation, target, units, mun, skill, cardShift);
           // planned attacks for buying guns: one a gun's +1 would make worth taking counts
-          if (!s && sup && !gunNear && mun >= 1 && guard === 0) {
+          if (!s && sup && !gunNear && mun >= minBarrage(data, nation) && guard === 0) {
             const g = scoreAttack(state, data, side, nation, target, units, mun, skill, cardShift, [{ label: 'guns', value: sup }]);
             if (g) notePlanned(state, nation, g.score);
           }

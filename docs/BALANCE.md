@@ -807,3 +807,48 @@ Verdun lane's support row, with the 1915 Heavy howitzers trait kept (`ha_ger_sta
 Standard vs Standard **36 / 52 / 12**, Expert vs Expert 24 / 64 / 12, captures 16.7 / 13.0
 / 15.5 / 9.7 (**+17%** / +14% / +3% in 1915–17), the reckless Entente 31%. It failed the
 tests Alex set (Germany 40–48%, captures within ±15%), so **plain B 3/3/2/0** was chosen.
+
+### V2.1 in the game (Version 12.3, 11 December 2026): built, **switched off**
+Plain B 3/3/2/0 is built in the game engine (RULES.md §20) and tested, but ships with
+`"enabled": false` because the engine leans hard to the Entente with it on. 200 fixed-seed
+wars a row (`tools/js-par.mjs` with the data changed), Standard vs Standard; "today" is
+the game with guns off (Version 12.2's play). The simulator rows are 600 wars
+(`tools/artillery.py heavy_art=B ha_capset=3320 ha_stack=1 …`).
+
+| Setting | Engine G / E / D | Engine captures 1915 / 16 / 17 | Simulator G / E / D | Simulator captures 1915 / 16 / 17 |
+|---|---|---|---|---|
+| Today (no guns) | 34 / 56 / 11 | 16.2 / 19.3 / 16.2 | 39 / 45 / 17 (`heavy_art=''`, 200 wars) | in the V2.1 table above |
+| B as built | **22 / 69 / 9** | 17.3 / 22.3 / 19.0 (+7 / +16 / +17%) | 40 / 46 / 15 | 14.4 / 11.3 / 15.5 |
+| (a) Entente support needs a barrage of 2 | 26 / 64 / 11 | 17.3 / 21.6 / 18.4 | 37 / 45 / 18 | 14.4 / 11.2 / 15.7 |
+| (b) historical arrival dates | 28 / 62 / 11 | 17.3 / 20.7 / 17.8 | 41 / 46 / 13 | 14.4 / 11.0 / 15.3 |
+| (c) both | 28 / 63 / 10 | 17.3 / 20.8 / 17.8 | 41 / 46 / 13 | 14.4 / 11.0 / 15.3 |
+
+Healthy range: each side 35–55%, draws under 25%, captures 1915–17 within ±15% of today.
+**None passes in the engine** (Germany 22–28%); in the simulator all four pass. Even the
+engine with no guns is just outside (Entente 56%).
+
+**Why the two disagree** (30–45 minutes comparing the computers, as Alex asked): both buy
+about the same guns each year (engine, guns on the map each June: Germany 0.35 / 1.44 /
+1.22 / 1.09 for 1915–18, France 0 / 0.77 / 2.48 / 3.90, Britain 0 / 0.45 / 1.23 / 1.55;
+simulator Germany 0 / 1.3 / 1.5 / 1.55, France 0 / 0.49 / 2.2 / 4.1, Britain 0 / 0.17 /
+0.94 / 1.5) and use the same barrage rule. The difference is what the guns do to the
+Entente's attacks:
+
+| Entente attacks a year | 1915 | 1916 | 1917 | 1918 |
+|---|---|---|---|---|
+| Engine, no guns | 10.5 | 14.9 | 10.5 | 6.2 |
+| Engine, guns | 11.0 | 17.3 | 12.9 | 7.5 |
+| Simulator, no guns | 9.0 | 8.7 | 9.4 | 6.8 |
+| Simulator, guns | 8.9 | 8.9 | 9.8 | 7.1 |
+
+The engine's Entente already attacks much more readily in 1916 (the old gap, DECISIONS.md
+question 4), so the gun's +1 lifts many more of its attacks over the 2:1 minimum. Taking
+the Entente's guns away (limits FRA 0, GBR 0) gives 37 / 53 / 10, and even 1 gun each gives
+23 / 68 / 10, so it is the Entente's support, not Germany's guns or defensive fire
+(defensive fire off: almost no change). Other engine tries: all limits 2 gave 19 / 70 / 12;
+guns counting for stacking 26 / 64 / 11; France 2 / Britain 1, 23 / 65 / 13.
+
+**Next:** close the engine's 1916–17 Entente eagerness first, then switch the guns on
+(`"enabled": true` in `data/unit-types.json`) and re-run. Both levers stay available:
+`support.minBarrage` per nation in `data/unit-types.json` and `units.types[].from` per
+nation in `data/economy.json`; in the simulator, `ha_minbar_e=2` and `ha_from_nat=1`.

@@ -64,7 +64,8 @@ export function monthDigest(state, data) {
   const telegrams = new Set((state.telegrams || []).filter((t) => t.month === month).map((t) => t.key));
   const events = new Set((state.eventsDone || []).filter((id) => id.endsWith(month)).map((id) => id.slice(0, -month.length)));
   const commanders = (state.cardNews || []).filter((x) => x.month === month && x.how !== 'start');
-  return { month, turn: state.turn, battles, telegrams, events, commanders, over: Boolean(state.over), result: state.result || null };
+  const guns = (state.gunNews || []).filter((n) => n.turn === state.turn);   // Heavy artillery (§20)
+  return { month, turn: state.turn, battles, telegrams, events, commanders, guns, over: Boolean(state.over), result: state.result || null };
 }
 
 // ---------------------------------------------------------------- the headline
@@ -108,6 +109,13 @@ export function chooseHeadline(digest, state, data, reader) {
     const b = [...taken].sort((p, q) => q.stepsLost - p.stepsLost)[0];
     return { type: 'box-captured', variant: ours(b.side), values: box(b.box) };
   }
+  // 4b. Heavy artillery (§20): enemy guns taken, then a great bombardment
+  const guns = digest.guns || [];
+  const gunType_ = H.types.find((t) => t.id === 'guns');
+  const taken_ = guns.find((n) => n.kind === 'taken');
+  if (gunType_ && taken_) return { type: 'guns', variant: `taken-${ours(taken_.side)}`, values: box(taken_.box) };
+  const bomb = guns.find((n) => n.kind === 'bombardment');
+  if (gunType_ && bomb) return { type: 'guns', variant: `bombardment-${ours(bomb.side)}`, values: box(bomb.box) };
   // 5. the biggest battle
   if (digest.battles.length) {
     const b = [...digest.battles].sort((p, q) => q.stepsLost - p.stepsLost)[0];
