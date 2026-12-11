@@ -65,7 +65,7 @@ for the *why*). **The code must match this file**, and so must the simulator,
 ## 3. Starting forces (August 1914) [tuned]
 | Where | Pieces |
 |---|---|
-| Rhineland | Germany: 11 infantry, 2 artillery, 1 cavalry |
+| Rhineland | Germany: 10 infantry, 2 artillery, 1 cavalry |
 | Alsace-Lorraine | Germany: 3 infantry, 1 artillery |
 | Berlin | Germany: 4 infantry |
 | East Prussia | Germany: 4 infantry, 1 artillery |
@@ -76,7 +76,7 @@ for the *why*). **The code must match this file**, and so must the simulator,
 | Paris | France: 2 infantry, 1 artillery |
 | Picardy | France: 1 infantry, 1 cavalry |
 | Champagne | France: 2 infantry, 1 artillery |
-| Lorraine and Verdun | France: 4 infantry, 1 artillery |
+| Lorraine and Verdun | France: 5 infantry, 1 artillery |
 | Burgundy | France: 2 infantry |
 | London | Britain: 2 infantry, 1 artillery (the BEF) |
 | Egypt | Britain: 1 infantry |
@@ -272,7 +272,7 @@ the Central Powers move.
 | **Greece joins** (new) | Summer 1917 | Greece and its 2 infantry join the Entente. |
 | **Unrestricted U-boats** (Germany's choice) | From Spring 1917, every turn until chosen | U-boat raids cost double, and **the US joins 2 turns later**. If never chosen, the US joins in Autumn 1918 anyway. [design] |
 | **The United States joins** | 2 turns after unrestricted U-boats, or Autumn 1918 | 10 PP a turn; pieces arrive at a French or British port. |
-| **Russian revolution** | From Spring 1917 | Checked every turn. It starts if Russia holds **3 or fewer** of its 6 territories, **or** its income (without the revolution) is below **7**, **or** its morale is **2 or lower** (the last is new). **February:** Russia loses 3 PP a turn. **October**, 2 turns later if the condition still holds: Russia leaves the war, and the Central Powers take Russian Poland and the Baltic (Germany) and Ukraine (Austria-Hungary). [design] |
+| **Russian revolution** | From Spring 1917 | Checked every turn. It starts if Russia holds **3 or fewer** of its 6 territories, **or** its income (without the revolution) is below **7**. **February:** Russia loses 3 PP a turn. **October**, 2 turns later if the condition still holds: Russia leaves the war, and the Central Powers take Russian Poland and the Baltic (Germany) and Ukraine (Austria-Hungary). [design] |
 | **French mutinies** | From Spring 1916 | After any turn in which France lost **4 or more** pieces attacking, France can't attack the next turn. [tuned: the design said 6, which almost never happened with one round a turn] |
 | **The Kaiser's battle** | Spring 1918 | If Russia is out of the war: Germany gets 4 PP, and one German attack in the West this turn has stormtroopers. [design] |
 

@@ -512,7 +512,7 @@ def revolution(g):
     tr = e['trigger']
     held = sum(1 for t in tr['of'] if g.owner[t] == 'rus' and t not in g.contested)
     inc = g.income('rus') - g.ppmod['rus']
-    hit = held <= tr['holdsAtMost'] or inc < tr['incomeBelow'] or g.morale['rus'] <= tr['moraleAtMost']
+    hit = held <= tr['holdsAtMost'] or inc < tr['incomeBelow']
     if g.rev_stage == 0 and hit:
         g.rev_stage = 1; g.rev_turn = now; g.ppmod['rus'] += e['february']['ppPerTurn']
         g.fired['revolution-february'] = now; g.log("February revolution")
@@ -728,7 +728,7 @@ def sources_for(g, target, side, avail):
     for s in near:
         for m in g.nbrs(s, side):
             if m != target and m not in near and g.tside(m) == side and m not in g.contested: two.add(m)
-    for s in two:
+    for s in sorted(two):
         out += [(s, p) for p in avail.get(s, []) if p[1] in ('cav', 'tank', 'air')]
     return out
 
@@ -892,7 +892,7 @@ def ai_moves(g, side):
                       key=lambda t: need[t] - have[t], reverse=True)
     for dst in deficits:
         reach = connected(g, dst, side)
-        donors = sorted([t for t in reach if t in need and have[t] > need[t]], key=lambda t: have[t] - need[t], reverse=True)
+        donors = sorted([t for t in sorted(reach) if t in need and have[t] > need[t]], key=lambda t: have[t] - need[t], reverse=True)
         for src in donors:
             for (n, u) in movable(src):
                 if have[dst] >= need[dst] or have[src] <= need[src]: break
@@ -1122,10 +1122,12 @@ def report(data, gs):
     out.append(f"| Draw (negotiated peace) | {pct(W['draw'], N)} | 10–25% |")
     how = Counter((g.result[0], g.result[1]) for g in gs)
     out.append("\n| How it ended | Wars |\n|---|---|")
+    V = data.rules['victory']; hi, lo = V['cpWinAtLeast'], V['ententeWinAtMost']
+    mid = f"{lo + 1}" if hi - lo == 2 else f"{lo + 1}–{hi - 1}"
     names = {('cp', 'capitals'): 'CP: Paris and another capital', ('cp', 'collapse'): 'CP: France and Russia out',
-             ('cp', 'armistice'): 'CP: 8+ cities at the armistice', ('entente', 'berlin'): 'Entente: Berlin taken',
+             ('cp', 'armistice'): f'CP: {hi}+ cities at the armistice', ('entente', 'berlin'): 'Entente: Berlin taken',
              ('entente', 'collapse'): 'Entente: Austria-Hungary and the Ottomans out',
-             ('entente', 'armistice'): 'Entente: 5 or fewer cities at the armistice', ('draw', 'armistice'): 'Draw: 6–7 cities'}
+             ('entente', 'armistice'): f'Entente: {lo} or fewer cities at the armistice', ('draw', 'armistice'): f'Draw: {mid} cities'}
     for k, v in names.items(): out.append(f"| {v} | {pct(how[k], N)} |")
     avg_t = sum(g.end_turn + 1 for g in gs) / N
     out.append(f"\nAverage length: {avg_t:.1f} of {len(data.turns)} turns. "
@@ -1163,7 +1165,7 @@ def report(data, gs):
           ('US enters before 1918 (healthy 40–80%)', lambda g: g.fired.get('usa-joins', 99) < data.T('1918-spring')),
           ('US enters at all', lambda g: 'usa-joins' in g.fired),
           ('Russian revolution, February (healthy 40–80%)', lambda g: 'revolution-february' in g.fired),
-          ('Russia leaves the war (October)', lambda g: 'revolution-october' in g.fired or 'collapse-rus' in g.fired),
+          ('Russia leaves the war (October revolution or morale 0)', lambda g: 'revolution-october' in g.fired or 'collapse-rus' in g.fired),
           ("The Kaiser's battle", lambda g: 'kaisers-battle' in g.fired),
           ('French mutinies', lambda g: 'mutinies' in g.fired),
           ('High Seas Fleet sorties (a Jutland)', lambda g: 'jutland' in g.fired),

@@ -199,8 +199,7 @@
      "ukraine",
      "caucasus"
     ],
-    "incomeBelow": 7,
-    "moraleAtMost": 2
+    "incomeBelow": 7
    },
    "february": {
     "ppPerTurn": -3,

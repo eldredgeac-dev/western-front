@@ -229,6 +229,21 @@ Do one milestone per Claude Code session. For each one:
 
 ---
 
+## Version 3: "The Great War" (docs/V3-DESIGN.md)
+The redesign along the lines of Axis & Allies: all of Europe, dice for every piece, 14
+turns. It replaces the V2 plan's direction. Version 12.5 stays live until Gate F. Build
+one milestone at a time (V3-DESIGN.md §12) and stop at every gate.
+
+- [x] **G0 Rules and data** — `docs/RULES-V3.md`, `data/v3/` (map, units, research,
+  events, nations, rules, scenario-1914, ai), `tools/gwsim.py`, `docs/BALANCE-V3.md`.
+  The §11 healthy ranges pass on two seeds of 1,000 wars.
+  **Waiting for Gate A:** Alex approves the rules summary and the "Decisions to check"
+  in BALANCE-V3.md.
+- [ ] G1 Map (Gate B) · G2 Engine · G3 Playable UI (Gate C) · G4 Computer opponent ·
+  G5 Story layer (Gate D) · G6 Polish and balance (Gate E) · G7 Switch over (Gate F)
+
+---
+
 ## Version 2 (docs/V2-PLAN.md)
 The plan is in `docs/V2-PLAN.md`. One milestone at a time, in order, and stop at every
 **gate** for Alex's decision. Every rule change follows V2-PLAN.md §1: design, simulator

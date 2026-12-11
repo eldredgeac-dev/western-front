@@ -1,42 +1,236 @@
 {
-  "_about": "V3 computer opponent settings (docs/RULES-V3.md §12). 'openings' are the opening strategies: 'weights' say how much each front matters to the attack and buy plans until 'until' (then all fronts count by pressure). 'choices' answers the events for that opening. 'buy' is each nation's usual mix (shares of PP); 'research' is each nation's order of preference with the earliest turn it starts. 'levels' are the difficulty levels: bonus PP a turn for each major nation of the computer's side, and how sure it wants to be before attacking.",
-  "openings": {
-    "cp": [
-      {"id": "schlieffen", "name": "Schlieffen: through Belgium", "until": "1915-autumn", "choices": {"schlieffen": "belgium"}, "weights": {"west": 3.0, "east": 1.0, "balkans": 1.0, "italy": 1.0, "middle-east": 0.6}},
-      {"id": "straight", "name": "Straight at France", "until": "1915-autumn", "choices": {"schlieffen": "france"}, "weights": {"west": 2.5, "east": 1.2, "balkans": 1.0, "italy": 1.0, "middle-east": 0.6}},
-      {"id": "east", "name": "East first", "until": "1916-spring", "choices": {"schlieffen": "france"}, "weights": {"west": 0.6, "east": 3.0, "balkans": 1.6, "italy": 1.0, "middle-east": 0.8}}
-    ],
-    "entente": [
-      {"id": "west", "name": "Offensive in the West", "until": "1915-autumn", "weights": {"west": 3.0, "east": 1.0, "balkans": 1.0, "italy": 1.0, "middle-east": 0.6}},
-      {"id": "steamroller", "name": "The Russian steamroller", "until": "1915-autumn", "weights": {"west": 1.0, "east": 3.0, "balkans": 1.5, "italy": 1.0, "middle-east": 0.8}},
-      {"id": "periphery", "name": "Knock away the props (Gallipoli and the Balkans)", "until": "1916-autumn", "weights": {"west": 1.0, "east": 1.2, "balkans": 2.0, "italy": 1.5, "middle-east": 3.0}}
-    ]
-  },
-  "buy": {
-    "default": {"inf": 0.55, "art": 0.45},
-    "ger": {"inf": 0.5, "art": 0.4, "air": 0.1, "subs": 0.0},
-    "gbr": {"inf": 0.45, "art": 0.4, "tank": 0.15},
-    "fra": {"inf": 0.45, "art": 0.4, "tank": 0.15},
-    "rus": {"inf": 0.7, "art": 0.3},
-    "aut": {"inf": 0.6, "art": 0.4},
-    "ott": {"inf": 0.8, "art": 0.2},
-    "ita": {"inf": 0.6, "art": 0.4},
-    "usa": {"inf": 0.6, "art": 0.4},
-    "minor": {"inf": 1.0}
-  },
-  "research": {
-    "ger": [["gas", "1915-spring"], ["stormtroopers", "1916-autumn"], ["barrage", "1916-spring"], ["aircraft", "1916-spring"]],
-    "gbr": [["tanks", "1915-autumn"], ["convoys", "1916-autumn"], ["barrage", "1916-spring"], ["aircraft", "1916-summer"]],
-    "fra": [["barrage", "1915-autumn"], ["aircraft", "1916-spring"], ["tanks", "1916-spring"], ["gas", "1915-summer"]],
-    "rus": [["gas", "1916-spring"]],
-    "aut": [["gas", "1916-spring"]],
-    "ita": [["barrage", "1916-autumn"]],
-    "ott": []
-  },
-  "levels": [
-    {"id": "recruit", "name": "Recruit", "bonusPP": -2, "minChance": 0.55},
-    {"id": "regular", "name": "Regular", "bonusPP": 0, "minChance": 0.45},
-    {"id": "veteran", "name": "Veteran", "bonusPP": 2, "minChance": 0.40},
-    {"id": "field-marshal", "name": "Field Marshal", "bonusPP": 4, "minChance": 0.35}
+ "_about": "V3 computer opponent settings (docs/RULES-V3.md §12). 'openings' are the opening strategies: 'weights' say how much each front matters to the attack and buy plans until 'until' (then all fronts count by pressure). 'choices' answers the events for that opening. 'buy' is each nation's usual mix (shares of PP); 'research' is each nation's order of preference with the earliest turn it starts. 'levels' are the difficulty levels: bonus PP a turn for each major nation of the computer's side, and how sure it wants to be before attacking.",
+ "openings": {
+  "cp": [
+   {
+    "id": "schlieffen",
+    "name": "Schlieffen: through Belgium",
+    "until": "1915-autumn",
+    "choices": {
+     "schlieffen": "belgium"
+    },
+    "weights": {
+     "west": 3.0,
+     "east": 1.0,
+     "balkans": 1.0,
+     "italy": 1.0,
+     "middle-east": 0.6
+    }
+   },
+   {
+    "id": "straight",
+    "name": "Straight at France",
+    "until": "1915-autumn",
+    "choices": {
+     "schlieffen": "france"
+    },
+    "weights": {
+     "west": 2.5,
+     "east": 1.2,
+     "balkans": 1.0,
+     "italy": 1.0,
+     "middle-east": 0.6
+    }
+   },
+   {
+    "id": "east",
+    "name": "East first",
+    "until": "1916-spring",
+    "choices": {
+     "schlieffen": "france"
+    },
+    "weights": {
+     "west": 1.0,
+     "east": 2.5,
+     "balkans": 1.5,
+     "italy": 1.0,
+     "middle-east": 0.8
+    }
+   }
+  ],
+  "entente": [
+   {
+    "id": "west",
+    "name": "Offensive in the West",
+    "until": "1915-autumn",
+    "weights": {
+     "west": 3.0,
+     "east": 1.0,
+     "balkans": 1.0,
+     "italy": 1.0,
+     "middle-east": 0.6
+    }
+   },
+   {
+    "id": "steamroller",
+    "name": "The Russian steamroller",
+    "until": "1915-autumn",
+    "weights": {
+     "west": 1.0,
+     "east": 3.0,
+     "balkans": 1.5,
+     "italy": 1.0,
+     "middle-east": 0.8
+    }
+   },
+   {
+    "id": "periphery",
+    "name": "Knock away the props (Gallipoli and the Balkans)",
+    "until": "1916-autumn",
+    "weights": {
+     "west": 1.5,
+     "east": 1.2,
+     "balkans": 1.5,
+     "italy": 1.2,
+     "middle-east": 2.5
+    }
+   }
   ]
+ },
+ "buy": {
+  "default": {
+   "inf": 0.55,
+   "art": 0.45
+  },
+  "ger": {
+   "inf": 0.5,
+   "art": 0.4,
+   "air": 0.1,
+   "subs": 0.0
+  },
+  "gbr": {
+   "inf": 0.45,
+   "art": 0.4,
+   "tank": 0.15
+  },
+  "fra": {
+   "inf": 0.45,
+   "art": 0.4,
+   "tank": 0.15
+  },
+  "rus": {
+   "inf": 0.7,
+   "art": 0.3
+  },
+  "aut": {
+   "inf": 0.6,
+   "art": 0.4
+  },
+  "ott": {
+   "inf": 0.8,
+   "art": 0.2
+  },
+  "ita": {
+   "inf": 0.6,
+   "art": 0.4
+  },
+  "usa": {
+   "inf": 0.6,
+   "art": 0.4
+  },
+  "minor": {
+   "inf": 1.0
+  }
+ },
+ "research": {
+  "ger": [
+   [
+    "gas",
+    "1915-spring"
+   ],
+   [
+    "stormtroopers",
+    "1916-autumn"
+   ],
+   [
+    "barrage",
+    "1916-spring"
+   ],
+   [
+    "aircraft",
+    "1916-spring"
+   ]
+  ],
+  "gbr": [
+   [
+    "tanks",
+    "1915-autumn"
+   ],
+   [
+    "convoys",
+    "1916-autumn"
+   ],
+   [
+    "barrage",
+    "1916-spring"
+   ],
+   [
+    "aircraft",
+    "1916-summer"
+   ]
+  ],
+  "fra": [
+   [
+    "barrage",
+    "1915-autumn"
+   ],
+   [
+    "aircraft",
+    "1916-spring"
+   ],
+   [
+    "tanks",
+    "1916-spring"
+   ],
+   [
+    "gas",
+    "1915-summer"
+   ]
+  ],
+  "rus": [
+   [
+    "gas",
+    "1916-spring"
+   ]
+  ],
+  "aut": [
+   [
+    "gas",
+    "1916-spring"
+   ]
+  ],
+  "ita": [
+   [
+    "barrage",
+    "1916-autumn"
+   ]
+  ],
+  "ott": []
+ },
+ "levels": [
+  {
+   "id": "recruit",
+   "name": "Recruit",
+   "bonusPP": -2,
+   "minChance": 0.55
+  },
+  {
+   "id": "regular",
+   "name": "Regular",
+   "bonusPP": 0,
+   "minChance": 0.45
+  },
+  {
+   "id": "veteran",
+   "name": "Veteran",
+   "bonusPP": 2,
+   "minChance": 0.4
+  },
+  {
+   "id": "field-marshal",
+   "name": "Field Marshal",
+   "bonusPP": 4,
+   "minChance": 0.35
+  }
+ ]
 }

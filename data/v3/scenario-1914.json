@@ -19,7 +19,7 @@
  "units": {
   "rhineland": {
    "ger": {
-    "inf": 11,
+    "inf": 10,
     "art": 2,
     "cav": 1
    }
@@ -94,7 +94,7 @@
   },
   "lorraine": {
    "fra": {
-    "inf": 4,
+    "inf": 5,
     "art": 1
    }
   },

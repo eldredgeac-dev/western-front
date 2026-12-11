@@ -352,7 +352,7 @@ The facts behind `data/v3/` (docs/RULES-V3.md). Each line says what the game doe
   and Belgium 9), because they mix reserve and Territorial divisions.
   → In the game, one infantry piece stands for very roughly 4–6 divisions. The Central
   Powers start with more pieces than their division count alone would give
-  (Germany 23 infantry, Austria-Hungary 13, against France 11 and Russia 15). That stands
+  (Germany 22 infantry, Austria-Hungary 13, against France 12 and Russia 15). That stands
   for what the dice can't show: Germany's heavy howitzers (above), its railways, and
   Russia's shortages of guns and shells. These numbers were **tuned** with
   `tools/gwsim.py` (BALANCE-V3.md), not taken straight from the table.
