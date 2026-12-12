@@ -19,6 +19,7 @@
   <ul id="list"></ul>
   <script type="module">
     import { runAll } from './tests.js';
+    import { runV3 } from './v3-tests.js';
     // The browser downloads the data files (paths are relative to the project folder).
     const load = async (f) => {
       const r = await fetch('../' + f);
@@ -26,6 +27,7 @@
       return r;
     };
     const results = await runAll(async (f) => (await load(f)).json(), async (f) => (await load(f)).text());
+    results.push(...await runV3(async (f) => (await load(f)).json()));
     const failed = results.filter((r) => !r.ok).length;
     const summary = document.getElementById('summary');
     summary.textContent = failed === 0

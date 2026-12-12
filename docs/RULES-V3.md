@@ -385,3 +385,36 @@ Hindenburg and Ludendorff (+1 rail move in the East), Pétain (French infantry d
 everywhere in France), Haig (British attacks may fight an extra round, which costs
 morale), Brusilov (one Russian attack a year ignores "dug in"). Their numbers will be
 set, and the simulator re-run, in milestone G5.
+
+## 14. Details the engine had to decide (G2, to confirm)
+The engine (`v3/js/engine/`, milestone G2) follows this file. Where the rules were
+silent it does the following. Each line is **(new, G2)**: Alex hasn't approved these yet.
+The simulator plays the same way wherever it matters.
+
+- **Pieces in a battle stay there.** Pieces in a contested territory can't make attack
+  moves elsewhere. The attacker leaves only by withdrawing (§6.4); the defender may
+  move pieces out in its other moves.
+- **A territory taken this turn** doesn't count as "your own side's territory" for the
+  first step of a cavalry or tank move until the next turn.
+- **Aircraft** fly over any territory that isn't neutral or contested. Attacking
+  aircraft are lost if every attacking ground piece falls (they have nowhere to land).
+  Ground pieces are infantry, artillery, cavalry and tanks.
+- **Defenders who withdraw everyone** from a contested territory lose it at once to the
+  attackers still there.
+- **Ships** that fought in a sea battle can't move in the other moves. Only nations that
+  may attack this turn open fire in a sea battle their side starts (Britain before
+  Autumn 1914; France during a mutiny).
+- **Mutinies** stop French attack moves and landings. French pieces already in a battle
+  keep fighting.
+- **Gas and stormtroopers** need some of that nation's infantry in the attack. The
+  Kaiser's battle's stormtroopers are a second, free use in the West: with the research
+  as well, Germany may have two stormtrooper attacks that turn.
+- **Unplaced pieces** (no free home territory, or the only port lost) are paid back.
+- **Brest-Litovsk:** allied pieces standing on land Russia gives up move to the nearest
+  territory of their own side.
+- **The Channel crossing** works for either side's land pieces while no enemy
+  dreadnought is in the Channel (as §2 is written). map.json's note says "while the
+  Entente controls the Channel"; tell me if only the Entente should cross.
+- **United States pieces** may arrive at any British or French port, which includes
+  Alexandria (Egypt) as well as London, Picardy and Marseille. Tell me if it should be
+  only those three.

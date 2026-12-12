@@ -147,5 +147,15 @@
     "ott"
    ]
   }
+ },
+ "dice": {
+  "_about": "What pieces hit on in special cases (RULES-V3 §4-§6). A die hits on this number or lower.",
+  "artilleryMax": 4,
+  "supportedInfantry": 2,
+  "cavalryAgainstDugIn": 1,
+  "stormtroopers": 2,
+  "bombard": 3,
+  "barrageBonus": 1,
+  "spottingBonus": 1
  }
 }
