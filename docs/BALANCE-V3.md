@@ -147,7 +147,7 @@ for a first game. Tune at G6 with real play.
    "East first" and Gallipoli openings spread their effort more; the Russian revolution
    uses the design's trigger exactly (an extra morale trigger I tried put it at 80%).
 
-## Decisions to check at Gate A
+## Decisions approved at Gate A (12 December 2026)
 These fill gaps the design left open, or change a design number. Each is marked (new) or
 [tuned] in RULES-V3.md.
 

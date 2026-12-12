@@ -7,8 +7,8 @@ for the *why*). **The code must match this file**, and so must the simulator,
 - Numbers tagged **[tuned]** were set by running the simulator (docs/BALANCE-V3.md).
   Change them there first.
 - Numbers tagged **[design]** come straight from V3-DESIGN.md.
-- Lines marked **(new)** fill a gap the design left open. They are listed for Alex at
-  Gate A (BALANCE-V3.md, "Decisions to check").
+- Lines marked **(new)** fill a gap the design left open. Alex approved them at Gate A,
+  12 December 2026 (BALANCE-V3.md, "Decisions approved at Gate A").
 - The data lives in `data/v3/` (docs/DATA.md, "V3 data files").
 
 ---

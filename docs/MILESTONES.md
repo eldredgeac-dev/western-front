@@ -237,8 +237,8 @@ one milestone at a time (V3-DESIGN.md §12) and stop at every gate.
 - [x] **G0 Rules and data** — `docs/RULES-V3.md`, `data/v3/` (map, units, research,
   events, nations, rules, scenario-1914, ai), `tools/gwsim.py`, `docs/BALANCE-V3.md`.
   The §11 healthy ranges pass on two seeds of 1,000 wars.
-  **Waiting for Gate A:** Alex approves the rules summary and the "Decisions to check"
-  in BALANCE-V3.md.
+  **Gate A passed (12 December 2026):** Alex approved the rules summary and all the
+  "Decisions to check" in BALANCE-V3.md.
 - [ ] G1 Map (Gate B) · G2 Engine · G3 Playable UI (Gate C) · G4 Computer opponent ·
   G5 Story layer (Gate D) · G6 Polish and balance (Gate E) · G7 Switch over (Gate F)
 
