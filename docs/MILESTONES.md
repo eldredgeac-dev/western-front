@@ -239,7 +239,13 @@ one milestone at a time (V3-DESIGN.md §12) and stop at every gate.
   The §11 healthy ranges pass on two seeds of 1,000 wars.
   **Gate A passed (12 December 2026):** Alex approved the rules summary and all the
   "Decisions to check" in BALANCE-V3.md.
-- [ ] G1 Map (Gate B) · G2 Engine · G3 Playable UI (Gate C) · G4 Computer opponent ·
+- [ ] **G1 Map** — `tools/build-map-europe.mjs` draws `img/map-europe.svg` from Natural
+  Earth with the 1914 borders and writes the anchors and front viewBoxes into
+  `data/v3/map.json`; `v3-preview.html` shows it. The whole-Europe view is an overview;
+  pieces are played in six front views, where every territory is at least 44 px. Two
+  neighbour pairs added (Berlin–Vienna, Silesia–East Prussia; BALANCE-V3.md).
+  **Waiting for Gate B.**
+- [ ] G2 Engine · G3 Playable UI (Gate C) · G4 Computer opponent ·
   G5 Story layer (Gate D) · G6 Polish and balance (Gate E) · G7 Switch over (Gate F)
 
 ---
@@ -386,6 +392,11 @@ milestone in brackets, confirm the fix, then update RULES.md and the code togeth
       DECISIONS.md 121.)*
 
 ## Later ideas
+- **V3, G6:** Italy and the Balkans decide 0% of wars in the simulator (BALANCE-V3.md).
+  Look at that in the polish and balance milestone, not before.
+- **V3 map:** Bulgaria's Aegean coast (Thrace, 1913–19) touches the Mediterranean, but
+  map.json doesn't list it as a coast. It changes nothing yet; check when ports and
+  landings are built (G2).
 - Let the player choose which unit takes each step loss (see pending fix 10).
 - Let the player choose where their own RP go (repairs and rebuilds) on the Nations
   screen. For now they're spent automatically, as the computer does (DECISIONS.md 30).

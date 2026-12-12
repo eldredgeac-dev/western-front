@@ -1,0 +1,64 @@
+/* The V3 map preview (v3-preview.html). Colours are docs/STYLE.md's palette only. */
+@font-face { font-family: "IM Fell English"; src: url("../fonts/im-fell-english.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "IM Fell English"; src: url("../fonts/im-fell-english-italic.woff2") format("woff2"); font-style: italic; font-display: swap; }
+@font-face { font-family: "IM Fell English SC"; src: url("../fonts/im-fell-english-sc.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Source Serif 4"; src: url("../fonts/source-serif-4.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Source Serif 4"; src: url("../fonts/source-serif-4-semibold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Playfair Display"; src: url("../fonts/playfair-display-bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+:root {
+  --paper: #E8DCC0; --paper-dark: #D6C7A3; --ink: #2B241C; --ink-faded: #6E6253;
+  --leather: #221D18; --leather-light: #2E2721; --brass: #B08D57; --telegram: #F1E6C8;
+  --front-red: #8E1B1B;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--leather); color: var(--telegram); }
+body { font-family: "Source Serif 4", Georgia, serif; font-size: 15px; -webkit-text-size-adjust: 100%; }
+
+#app {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas: "top" "fronts" "map" "sheet";
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#top { grid-area: top; display: flex; align-items: baseline; gap: 8px; padding: 8px 12px 4px; }
+#top .title { font-family: "Playfair Display", serif; font-weight: 700; font-size: 20px; }
+#top .sub { color: var(--brass); font-size: 15px; }
+
+#fronts { grid-area: fronts; display: flex; gap: 6px; padding: 4px 8px 8px; overflow-x: auto; }
+#fronts button {
+  flex: 1 0 auto; min-height: 44px; min-width: 44px; padding: 0 10px;
+  font: 600 15px "Source Serif 4", serif; color: var(--telegram);
+  background: var(--leather-light); border: 1px solid var(--brass); border-radius: 4px;
+}
+#fronts button[aria-pressed="true"] { background: var(--brass); color: var(--leather); }
+
+#map-wrap { grid-area: map; position: relative; min-height: 0; overflow: hidden; }
+#map { position: absolute; inset: 0; touch-action: manipulation; }
+#map svg { width: 100%; height: 100%; display: block; }
+#map .territory, #map .sea { cursor: pointer; }
+#map .territory.selected, #map .sea.selected { stroke: var(--brass); stroke-width: 3px; vector-effect: non-scaling-stroke; }
+
+#sheet {
+  grid-area: sheet; position: relative; background: var(--leather-light);
+  border-top: 1px solid var(--brass); padding: 10px 14px 12px; max-height: 40dvh; overflow-y: auto;
+}
+#sheet h2 { font-family: "Playfair Display", serif; font-size: 22px; margin: 0 40px 4px 0; }
+#sheet p { margin: 4px 0; line-height: 1.35; }
+#sheet .muted { color: var(--paper-dark); }
+#sheet-close {
+  position: absolute; top: 4px; right: 4px; width: 44px; height: 44px;
+  font-size: 26px; color: var(--telegram); background: none; border: none;
+}
+
+/* Unfolded (700 px and wider): the map with the sheet beside it. */
+@media (min-width: 700px) {
+  #app {
+    grid-template-columns: 1fr 300px;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "top top" "fronts fronts" "map sheet";
+  }
+  #sheet { border-top: none; border-left: 1px solid var(--brass); max-height: none; }
+  #app.no-sheet { grid-template-columns: 1fr 0; }
+}

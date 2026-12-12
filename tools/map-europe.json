@@ -9,9 +9,9 @@
 
   "frame": {
     "_about": "The area the map shows, [west, south, east, north] in degrees, and the size of the finished map in map units. At fit zoom on a folded phone the map is 390 px wide, so 1 map unit = 1 screen pixel there.",
-    "bounds": [-11, 27, 50, 64],
+    "bounds": [-11, 25, 50, 66],
     "width": 390,
-    "height": 600
+    "height": 500
   },
 
   "fit": {
@@ -19,8 +19,29 @@
     "folded": { "width": 390, "height": 600 },
     "unfolded": { "width": 760, "height": 700 },
     "minSquare": 44,
+    "overviewBadge": 24,
     "labelPx": 11,
-    "badge": [30, 18]
+    "badge": [24, 16]
+  },
+
+  "views": {
+    "_about": "The front views the fronts bar zooms to (data/v3/map.json 'fronts'). 'box' marks a view the builder fits (null for 'sea', which is the whole map); its degrees are only a note of roughly where the view is. 'members' are the territories and seas you play there. In its view, each member must hold a 44 px square on screen ('margin' adds a little to spare, since the finished map is drawn in more detail than the optimiser sees). The builder fits each view itself: it zooms out from 8 times until a rectangle of the screen's shape holds a 44 px square of every member. Berlin and Vienna (front 'home') sit in the views next to them. 'sea' shows the whole map; the Baltic and the Black Sea are too narrow there, so they're played in the East and Middle East views. It writes each view's viewBox into data/v3/map.json 'fronts'.",
+    "margin": 1.08,
+    "list": {
+      "west": { "box": [-4.5, 45.3, 9.6, 53.3], "members": ["london", "paris", "picardy", "champagne", "lorraine", "burgundy", "belgium", "rhineland", "alsace"] },
+      "east": { "box": [12.0, 47.3, 38.0, 60.6], "members": ["berlin", "east-prussia", "silesia", "bohemia", "galicia", "poland", "baltic-lands", "petrograd", "moscow", "ukraine", "baltic"] },
+      "italy": { "box": [6.5, 37.8, 19.0, 48.8], "members": ["rome", "venetia", "tyrol", "vienna"] },
+      "balkans": { "box": [13.5, 36.5, 30.5, 49.0], "members": ["hungary", "bosnia", "serbia", "bulgaria", "romania", "greece"] },
+      "middle-east": { "box": [25.0, 28.5, 48.0, 44.5], "members": ["constantinople", "anatolia", "syria", "egypt", "caucasus", "black-sea"] },
+      "sea": { "box": null, "members": ["north-sea", "channel", "med"] }
+    }
+  },
+
+  "lenses": {
+    "_about": "Local magnifiers laid over the stretch, for a small territory far from others of its front: [lon, lat] is the middle, 'radius' in map units, 'magnify' how many times bigger at the middle (below 4). Things near the edge get a little squeezed.",
+    "list": [
+      { "name": "the Straits", "lon": 27.6, "lat": 41.3, "radius": 35, "magnify": 3.2 }
+    ]
   },
 
   "assign": {
@@ -73,7 +94,7 @@
       { "adm0": ["BGR"], "to": "bulgaria" },
       { "adm0": ["ROU"], "to": "romania" },
 
-      { "adm0": ["TUR"], "names": ["Edirne", "Kirklareli", "Tekirdag", "Istanbul", "Çanakkale"], "to": "constantinople" },
+      { "adm0": ["TUR"], "names": ["Edirne", "Kirklareli", "Tekirdag", "Istanbul", "Çanakkale", "Balikesir", "Bursa", "Yalova", "Kocaeli", "Sakarya", "Bilecik"], "to": "constantinople" },
       { "adm0": ["TUR"], "names": ["Kars", "Ardahan", "Artvin", "Iğdir"], "to": "caucasus" },
       { "adm0": ["TUR"], "to": "anatolia" },
       { "adm0": ["SYR", "LBN", "ISR", "PSX", "JOR", "IRQ"], "to": "syria" },
@@ -124,7 +145,7 @@
     "_about": "Short lines across narrow water that split the sea into the five sea zones. Each runs from land to land.",
     "list": [
       { "name": "Strait of Dover", "line": [[1.25, 51.16], [2.66, 51.04]] },
-      { "name": "North of Scotland", "line": [[-5.0, 58.45], [-5.0, 64.5]] },
+      { "name": "North of Scotland", "line": [[-5.0, 58.45], [-5.0, 66.5]] },
       { "name": "Strait of Gibraltar", "line": [[-5.6, 36.25], [-5.6, 35.55]] },
       { "name": "The Kattegat", "line": [[9.7, 56.05], [13.3, 56.05]] },
       { "name": "The Bosporus", "line": [[28.9, 41.22], [29.25, 41.22]] }
@@ -141,7 +162,7 @@
   },
 
   "towns": {
-    "_about": "One real town in each territory. The check fails if a territory doesn't contain its town (a wrong province assignment). Capitals and victory cities are drawn at these points.",
+    "_about": "One real town in each territory. The check fails if a territory doesn't contain its town (a wrong province assignment). Capitals and victory cities are drawn at these points. Ports are nudged a little inland, so the simplified coast doesn't leave them in the water.",
     "london": ["London", -0.13, 51.51],
     "egypt": ["Cairo", 31.24, 30.04],
     "paris": ["Paris", 2.35, 48.86],
@@ -159,10 +180,10 @@
     "bohemia": ["Prague", 14.42, 50.09],
     "hungary": ["Budapest", 19.04, 47.5],
     "galicia": ["Lemberg", 24.03, 49.84],
-    "tyrol": ["Trieste", 13.77, 45.65],
+    "tyrol": ["Trieste", 13.85, 45.68],
     "bosnia": ["Sarajevo", 18.41, 43.86],
     "rome": ["Rome", 12.5, 41.9],
-    "venetia": ["Venice", 12.33, 45.44],
+    "venetia": ["Venice", 12.24, 45.49],
     "petrograd": ["Petrograd", 30.32, 59.94],
     "moscow": ["Moscow", 37.62, 55.76],
     "poland": ["Warsaw", 21.01, 52.23],
@@ -173,7 +194,7 @@
     "bulgaria": ["Sofia", 23.32, 42.7],
     "romania": ["Bucharest", 26.1, 44.43],
     "greece": ["Athens", 23.73, 37.98],
-    "constantinople": ["Constantinople", 28.98, 41.01],
+    "constantinople": ["Constantinople", 28.9, 41.06],
     "anatolia": ["Ankara", 32.85, 39.93],
     "syria": ["Damascus", 36.29, 33.51]
   },
@@ -223,13 +244,5 @@
     "baltic": "Baltic Sea",
     "med": "Mediterranean",
     "black-sea": "Black Sea"
-  },
-
-  "pendingNeighbours": {
-    "_about": "Borders the 1914 map can't avoid that data/v3/map.json doesn't list yet. The check accepts these, and the build prints them, until they're decided at Gate B.",
-    "list": [
-      { "pair": ["berlin", "vienna"], "why": "Bavaria (part of Berlin on this map) bordered Upper Austria, Salzburg and the Tyrol." },
-      { "pair": ["silesia", "east-prussia"], "why": "Posen (part of Silesia) bordered West Prussia (part of East Prussia)." }
-    ]
   }
 }

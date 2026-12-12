@@ -385,7 +385,7 @@ these same files. Numbers tagged [tuned] in RULES-V3.md were set with the simula
 
 | File | What's in it |
 |---|---|
-| `map.json` | `fronts`; the 34 `territories` (`id`, `name`, `front`, starting `owner`, `pp`, `capital`, `vc`, optional `vcName`, `port`, optional `portName`, `fortress`, the `seas` it touches, `neighbours` (both ways), `battlefields` labels); the 5 `seas` (`id`, `name`, `neighbours`, `uboatRaids`); `links` (the London–Picardy Channel crossing); `straits` (who holds Constantinople decides the Med–Black Sea passage); `impassable` countries. `front: "home"` (Berlin, Vienna) means the capital is counted for the front the attack came from. |
+| `map.json` | `fronts`; the 34 `territories` (`id`, `name`, `front`, starting `owner`, `pp`, `capital`, `vc`, optional `vcName`, `port`, optional `portName`, `fortress`, the `seas` it touches, `neighbours` (both ways), `battlefields` labels); the 5 `seas` (`id`, `name`, `neighbours`, `uboatRaids`); `links` (the London–Picardy Channel crossing); `straits` (who holds Constantinople decides the Med–Black Sea passage); `impassable` countries. `front: "home"` (Berlin, Vienna) means the capital is counted for the front the attack came from. **Drawing (written by `tools/build-map-europe.mjs`, never by hand):** each territory and sea has `view` (the front view it's played in), `label` and `pieces` (`[x, y, width, height]`, where its name and pieces go in that view), `overview` (`label`, `badge`, `pieces` on the whole map, or null when it's too small and counts in its front's summary badge), and for territories `city` and `battlefieldAt` (name → point). Each front has `viewBox` (`[x, y, width, height]`) and `summaryBadge`. `mapSize` is the map's size in map units. |
 | `units.json` | The 8 pieces: `cost`, `attack`, `defence` (hit on that number or lower), `move`, `domain` (land, air, sea), `hits` (dreadnoughts 2), `available` (`start` or a research id), optional `nations`, `capacity` (transports), the buy screen's `job` line and plain-English `rules`. `rulesOfThumb` is the buy screen's motto. |
 | `research.json` | The 6 projects: `costPerTurn`, `turns`, optional `who` and `extraCost`, `historically`, `effect`. |
 | `events.json` | The events: `kind` (which engine code runs it), the turn window `from`/`to`, `chooser` and `options` for choices, the settings each kind needs, the telegram `title`/`text`, the plain `effect`, and the `history` line. |
@@ -393,3 +393,24 @@ these same files. Numbers tagged [tuned] in RULES-V3.md were set with the simula
 | `rules.json` | The `calendar` (14 turns), `sideOrder`, dug-in defence, rail limit, capital-held income factor, the blockade, U-boat raids, morale changes, and `victory` (the 11 cities, thresholds, sudden death). |
 | `scenario-1914.json` | The August 1914 start: `treasury` per nation and `units` by place (territory or sea zone) → nation → piece → count. |
 | `ai.json` | The computer: `openings` per side (front `weights` until a turn, event `choices`), the `buy` mix per nation, `research` preferences, and the difficulty `levels`. |
+
+## The V3 map picture (`img/map-europe.svg`)
+Made by `tools/build-map-europe.mjs` from Natural Earth (public domain) and the settings
+in `tools/map-europe.json`. Don't edit either output by hand: change the settings and
+rebuild. Each territory is a `<path id="t-<id>" class="territory" data-id data-owner>`;
+each sea zone is `<path id="s-<id>" class="sea" data-id>`.
+
+Once, fetch the source file (40 MB, not committed; `tools/cache/` is ignored by git):
+
+    mkdir -p tools/cache && curl -L -o tools/cache/ne_10m_admin_1_states_provinces.geojson https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson
+
+Then build (needs `npm install` in tools/ once):
+
+    cd tools && node build-map-europe.mjs
+
+The build stops and writes nothing if any check fails: a territory doesn't contain its
+town; a border is missing or extra against map.json `neighbours`; a coast is missing
+against map.json `seas`; a territory is under 44 px in its front view (folded 390 px and
+unfolded 760 px); or labels and badges overlap. `v3-preview.html` shows the result
+(`?view=west`, `?demo=crowded`, `?select=paris`).
+

@@ -55,6 +55,16 @@ for the *why*). **The code must match this file**, and so must the simulator,
 - **The Channel crossing (new):** land pieces may move between London and Picardy as an
   ordinary move while no enemy dreadnought is in the Channel. (No transport needed: the
   BEF crossed under the Royal Navy's guard.)
+- **Borders follow 1914 (G1):** the map's land borders are drawn from the real 1914
+  frontiers, so map.json lists every pair of territories that share one. Two pairs were
+  added when the map was drawn: **Berlin–Vienna** (Saxony and Bavaria touch Austria) and
+  **Silesia–East Prussia** (through Posen and West Prussia). Constantinople's territory
+  covers both shores of the Straits (Thrace and the Asian shore). Luxembourg,
+  Montenegro and Albania are drawn as grey neutral ground: no one can enter them.
+- **Front views (G1):** the whole map is an overview. Pieces are moved and shown in the
+  six front views (West, East, Italy, Balkans, Middle East, Sea); every territory belongs
+  to exactly one view and is big enough to tap there. Berlin is drawn in the East view
+  and Vienna in the Italy view, but they still belong to no single front for the score.
 - **No Lorraine–Rhineland border (new):** France and Germany touch only through
   Alsace-Lorraine. The way round is through Belgium (§9, the Schlieffen choice).
 - **Fortresses (new):** Lorraine and Verdun, and Constantinople, are **dug in from the

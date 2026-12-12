@@ -61,15 +61,18 @@ export function rasterize(polys, w, h, grid = new Int16Array(w * h).fill(-1)) {
 
 // The side of the biggest square of one id that fits, for every id (in cells),
 // and where it is: { id: { side, x, y } } with x, y its top-left cell.
-export function largestSquares(grid, w, h) {
+// `rect` [x, y, w, h] limits the search to part of the grid.
+export function largestSquares(grid, w, h, rect = [0, 0, w, h]) {
   const dp = new Int32Array(w * h);
   const best = {};
-  for (let r = 0; r < h; r++) {
-    for (let c = 0; c < w; c++) {
+  const r0 = Math.max(0, rect[1]), r1 = Math.min(h, rect[1] + rect[3]);
+  const c0 = Math.max(0, rect[0]), c1 = Math.min(w, rect[0] + rect[2]);
+  for (let r = r0; r < r1; r++) {
+    for (let c = c0; c < c1; c++) {
       const i = r * w + c, id = grid[i];
       if (id < 0) continue;
       let s = 1;
-      if (r > 0 && c > 0 && grid[i - 1] === id && grid[i - w] === id && grid[i - w - 1] === id) {
+      if (r > r0 && c > c0 && grid[i - 1] === id && grid[i - w] === id && grid[i - w - 1] === id) {
         s = 1 + Math.min(dp[i - 1], dp[i - w], dp[i - w - 1]);
       }
       dp[i] = s;
@@ -96,8 +99,13 @@ export class Warp {
     const { nx, ny, nu } = this;
     this.cat = cat;
     // Step 1: density along each latitude row.
+    // East-west distances shrink towards the pole (cos of latitude), so shapes
+    // keep their real proportions before anything is stretched.
     let rx = new Float64Array(nx * ny);
-    for (let i = 0; i < nx * ny; i++) rx[i] = weight(cat[i]);
+    for (let i = 0; i < nx * ny; i++) {
+      const lat = this.frame[1] + (Math.floor(i / nx) + 0.5) * CELL;
+      rx[i] = weight(cat[i]) * Math.cos(lat * Math.PI / 180);
+    }
     rx = blur(rx, nx, ny, smooth);
     this.cumX = cumulative(rx, nx, ny);
     // Step 2: density along latitude, in each u column: look up what's there.
@@ -121,8 +129,27 @@ export class Warp {
     return Math.min(nx - 1, lo);
   }
 
+  // Lenses: local magnifiers on top of the stretch. Each is { lon, lat, radius,
+  // magnify }: inside `radius` (map units) round the point, things grow up to
+  // `magnify` times at the middle, fading to normal at the edge. The magnifier
+  // never folds the map (magnify must stay below 4).
+  setLenses(lenses) {
+    this.lenses = [];
+    for (const l of lenses) {
+      const [cx, cy] = this.project(l.lon, l.lat);
+      this.lenses.push({ cx, cy, R: l.radius, m: l.magnify });
+    }
+  }
+
   // [lon, lat] → [x, y] on the finished map (y down).
   project(lon, lat) {
+    let [x, y] = this.stretch(lon, lat);
+    for (const l of this.lenses ?? []) [x, y] = lens(l, x, y);
+    return [x, y];
+  }
+
+  // The stretch alone, without lenses.
+  stretch(lon, lat) {
     const { frame, nx, ny, nu } = this;
     const fx = clamp((lon - frame[0]) / CELL, 0, nx);
     const fy = clamp((lat - frame[1]) / CELL - 0.5, 0, ny - 1);
@@ -135,6 +162,17 @@ export class Warp {
     const v = (1 - wk) * along(this.cumY, ny, k0, fl) + wk * along(this.cumY, ny, k1, fl);
     return [u * this.W, (1 - v) * this.H];
   }
+}
+
+// A lens (see setLenses): radius r becomes R·g(r/R), with
+// g(t) = t + (m − 1)·t·(1 − t)², which grows m times at the middle, ends at the
+// edge with no step, and always increases (so nothing folds) while m < 4.
+function lens({ cx, cy, R, m }, x, y) {
+  const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy);
+  if (r >= R || r === 0) return [x, y];
+  const t = r / R, g = t + (m - 1) * t * (1 - t) * (1 - t);
+  const k = g / t;
+  return [cx + dx * k, cy + dy * k];
 }
 
 // Position (0…1) of fractional cell f along line `line` of a cumulative table.
@@ -180,4 +218,22 @@ function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
 // Move every point of a MultiPolygon through a function.
 export function mapMulti(multi, fn) {
   return multi.map((poly) => poly.map((ring) => ring.map(([x, y]) => fn(x, y))));
+}
+
+// For every cell, the side of the biggest square of the same id whose top-left
+// corner is that cell (counting cells to the right and down).
+export function squaresFromTopLeft(grid, w, h) {
+  const sq = new Int32Array(w * h);
+  for (let r = h - 1; r >= 0; r--) {
+    for (let c = w - 1; c >= 0; c--) {
+      const i = r * w + c, id = grid[i];
+      if (id < 0) continue;
+      let s = 1;
+      if (r < h - 1 && c < w - 1 && grid[i + 1] === id && grid[i + w] === id && grid[i + w + 1] === id) {
+        s = 1 + Math.min(sq[i + 1], sq[i + w], sq[i + w + 1]);
+      }
+      sq[i] = s;
+    }
+  }
+  return sq;
 }

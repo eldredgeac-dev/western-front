@@ -12,54 +12,55 @@ of its three openings at random. Same seed, same wars.
 ## The healthy ranges (docs/V3-DESIGN.md §11), two seeds of 1,000 wars
 | Check | Range | Seed 1 | Seed 2 |
 |---|---|---|---|
-| Central Powers win | 35–55% | 41% | 45% |
-| Entente win | 35–55% | 41% | 38% |
-| Draws | 10–25% | 17% | 17% |
-| Best opening's win rate | ≤ 60% | 50% (Straight at France) | 57% (Straight at France) |
+| Central Powers win | 35–55% | 44% | 46% |
+| Entente win | 35–55% | 40% | 38% |
+| Draws | 10–25% | 16% | 16% |
+| Best opening's win rate | ≤ 60% | 52% (Straight at France) | 58% (Straight at France) |
 | Fronts deciding ≥ 10% of wars | ≥ 3 | 3 (West, East, Middle East) | 3 |
-| Russian revolution | 40–80% | 59% | 62% |
-| US enters before 1918 | 40–80% | 51% | 50% |
+| Russian revolution | 40–80% | 60% | 63% |
+| US enters before 1918 | 40–80% | 50% | 47% |
 
-**All pass.**
+**All pass.** (Rerun at G1, 12 December 2026, after the map added two neighbour pairs,
+Berlin–Vienna and Silesia–East Prussia; see "The G1 map change" below.)
 
 ## Seed 1 in full
 
 | Result | Share | Healthy range |
 |---|---|---|
-| Central Powers win | 41% | 35–55% |
-| Entente win | 41% | 35–55% |
-| Draw (negotiated peace) | 17% | 10–25% |
+| Central Powers win | 44% | 35–55% |
+| Entente win | 40% | 35–55% |
+| Draw (negotiated peace) | 16% | 10–25% |
 
 | How it ended | Wars |
 |---|---|
-| CP: Paris and another capital | 8% |
+| CP: Paris and another capital | 10% |
 | CP: France and Russia out | 23% |
 | CP: 7+ cities at the armistice | 10% |
 | Entente: Berlin taken | 1% |
-| Entente: Austria-Hungary and the Ottomans out | 8% |
+| Entente: Austria-Hungary and the Ottomans out | 6% |
 | Entente: 5 or fewer cities at the armistice | 33% |
-| Draw: 6 cities | 17% |
+| Draw: 6 cities | 16% |
 
-Average length: 13.6 of 14 turns. Wars that went the distance: 61%.
+Average length: 13.6 of 14 turns. Wars that went the distance: 59%.
 
-Victory cities held by the Central Powers at the armistice: 0: 0%, 1: 1%, 2: 4%, 3: 6%, 4: 8%, 5: 14%, 6: 17%, 7: 7%, 8: 3%, 9: 0%
+Victory cities held by the Central Powers at the armistice: 0: 1%, 1: 1%, 2: 6%, 3: 6%, 4: 7%, 5: 13%, 6: 16%, 7: 7%, 8: 2%, 9: 1%, 10: 0%
 
 | Opening | Used in | Wins for its side | Draws | Healthy |
 |---|---|---|---|---|
-| Schlieffen: through Belgium (cp) | 327 | 46% | 14% | ≤60%: yes |
-| Straight at France (cp) | 332 | 50% | 18% | ≤60%: yes |
-| East first (cp) | 341 | 28% | 20% | ≤60%: yes |
-| Offensive in the West (entente) | 339 | 47% | 13% | ≤60%: yes |
-| The Russian steamroller (entente) | 329 | 47% | 16% | ≤60%: yes |
-| Knock away the props (Gallipoli and the Balkans) (entente) | 332 | 30% | 23% | ≤60%: yes |
+| Schlieffen: through Belgium (cp) | 327 | 48% | 13% | ≤60%: yes |
+| Straight at France (cp) | 332 | 52% | 16% | ≤60%: yes |
+| East first (cp) | 341 | 33% | 18% | ≤60%: yes |
+| Offensive in the West (entente) | 339 | 44% | 16% | ≤60%: yes |
+| The Russian steamroller (entente) | 329 | 47% | 14% | ≤60%: yes |
+| Knock away the props (Gallipoli and the Balkans) (entente) | 332 | 29% | 17% | ≤60%: yes |
 
 | Deciding front | Share of wars |
 |---|---|
-| West | 38% |
+| West | 39% |
 | East | 32% |
 | Italy | 0% |
 | Balkans | 0% |
-| Middle East | 26% |
+| Middle East | 25% |
 | Sea | 3% |
 
 Fronts deciding at least 10% of wars: **3** (healthy: 3 or more).
@@ -72,38 +73,38 @@ Fronts deciding at least 10% of wars: **3** (healthy: 3 or more).
 | Italy joins (by Summer 1915) | 82% |
 | Italy joins (at all) | 100% |
 | Bulgaria joins | 97% |
-| Salonika opens | 96% |
+| Salonika opens | 97% |
 | Gallipoli landing | 75% |
 | Constantinople taken by the Entente | 59% |
-| Romania joins the Entente | 96% |
-| Romania joins the Central Powers | 4% |
-| Unrestricted U-boats | 96% |
-| US enters before 1918 (healthy 40–80%) | 51% |
-| US enters at all | 93% |
-| Russian revolution, February (healthy 40–80%) | 59% |
-| Russia leaves the war (October revolution or morale 0) | 88% |
-| The Kaiser's battle | 60% |
+| Romania joins the Entente | 97% |
+| Romania joins the Central Powers | 3% |
+| Unrestricted U-boats | 95% |
+| US enters before 1918 (healthy 40–80%) | 50% |
+| US enters at all | 92% |
+| Russian revolution, February (healthy 40–80%) | 60% |
+| Russia leaves the war (October revolution or morale 0) | 90% |
+| The Kaiser's battle | 62% |
 | French mutinies | 7% |
-| High Seas Fleet sorties (a Jutland) | 84% |
-| Austria-Hungary collapses | 13% |
-| Ottoman Empire collapses | 58% |
-| France collapses | 31% |
-| Italy collapses | 31% |
+| High Seas Fleet sorties (a Jutland) | 83% |
+| Austria-Hungary collapses | 11% |
+| Ottoman Empire collapses | 57% |
+| France collapses | 30% |
+| Italy collapses | 30% |
 | Britain develops tanks | 100% |
 | Germany gets stormtroopers | 100% |
 
 | Victory city | Held by the Central Powers at the end |
 |---|---|
 | London | 0% |
-| Paris | 30% |
-| Verdun | 62% |
+| Paris | 28% |
+| Verdun | 61% |
 | Brussels | 21% |
-| Berlin | 91% |
-| Vienna | 87% |
-| Rome | 13% |
-| Petrograd | 34% |
-| Warsaw | 82% |
-| Belgrade | 85% |
+| Berlin | 88% |
+| Vienna | 89% |
+| Rome | 14% |
+| Petrograd | 37% |
+| Warsaw | 84% |
+| Belgrade | 86% |
 | Constantinople | 50% |
 
 
@@ -176,6 +177,24 @@ These fill gaps the design left open, or change a design number. Each is marked 
 12. **Bulgaria's condition** made exact: the Central Powers hold Bosnia, Hungary and
     Constantinople.
 13. **Romania** joins the Central Powers only if they hold 7+ victory cities.
+
+## The G1 map change (12 December 2026)
+Drawing the real 1914 borders (milestone G1) showed two borders that map.json had
+missed: **Berlin–Vienna** (Saxony and Bavaria touch Austria) and **Silesia–East Prussia**
+(through Posen and West Prussia). Alex approved adding both. The rerun above is with them.
+
+| Check | Seed 1 before → after | Seed 2 before → after |
+|---|---|---|
+| Central Powers win | 41% → 44% | 45% → 46% |
+| Entente win | 41% → 40% | 38% → 38% |
+| Draws | 17% → 16% | 17% → 16% |
+| Best opening | 50% → 52% | 57% → 58% |
+| Russian revolution | 59% → 60% | 62% → 63% |
+| US before 1918 | 51% → 50% | 50% → 47% |
+
+The Central Powers gain a little (Germany can shift troops east and south by one more
+road). Everything stays inside the healthy ranges, so no numbers were changed. The
+difficulty-level table further up is from G0 and wasn't rerun.
 
 ## What the simulator can't tell us yet
 - **Italy, the Balkans and the Sea almost never decide a war** (0–3% each). The three

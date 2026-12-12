@@ -101,7 +101,24 @@ export function loadProvinces(root, cfg) {
 }
 
 function feature(multi, t, name) {
-  return { type: 'Feature', properties: { t, name }, geometry: { type: 'MultiPolygon', coordinates: multi } };
+  return { type: 'Feature', properties: { t, name }, geometry: { type: 'MultiPolygon', coordinates: multi.map(windPolygon) } };
+}
+
+// Signed area of a ring (positive = anticlockwise with y up).
+function signedArea(ring) {
+  let a = 0;
+  for (let i = 0; i < ring.length - 1; i++) a += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+  return a / 2;
+}
+
+// Make every outline wind the same way: the outer ring anticlockwise, holes
+// clockwise. Natural Earth and the clipping library disagree, and merging
+// provinces only works when all of them agree.
+function windPolygon(poly) {
+  return poly.map((ring, i) => {
+    const anticlockwise = signedArea(ring) > 0;
+    return anticlockwise === (i === 0) ? ring : [...ring].reverse();
+  });
 }
 
 // Build a topology from the provinces, then turn its arcs back into plain

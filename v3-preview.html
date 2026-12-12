@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- A preview of the V3 map of Europe (docs/MILESTONES.md, Version 3, G1). It isn't
+       linked from the game and changes nothing in it. Open it as
+       .../v3-preview.html, or .../v3-preview.html?demo=crowded for sample stacks. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#221D18">
+  <title>The Great War: map preview</title>
+  <style>html { background: #221D18; }</style>
+  <link rel="stylesheet" href="./v3/preview.css?v=g1">
+</head>
+<body>
+  <div id="app">
+    <header id="top">
+      <span class="title">The Great War</span>
+      <span class="sub">map preview (G1)</span>
+    </header>
+    <nav id="fronts" aria-label="Fronts"></nav>
+    <main id="map-wrap">
+      <div id="map" aria-label="Map of Europe, 1914"></div>
+    </main>
+    <aside id="sheet" hidden>
+      <button id="sheet-close" aria-label="Close">×</button>
+      <div id="sheet-body"></div>
+    </aside>
+  </div>
+  <script type="module" src="./v3/preview.js?v=g1"></script>
+</body>
+</html>

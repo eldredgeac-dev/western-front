@@ -377,13 +377,39 @@ The facts behind `data/v3/` (docs/RULES-V3.md). Each line says what the game doe
 ### Map simplifications
 - Bavaria and Saxony are folded into Germany's other territories; Mesopotamia and Persia
   are left out (the Middle East front is Egypt, Syria and Palestine, Anatolia and the
-  Caucasus); Montenegro and Albania are left out.
+  Caucasus); Montenegro and Albania are drawn as grey neutral ground that no one enters.
 - **Lorraine and Verdun doesn't touch the Rhineland:** the only Franco-German border is
   Alsace-Lorraine (in 1914 the frontier ran from Luxembourg past Metz and down the
   Vosges). The way round it was through Luxembourg and Belgium, which is the Schlieffen
   choice.
 - **Fortresses** (dug in from the start): Verdun, the strongest French fortress, and the
   Dardanelles forts at Constantinople.
+
+### Drawing the V3 map (G1, 12 December 2026)
+- **Source:** Natural Earth 1:10m admin-1 states and provinces, version 5.1.2 (public
+  domain, naturalearthdata.com). Today's provinces are grouped into the 1914
+  territories by `tools/map-europe.json`, so the internal borders are the 1914 ones, not
+  today's:
+  - **Germany** keeps Alsace-Lorraine (Moselle, Bas-Rhin, Haut-Rhin), Posen and West
+    Prussia (now Greater Poland and Pomerania), Silesia (now Lower Silesia, Opole and
+    Silesia) and East Prussia (with Kaliningrad and Memel/Klaipėda).
+  - **Austria-Hungary is whole:** Bohemia (the Czech Republic), Galicia (Lesser Poland,
+    Subcarpathia, and Lviv, Ternopil, Ivano-Frankivsk and Chernivtsi), Hungary (Slovakia,
+    Transylvania, Vojvodina, inland Croatia, Burgenland, Transcarpathia), Tyrol and
+    Trieste (Trentino, South Tyrol, Gorizia, Trieste, Istria, Slovenia), Bosnia (with
+    Dalmatia).
+  - **No Poland:** Russian Poland is the rest of today's Poland plus Grodno and Brest;
+    Lithuania, Latvia and Estonia are the Baltic and Courland; Finland goes with Petrograd.
+  - **Bulgaria** keeps Western Thrace (1913–1919) but not Southern Dobruja, which was
+    Romanian from 1913.
+  - **The Ottoman Empire** holds Thrace up to Edirne and both shores of the Straits;
+    Kars and Ardahan were Russian (since 1878), so they go with the Caucasus.
+  - Corners carved by hand: the north of Meuse and Meurthe-et-Moselle (Longwy, Briey)
+    goes with Champagne so that Lorraine doesn't touch the Rhineland (map.json); East
+    Tyrol goes with Tyrol; Austrian Silesia's eastern part (Cieszyn) goes with Galicia.
+- **Bent to fit a phone:** the map is stretched so that small, crowded places (Belgium,
+  Alsace, the Straits) get more room and empty ones (Russia's north, the desert) less.
+  Borders never cross; shapes are recognisable but not true to scale.
 
 ### Sources (V3)
 - Wikipedia, Ottoman entry into World War I: https://en.wikipedia.org/wiki/Ottoman_entry_into_World_War_I
@@ -403,6 +429,7 @@ The facts behind `data/v3/` (docs/RULES-V3.md). Each line says what the game doe
 - Wikipedia, Imperial German Navy order of battle (1914): https://en.wikipedia.org/wiki/Imperial_German_Navy_order_of_battle_(1914)
 - Broadberry and Harrison, "The economics of World War I: an overview": https://warwick.ac.uk/markharrison/public/ww1overview2005.pdf
 - VoxEU/CEPR, "World War I: why the Allies won": https://cepr.org/voxeu/columns/world-war-i-why-allies-won
+- Natural Earth, Admin 1 – States, Provinces (public domain): https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/
 - Already listed above: Gallipoli (DVA), Brest-Litovsk (Britannica), the mutinies, Operation Michael, the creeping barrage, tanks and gas.
 
 ## Sources
