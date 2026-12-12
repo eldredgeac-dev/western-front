@@ -1,0 +1,17 @@
+{
+  "_about": "V3 research projects (docs/RULES-V3.md §8). A nation funds at most one project a turn, paying 'costPerTurn' PP; after 'turns' funded turns (not necessarily in a row) it arrives. 'who' lists nations that may fund it (omit = every major nation). 'extraCost' adds PP per turn for some nations. 'historically' is shown beside the progress bar. 'effect' is read by the engine by id.",
+  "projects": [
+    {"id": "gas", "name": "Poison gas", "costPerTurn": 3, "turns": 2, "historically": "Ypres, April 1915",
+     "effect": "Once a year, one of your attacks ignores 'dug in'."},
+    {"id": "aircraft", "name": "Fighter aircraft", "costPerTurn": 3, "turns": 2, "historically": "the Fokker Eindecker, summer 1915",
+     "effect": "Unlocks the Aircraft unit."},
+    {"id": "tanks", "name": "Tanks", "costPerTurn": 4, "turns": 3, "who": ["gbr", "fra", "ger"], "extraCost": {"ger": 1}, "historically": "Flers-Courcelette, September 1916",
+     "effect": "Unlocks the Tank unit."},
+    {"id": "barrage", "name": "Creeping barrage", "costPerTurn": 3, "turns": 2, "historically": "the Somme, 1916; perfected at Vimy, April 1917",
+     "effect": "Your artillery hits one higher when attacking."},
+    {"id": "stormtroopers", "name": "Stormtroopers", "costPerTurn": 4, "turns": 2, "who": ["ger"], "historically": "used at scale from 21 March 1918",
+     "effect": "Once a turn, one attack's infantry all hit on 2."},
+    {"id": "convoys", "name": "Convoys", "costPerTurn": 3, "turns": 2, "who": ["gbr"], "historically": "May 1917",
+     "effect": "U-boat raids cost Britain half (rounded down)."}
+  ]
+}

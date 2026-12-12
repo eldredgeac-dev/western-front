@@ -327,6 +327,111 @@ How the campaign map (`img/map-west.svg`) was made, and how accurate each part i
   Champagne 1915, Verdun and the Somme 1916, Arras, the Chemin des Dames and
   Passchendaele 1917).
 
+## V3: the whole of Europe (checked 11 December 2026; sources below)
+The facts behind `data/v3/` (docs/RULES-V3.md). Each line says what the game does with it.
+
+### Who joined, and when
+| Event | What happened | Sources differ? | In the game |
+|---|---|---|---|
+| Belgium and Britain | Germany invaded Belgium on 4 August 1914; Britain declared war the same day. | No | The Schlieffen choice: through Belgium, Britain joins at once. |
+| Ottoman Empire | The Black Sea raid on Odessa and Sevastopol, 29 October 1914, by Ottoman ships with German crews. Russia declared war on 1 or 2 November; Britain and France on 5 November. | Russia's date: 1 or 2 November | Joins in Autumn 1914. |
+| Italy | Treaty of London, 26 April 1915; war on Austria-Hungary, 23 May 1915. In March–April 1915 Austria offered only *part* of the Trentino, and Italy wanted far more (Trieste, South Tyrol, Dalmatia). | How much Austria offered | Joins in Spring or Summer 1915. Austria's "Offer the Trentino" choice is a *what if*: a bigger offer, made in time. |
+| Salonika | Franco-British troops landed at Salonika, at the Greek prime minister's invitation, in October 1915. | No | From Autumn 1915 the Entente may enter Greece. |
+| Bulgaria | Joined the Central Powers in October 1915 (treaty 6 September; war on Serbia on 14 October, or 11 October for the announcement). Serbia was overrun within about a month. | The day | Joins from Autumn 1915 if the Central Powers hold Bosnia, Hungary and Constantinople. |
+| Romania | Joined the Entente on 27 August 1916, after the Brusilov Offensive. Bucharest fell on 6 December 1916. | No | Summer 1916: joins the side that looks stronger. |
+| Greece | King Constantine abdicated in June 1917; Greece joined the Entente between 27 June and 2 July 1917. | The day | Joins in Summer 1917. |
+| Unrestricted U-boats and the US | Germany resumed unrestricted U-boat war on 1 February 1917. The US broke off relations on 3 February and declared war on 6 April 1917. Britain began convoys in May 1917 (agreed 24 May), and losses fell. | Convoy start, a few days | Germany's choice from Spring 1917; the US joins 2 turns later. Convoys halve raids. |
+| Russia | February Revolution (March 1917 new style); October Revolution (November 1917); Treaty of Brest-Litovsk, 3 March 1918: Russia gave up Poland, the Baltic lands and Finland, recognised Ukraine, and ceded Kars, Ardahan and Batum to Turkey. | No | The revolution event; the October step hands Poland, the Baltic and Ukraine to the Central Powers. |
+| Gallipoli | The naval attack on the Narrows failed on 18 March 1915; the landings began on 25 April 1915; the last troops left in January 1916. | No | From Spring 1915 the Entente may land at Constantinople. Coming ashore is hard (no artillery support on the landing turn), but dreadnoughts offshore fire once. |
+| The end | Bulgaria signed an armistice on 29 September 1918, the Ottomans on 30 October, Austria-Hungary on 3 November. | No | War-weariness (morale) from Autumn 1917; Entente sudden death if Austria-Hungary and the Ottomans are both out. |
+
+### The start of the war: armies and fleets
+- **Infantry divisions in August 1914** (Britannica's table of regular divisions):
+  Germany 98, Russia 102, France 72, Austria-Hungary 48, Serbia 11, Belgium 7, Britain 6
+  (plus 14 Territorial). Other counts differ a lot (Strategypage gives Austria-Hungary 63
+  and Belgium 9), because they mix reserve and Territorial divisions.
+  → In the game, one infantry piece stands for very roughly 4–6 divisions. The Central
+  Powers start with more pieces than their division count alone would give
+  (Germany 22 infantry, Austria-Hungary 13, against France 12 and Russia 15). That stands
+  for what the dice can't show: Germany's heavy howitzers (above), its railways, and
+  Russia's shortages of guns and shells. These numbers were **tuned** with
+  `tools/gwsim.py` (BALANCE-V3.md), not taken straight from the table.
+- **Dreadnoughts in August 1914:** the Grand Fleet had about 20–21 dreadnoughts; the
+  High Seas Fleet had 13 dreadnoughts and 5 battlecruisers (Marder), 17 dreadnoughts by
+  the end of 1914 (Herwig). Roughly 2 to 1 in dreadnoughts, about 29 to 18 counting
+  battlecruisers.
+  → In the game, Britain 5 dreadnought pieces (3 in the North Sea, 1 in the Channel,
+  1 in the Mediterranean) against Germany's 2. The Goeben, handed to the Ottomans in
+  August 1914, is the Ottoman dreadnought in the Black Sea.
+
+### Income (production points)
+- Broadberry and Harrison (*The Economics of World War I*, 2005) measure the alliances by
+  1913 GDP. Allied output in 1914 was about 2.9 times the Central Powers' (counting the
+  empires and Dominions), with 5.2 times the population; the Ottoman Empire, Bulgaria and
+  Hungary were the poorest parts of the Central Powers. The per-country table wasn't
+  found in the sources checked here, so the game's PP are **not** taken from GDP.
+  → In the game, the Entente start with 32 PP against the Central Powers' 26 (30 once
+  the Ottomans join): a smaller gap than real output, because the Entente's extra wealth
+  arrives through the game (Italy, Romania, the US) and the blockade.
+
+### Map simplifications
+- Bavaria and Saxony are folded into Germany's other territories; Mesopotamia and Persia
+  are left out (the Middle East front is Egypt, Syria and Palestine, Anatolia and the
+  Caucasus); Montenegro and Albania are drawn as grey neutral ground that no one enters.
+- **Lorraine and Verdun doesn't touch the Rhineland:** the only Franco-German border is
+  Alsace-Lorraine (in 1914 the frontier ran from Luxembourg past Metz and down the
+  Vosges). The way round it was through Luxembourg and Belgium, which is the Schlieffen
+  choice.
+- **Fortresses** (dug in from the start): Verdun, the strongest French fortress, and the
+  Dardanelles forts at Constantinople.
+
+### Drawing the V3 map (G1, 12 December 2026)
+- **Source:** Natural Earth 1:10m admin-1 states and provinces, version 5.1.2 (public
+  domain, naturalearthdata.com). Today's provinces are grouped into the 1914
+  territories by `tools/map-europe.json`, so the internal borders are the 1914 ones, not
+  today's:
+  - **Germany** keeps Alsace-Lorraine (Moselle, Bas-Rhin, Haut-Rhin), Posen and West
+    Prussia (now Greater Poland and Pomerania), Silesia (now Lower Silesia, Opole and
+    Silesia) and East Prussia (with Kaliningrad and Memel/Klaipėda).
+  - **Austria-Hungary is whole:** Bohemia (the Czech Republic), Galicia (Lesser Poland,
+    Subcarpathia, and Lviv, Ternopil, Ivano-Frankivsk and Chernivtsi), Hungary (Slovakia,
+    Transylvania, Vojvodina, inland Croatia, Burgenland, Transcarpathia), Tyrol and
+    Trieste (Trentino, South Tyrol, Gorizia, Trieste, Istria, Slovenia), Bosnia (with
+    Dalmatia).
+  - **No Poland:** Russian Poland is the rest of today's Poland plus Grodno and Brest;
+    Lithuania, Latvia and Estonia are the Baltic and Courland; Finland goes with Petrograd.
+  - **Bulgaria** keeps Western Thrace (1913–1919) but not Southern Dobruja, which was
+    Romanian from 1913.
+  - **The Ottoman Empire** holds Thrace up to Edirne and both shores of the Straits;
+    Kars and Ardahan were Russian (since 1878), so they go with the Caucasus.
+  - Corners carved by hand: the north of Meuse and Meurthe-et-Moselle (Longwy, Briey)
+    goes with Champagne so that Lorraine doesn't touch the Rhineland (map.json); East
+    Tyrol goes with Tyrol; Austrian Silesia's eastern part (Cieszyn) goes with Galicia.
+- **Bent to fit a phone:** the map is stretched so that small, crowded places (Belgium,
+  Alsace, the Straits) get more room and empty ones (Russia's north, the desert) less.
+  Borders never cross; shapes are recognisable but not true to scale.
+
+### Sources (V3)
+- Wikipedia, Ottoman entry into World War I: https://en.wikipedia.org/wiki/Ottoman_entry_into_World_War_I
+- Wikipedia, Black Sea raid: https://en.wikipedia.org/wiki/Black_Sea_raid
+- NZHistory, the Ottoman Empire enters the war: https://nzhistory.govt.nz/war/ottoman-empire/enters-the-war
+- Britannica, Treaty of London (1915): https://www.britannica.com/event/Treaty-of-London
+- Wikipedia, Italian entry into World War I: https://en.wikipedia.org/wiki/Italian_entry_into_World_War_I
+- Britannica, Bulgaria in World War I: https://www.britannica.com/place/Bulgaria/World-War-I
+- History.com, Bulgaria enters World War I: https://www.history.com/this-day-in-history/october-11/bulgaria-enters-world-war-i
+- Wikipedia, Romanian campaign (1916): https://en.wikipedia.org/wiki/Romanian_campaign_(1916)
+- Wikipedia, Greece in World War I: https://en.wikipedia.org/wiki/Greece_in_World_War_I
+- 1914-1918-online, Greece: https://encyclopedia.1914-1918-online.net/article/greece
+- History.com, Germany resumes unrestricted submarine warfare: https://www.history.com/this-day-in-history/february-1/germany-resumes-unrestricted-submarine-warfare
+- US Office of the Historian, US entry into WWI: https://history.state.gov/milestones/1914-1920/wwi
+- Britannica, Forces and resources of the combatant nations in 1914: https://www.britannica.com/event/World-War-I/Forces-and-resources-of-the-combatant-nations-in-1914
+- 1914-1918-online, Grand Fleet: https://encyclopedia.1914-1918-online.net/article/grand-fleet/
+- Wikipedia, Imperial German Navy order of battle (1914): https://en.wikipedia.org/wiki/Imperial_German_Navy_order_of_battle_(1914)
+- Broadberry and Harrison, "The economics of World War I: an overview": https://warwick.ac.uk/markharrison/public/ww1overview2005.pdf
+- VoxEU/CEPR, "World War I: why the Allies won": https://cepr.org/voxeu/columns/world-war-i-why-allies-won
+- Natural Earth, Admin 1 – States, Provinces (public domain): https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/
+- Already listed above: Gallipoli (DVA), Brest-Litovsk (Britannica), the mutinies, Operation Michael, the creeping barrage, tanks and gas.
+
 ## Sources
 - Imperial War Museum, "What was the Battle of the Somme": https://www.iwm.org.uk/history/what-was-the-battle-of-the-somme
 - Britannica, Battle of Verdun: https://www.britannica.com/event/Battle-of-Verdun

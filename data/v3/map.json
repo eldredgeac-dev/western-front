@@ -1,0 +1,1832 @@
+{
+ "_about": "V3 map of Europe (docs/RULES-V3.md §2). 34 land territories and 5 sea zones. 'owner' is the starting owner (a neutral nation's territories can't be entered until it joins). 'pp' is income in production points [tuned by tools/gwsim.py]. 'front' groups territories for the fronts bar and the simulator's 'deciding front' count; 'home' means the capital is credited to the front the capturing attack came from. 'seas' are the sea zones the territory touches (coastal); only 'port' territories build ships and receive landings from transports without a battle. 'neighbours' must go both ways. 'fortress' territories are dug in from the start of the war (Verdun; the Dardanelles forts). 'links' are special land connections across water. 'straits' says which territory's owner decides who may sail between two seas. See docs/DATA.md.",
+ "fronts": [
+  {
+   "id": "west",
+   "name": "West",
+   "viewBox": [
+    64.4,
+    160.7,
+    62.2,
+    95.7
+   ],
+   "summaryBadge": [
+    88.4,
+    210.1
+   ]
+  },
+  {
+   "id": "east",
+   "name": "East",
+   "viewBox": [
+    154.1,
+    78.7,
+    104.4,
+    160.6
+   ],
+   "summaryBadge": [
+    177.3,
+    177.8
+   ]
+  },
+  {
+   "id": "italy",
+   "name": "Italy",
+   "viewBox": [
+    116.7,
+    218.7,
+    74.7,
+    114.9
+   ],
+   "summaryBadge": [
+    157.5,
+    272.8
+   ]
+  },
+  {
+   "id": "balkans",
+   "name": "Balkans",
+   "viewBox": [
+    174.5,
+    238.5,
+    89.6,
+    137.9
+   ],
+   "summaryBadge": [
+    227.5,
+    294.8
+   ]
+  },
+  {
+   "id": "middle-east",
+   "name": "Middle East",
+   "viewBox": [
+    228.5,
+    275.5,
+    121.6,
+    187
+   ],
+   "summaryBadge": [
+    247.6,
+    329.1
+   ]
+  },
+  {
+   "id": "sea",
+   "name": "Sea",
+   "viewBox": [
+    0,
+    0,
+    390,
+    500
+   ],
+   "summaryBadge": null
+  }
+ ],
+ "territories": [
+  {
+   "id": "london",
+   "name": "London",
+   "front": "west",
+   "owner": "gbr",
+   "pp": 8,
+   "capital": true,
+   "vc": true,
+   "port": true,
+   "seas": [
+    "north-sea",
+    "channel"
+   ],
+   "neighbours": [],
+   "battlefields": [],
+   "fortress": false,
+   "view": "west",
+   "label": [
+    76.6,
+    184.5
+   ],
+   "pieces": [
+    64.5,
+    161,
+    14.5,
+    14.5
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    71.7,
+    184.5
+   ]
+  },
+  {
+   "id": "egypt",
+   "name": "Egypt and Suez",
+   "front": "middle-east",
+   "owner": "gbr",
+   "pp": 2,
+   "capital": false,
+   "vc": false,
+   "port": true,
+   "seas": [
+    "med"
+   ],
+   "neighbours": [
+    "syria"
+   ],
+   "battlefields": [
+    "Suez Canal"
+   ],
+   "portName": "Alexandria",
+   "fortress": false,
+   "view": "middle-east",
+   "label": [
+    243.8,
+    425.2
+   ],
+   "pieces": [
+    229,
+    427.4,
+    29.5,
+    25.1
+   ],
+   "overview": {
+    "label": [
+     227.8,
+     444.5
+    ],
+    "badge": [
+     227.8,
+     473.8
+    ],
+    "pieces": null
+   },
+   "city": [
+    244.4,
+    436.1
+   ],
+   "battlefieldAt": {
+    "Suez Canal": [
+     255.8,
+     425.1
+    ]
+   }
+  },
+  {
+   "id": "paris",
+   "name": "Paris",
+   "front": "west",
+   "owner": "fra",
+   "pp": 3,
+   "capital": true,
+   "vc": true,
+   "port": false,
+   "seas": [
+    "channel"
+   ],
+   "neighbours": [
+    "burgundy",
+    "champagne",
+    "picardy"
+   ],
+   "battlefields": [
+    "the Marne"
+   ],
+   "fortress": false,
+   "view": "west",
+   "label": [
+    91,
+    224.5
+   ],
+   "pieces": [
+    64.5,
+    227,
+    27,
+    27
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    87.4,
+    224.5
+   ],
+   "battlefieldAt": {
+    "the Marne": [
+     91.2,
+     221.8
+    ]
+   }
+  },
+  {
+   "id": "picardy",
+   "name": "Picardy and Flanders",
+   "front": "west",
+   "owner": "fra",
+   "pp": 2,
+   "capital": false,
+   "vc": false,
+   "port": true,
+   "seas": [
+    "channel"
+   ],
+   "neighbours": [
+    "belgium",
+    "champagne",
+    "paris"
+   ],
+   "battlefields": [
+    "Ypres",
+    "the Somme"
+   ],
+   "portName": "Calais",
+   "fortress": false,
+   "view": "west",
+   "label": [
+    86.5,
+    189.6
+   ],
+   "pieces": [
+    81,
+    190.7,
+    11,
+    8.8
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    86.5,
+    205
+   ],
+   "battlefieldAt": {
+    "Ypres": [
+     90.3,
+     187.3
+    ],
+    "the Somme": [
+     89.4,
+     203.3
+    ]
+   }
+  },
+  {
+   "id": "champagne",
+   "name": "Champagne",
+   "front": "west",
+   "owner": "fra",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "belgium",
+    "burgundy",
+    "lorraine",
+    "paris",
+    "picardy"
+   ],
+   "battlefields": [
+    "Chemin des Dames"
+   ],
+   "fortress": false,
+   "view": "west",
+   "label": [
+    99.8,
+    200.6
+   ],
+   "pieces": [
+    93,
+    201.7,
+    12.8,
+    11.3
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    99.5,
+    208.5
+   ],
+   "battlefieldAt": {
+    "Chemin des Dames": [
+     98.1,
+     214
+    ]
+   }
+  },
+  {
+   "id": "lorraine",
+   "name": "Lorraine and Verdun",
+   "front": "west",
+   "owner": "fra",
+   "pp": 1,
+   "capital": false,
+   "vc": true,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "alsace",
+    "burgundy",
+    "champagne"
+   ],
+   "battlefields": [
+    "Verdun"
+   ],
+   "vcName": "Verdun",
+   "fortress": true,
+   "view": "west",
+   "label": [
+    109.7,
+    205.4
+   ],
+   "pieces": [
+    111.5,
+    220.5,
+    9.5,
+    9.5
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    109.7,
+    208
+   ],
+   "battlefieldAt": {
+    "Verdun": [
+     109.8,
+     210.5
+    ]
+   }
+  },
+  {
+   "id": "burgundy",
+   "name": "Burgundy and the Rhône",
+   "front": "west",
+   "owner": "fra",
+   "pp": 2,
+   "capital": false,
+   "vc": false,
+   "port": true,
+   "seas": [
+    "med"
+   ],
+   "neighbours": [
+    "alsace",
+    "champagne",
+    "lorraine",
+    "paris",
+    "venetia"
+   ],
+   "battlefields": [],
+   "portName": "Marseille",
+   "fortress": false,
+   "view": "west",
+   "label": [
+    103.8,
+    239.1
+   ],
+   "pieces": [
+    94.5,
+    240.2,
+    18.5,
+    16.3
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    107.1,
+    271.3
+   ]
+  },
+  {
+   "id": "belgium",
+   "name": "Belgium",
+   "front": "west",
+   "owner": "bel",
+   "pp": 2,
+   "capital": false,
+   "vc": true,
+   "port": false,
+   "seas": [
+    "north-sea"
+   ],
+   "neighbours": [
+    "champagne",
+    "picardy",
+    "rhineland"
+   ],
+   "battlefields": [
+    "Liège"
+   ],
+   "vcName": "Brussels",
+   "fortress": false,
+   "view": "west",
+   "label": [
+    93.8,
+    178.2
+   ],
+   "pieces": [
+    95,
+    179.5,
+    12.5,
+    8.5
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    98.9,
+    178.2
+   ],
+   "battlefieldAt": {
+    "Liège": [
+     109.4,
+     180.5
+    ]
+   }
+  },
+  {
+   "id": "berlin",
+   "name": "Berlin",
+   "front": "home",
+   "owner": "ger",
+   "pp": 6,
+   "capital": true,
+   "vc": true,
+   "port": true,
+   "seas": [
+    "north-sea",
+    "baltic"
+   ],
+   "neighbours": [
+    "bohemia",
+    "east-prussia",
+    "rhineland",
+    "silesia",
+    "vienna"
+   ],
+   "battlefields": [
+    "Jutland"
+   ],
+   "portName": "Kiel",
+   "fortress": false,
+   "view": "east",
+   "label": [
+    161,
+    141.9
+   ],
+   "pieces": [
+    154.5,
+    143.7,
+    13,
+    9.3
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    148.6,
+    133.4
+   ]
+  },
+  {
+   "id": "rhineland",
+   "name": "Rhineland and Ruhr",
+   "front": "west",
+   "owner": "ger",
+   "pp": 5,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "alsace",
+    "belgium",
+    "berlin"
+   ],
+   "battlefields": [],
+   "fortress": false,
+   "view": "west",
+   "label": [
+    118.5,
+    164.6
+   ],
+   "pieces": [
+    110.5,
+    165.7,
+    16,
+    13.8
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    114.8,
+    177.1
+   ]
+  },
+  {
+   "id": "alsace",
+   "name": "Alsace-Lorraine",
+   "front": "west",
+   "owner": "ger",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "burgundy",
+    "lorraine",
+    "rhineland"
+   ],
+   "battlefields": [],
+   "fortress": false,
+   "view": "west",
+   "label": [
+    119.3,
+    211.8
+   ],
+   "pieces": [
+    118.5,
+    212.7,
+    8,
+    5.8
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    126.8,
+    216.4
+   ]
+  },
+  {
+   "id": "silesia",
+   "name": "Silesia",
+   "front": "east",
+   "owner": "ger",
+   "pp": 2,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "berlin",
+    "bohemia",
+    "east-prussia",
+    "galicia",
+    "poland"
+   ],
+   "battlefields": [],
+   "fortress": false,
+   "view": "east",
+   "label": [
+    176.3,
+    175.4
+   ],
+   "pieces": [
+    169.5,
+    177.2,
+    13.5,
+    9.8
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    178.9,
+    192.6
+   ]
+  },
+  {
+   "id": "east-prussia",
+   "name": "East Prussia",
+   "front": "east",
+   "owner": "ger",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": true,
+   "seas": [
+    "baltic"
+   ],
+   "neighbours": [
+    "baltic-lands",
+    "berlin",
+    "poland",
+    "silesia"
+   ],
+   "battlefields": [
+    "Tannenberg"
+   ],
+   "portName": "Königsberg",
+   "fortress": false,
+   "view": "east",
+   "label": [
+    183.8,
+    145.9
+   ],
+   "pieces": [
+    174.5,
+    147.7,
+    18.5,
+    14.8
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    183.1,
+    141
+   ],
+   "battlefieldAt": {
+    "Tannenberg": [
+     189.5,
+     164.6
+    ]
+   }
+  },
+  {
+   "id": "vienna",
+   "name": "Vienna",
+   "front": "home",
+   "owner": "aut",
+   "pp": 4,
+   "capital": true,
+   "vc": true,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "berlin",
+    "bohemia",
+    "hungary",
+    "tyrol"
+   ],
+   "battlefields": [],
+   "fortress": false,
+   "view": "italy",
+   "label": [
+    182.5,
+    232
+   ],
+   "pieces": [
+    162,
+    233.5,
+    15,
+    15
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    182.5,
+    235
+   ]
+  },
+  {
+   "id": "bohemia",
+   "name": "Bohemia",
+   "front": "east",
+   "owner": "aut",
+   "pp": 2,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "berlin",
+    "galicia",
+    "hungary",
+    "silesia",
+    "vienna"
+   ],
+   "battlefields": [],
+   "fortress": false,
+   "view": "east",
+   "label": [
+    175.8,
+    209.4
+   ],
+   "pieces": [
+    166.5,
+    211.2,
+    18.5,
+    14.8
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    167.9,
+    205.9
+   ]
+  },
+  {
+   "id": "hungary",
+   "name": "Hungary",
+   "front": "balkans",
+   "owner": "aut",
+   "pp": 3,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "bohemia",
+    "bosnia",
+    "galicia",
+    "romania",
+    "serbia",
+    "tyrol",
+    "vienna"
+   ],
+   "battlefields": [],
+   "fortress": false,
+   "view": "balkans",
+   "label": [
+    195.3,
+    240.6
+   ],
+   "pieces": [
+    182,
+    242.2,
+    26.5,
+    23.3
+   ],
+   "overview": {
+    "label": null,
+    "badge": [
+     211.5,
+     242
+    ],
+    "pieces": null
+   },
+   "city": [
+    194.3,
+    237.5
+   ]
+  },
+  {
+   "id": "galicia",
+   "name": "Galicia",
+   "front": "east",
+   "owner": "aut",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "bohemia",
+    "hungary",
+    "poland",
+    "romania",
+    "silesia",
+    "ukraine"
+   ],
+   "battlefields": [
+    "Gorlice",
+    "Lemberg"
+   ],
+   "fortress": false,
+   "view": "east",
+   "label": [
+    234.8,
+    203.4
+   ],
+   "pieces": [
+    226.5,
+    205.2,
+    16.5,
+    12.8
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    230.9,
+    204.6
+   ],
+   "battlefieldAt": {
+    "Gorlice": [
+     212.8,
+     207.8
+    ],
+    "Lemberg": [
+     228.9,
+     200.1
+    ]
+   }
+  },
+  {
+   "id": "tyrol",
+   "name": "Tyrol and Trieste",
+   "front": "italy",
+   "owner": "aut",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": true,
+   "seas": [
+    "med"
+   ],
+   "neighbours": [
+    "bosnia",
+    "hungary",
+    "venetia",
+    "vienna"
+   ],
+   "battlefields": [
+    "the Isonzo"
+   ],
+   "portName": "Trieste",
+   "fortress": false,
+   "view": "italy",
+   "label": [
+    168.8,
+    265.3
+   ],
+   "pieces": [
+    164,
+    266.7,
+    9.5,
+    6.8
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    165.3,
+    275.7
+   ],
+   "battlefieldAt": {
+    "the Isonzo": [
+     161.7,
+     265.4
+    ]
+   }
+  },
+  {
+   "id": "bosnia",
+   "name": "Bosnia",
+   "front": "balkans",
+   "owner": "aut",
+   "pp": 0,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "med"
+   ],
+   "neighbours": [
+    "hungary",
+    "serbia",
+    "tyrol"
+   ],
+   "battlefields": [
+    "Sarajevo"
+   ],
+   "fortress": false,
+   "view": "balkans",
+   "label": [
+    186.8,
+    282.6
+   ],
+   "pieces": [
+    180,
+    284.2,
+    13.5,
+    10.3
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    197.4,
+    283
+   ],
+   "battlefieldAt": {
+    "Sarajevo": [
+     197.9,
+     283
+    ]
+   }
+  },
+  {
+   "id": "rome",
+   "name": "Rome",
+   "front": "italy",
+   "owner": "ita",
+   "pp": 2,
+   "capital": true,
+   "vc": true,
+   "port": false,
+   "seas": [
+    "med"
+   ],
+   "neighbours": [
+    "venetia"
+   ],
+   "battlefields": [],
+   "fortress": false,
+   "view": "italy",
+   "label": [
+    125.6,
+    314.1
+   ],
+   "pieces": [
+    128.4,
+    302,
+    18.1,
+    21
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    125.6,
+    317.2
+   ]
+  },
+  {
+   "id": "venetia",
+   "name": "Venetia and Lombardy",
+   "front": "italy",
+   "owner": "ita",
+   "pp": 2,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "med"
+   ],
+   "neighbours": [
+    "burgundy",
+    "rome",
+    "tyrol"
+   ],
+   "battlefields": [
+    "Caporetto",
+    "the Piave"
+   ],
+   "fortress": false,
+   "view": "italy",
+   "label": [
+    142.8,
+    245.3
+   ],
+   "pieces": [
+    133.5,
+    246.7,
+    18.5,
+    15.8
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    156.7,
+    263.3
+   ],
+   "battlefieldAt": {
+    "Caporetto": [
+     158.3,
+     255.3
+    ],
+    "the Piave": [
+     155.7,
+     252.9
+    ]
+   }
+  },
+  {
+   "id": "petrograd",
+   "name": "Petrograd",
+   "front": "east",
+   "owner": "rus",
+   "pp": 3,
+   "capital": true,
+   "vc": true,
+   "port": true,
+   "seas": [
+    "baltic"
+   ],
+   "neighbours": [
+    "baltic-lands",
+    "moscow"
+   ],
+   "battlefields": [],
+   "fortress": false,
+   "view": "east",
+   "label": [
+    247.8,
+    80.9
+   ],
+   "pieces": [
+    237,
+    82.7,
+    21.5,
+    17.8
+   ],
+   "overview": {
+    "label": [
+     241.3,
+     7
+    ],
+    "badge": [
+     241.3,
+     38.8
+    ],
+    "pieces": null
+   },
+   "city": [
+    230.8,
+    76.6
+   ]
+  },
+  {
+   "id": "moscow",
+   "name": "Moscow",
+   "front": "east",
+   "owner": "rus",
+   "pp": 3,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "baltic-lands",
+    "petrograd",
+    "poland",
+    "ukraine"
+   ],
+   "battlefields": [],
+   "fortress": false,
+   "view": "east",
+   "label": [
+    248.5,
+    151.4
+   ],
+   "pieces": [
+    239,
+    153.2,
+    19,
+    15.3
+   ],
+   "overview": {
+    "label": [
+     338.5,
+     110.5
+    ],
+    "badge": [
+     338.5,
+     150
+    ],
+    "pieces": null
+   },
+   "city": [
+    299.1,
+    126.2
+   ]
+  },
+  {
+   "id": "poland",
+   "name": "Russian Poland",
+   "front": "east",
+   "owner": "rus",
+   "pp": 2,
+   "capital": false,
+   "vc": true,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "baltic-lands",
+    "east-prussia",
+    "galicia",
+    "moscow",
+    "silesia",
+    "ukraine"
+   ],
+   "battlefields": [],
+   "vcName": "Warsaw",
+   "fortress": false,
+   "view": "east",
+   "label": [
+    191.5,
+    171.4
+   ],
+   "pieces": [
+    190.5,
+    173.5,
+    27,
+    16.5
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    199.2,
+    171.4
+   ]
+  },
+  {
+   "id": "baltic-lands",
+   "name": "The Baltic and Courland",
+   "front": "east",
+   "owner": "rus",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "baltic"
+   ],
+   "neighbours": [
+    "east-prussia",
+    "moscow",
+    "petrograd",
+    "poland"
+   ],
+   "battlefields": [],
+   "fortress": false,
+   "view": "east",
+   "label": [
+    218.3,
+    102.4
+   ],
+   "pieces": [
+    199,
+    104.2,
+    38.5,
+    34.8
+   ],
+   "overview": {
+    "label": null,
+    "badge": [
+     218.3,
+     119.8
+    ],
+    "pieces": null
+   },
+   "city": [
+    197.9,
+    109.5
+   ]
+  },
+  {
+   "id": "ukraine",
+   "name": "Ukraine",
+   "front": "east",
+   "owner": "rus",
+   "pp": 2,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "black-sea"
+   ],
+   "neighbours": [
+    "caucasus",
+    "galicia",
+    "moscow",
+    "poland",
+    "romania"
+   ],
+   "battlefields": [
+    "the Brusilov Offensive"
+   ],
+   "fortress": false,
+   "view": "east",
+   "label": [
+    233.5,
+    181.9
+   ],
+   "pieces": [
+    226.5,
+    183.7,
+    14,
+    10.3
+   ],
+   "overview": {
+    "label": [
+     279.3,
+     200.5
+    ],
+    "badge": [
+     279.3,
+     222.3
+    ],
+    "pieces": null
+   },
+   "city": [
+    270.2,
+    198.3
+   ],
+   "battlefieldAt": {
+    "the Brusilov Offensive": [
+     235.4,
+     195.6
+    ]
+   }
+  },
+  {
+   "id": "caucasus",
+   "name": "The Caucasus",
+   "front": "middle-east",
+   "owner": "rus",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "black-sea"
+   ],
+   "neighbours": [
+    "anatolia",
+    "ukraine"
+   ],
+   "battlefields": [
+    "Sarikamish"
+   ],
+   "fortress": false,
+   "view": "middle-east",
+   "label": [
+    337.8,
+    277.7
+   ],
+   "pieces": [
+    325,
+    279.9,
+    25.5,
+    21.1
+   ],
+   "overview": {
+    "label": [
+     350.3,
+     254.5
+    ],
+    "badge": [
+     350.3,
+     278.3
+    ],
+    "pieces": null
+   },
+   "city": [
+    353,
+    314.9
+   ],
+   "battlefieldAt": {
+    "Sarikamish": [
+     334.1,
+     336.6
+    ]
+   }
+  },
+  {
+   "id": "serbia",
+   "name": "Serbia",
+   "front": "balkans",
+   "owner": "srb",
+   "pp": 1,
+   "capital": true,
+   "vc": true,
+   "port": false,
+   "seas": [],
+   "neighbours": [
+    "bosnia",
+    "bulgaria",
+    "greece",
+    "hungary",
+    "romania"
+   ],
+   "battlefields": [],
+   "vcName": "Belgrade",
+   "fortress": false,
+   "view": "balkans",
+   "label": [
+    218.8,
+    270.7
+   ],
+   "pieces": [
+    207.5,
+    272.5,
+    12,
+    12
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    212.8,
+    270.7
+   ]
+  },
+  {
+   "id": "bulgaria",
+   "name": "Bulgaria",
+   "front": "balkans",
+   "owner": "bul",
+   "pp": 1,
+   "capital": true,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "black-sea"
+   ],
+   "neighbours": [
+    "constantinople",
+    "greece",
+    "romania",
+    "serbia"
+   ],
+   "battlefields": [],
+   "fortress": false,
+   "view": "balkans",
+   "label": [
+    214.7,
+    294.3
+   ],
+   "pieces": [
+    203,
+    296,
+    14.5,
+    14.5
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    207.6,
+    294.3
+   ]
+  },
+  {
+   "id": "romania",
+   "name": "Romania",
+   "front": "balkans",
+   "owner": "rom",
+   "pp": 2,
+   "capital": true,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "black-sea"
+   ],
+   "neighbours": [
+    "bulgaria",
+    "galicia",
+    "hungary",
+    "serbia",
+    "ukraine"
+   ],
+   "battlefields": [],
+   "fortress": false,
+   "view": "balkans",
+   "label": [
+    253.3,
+    272.1
+   ],
+   "pieces": [
+    236.5,
+    261,
+    11.6,
+    19.5
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    253.3,
+    275.2
+   ]
+  },
+  {
+   "id": "greece",
+   "name": "Greece",
+   "front": "balkans",
+   "owner": "gre",
+   "pp": 1,
+   "capital": true,
+   "vc": false,
+   "port": true,
+   "seas": [
+    "med"
+   ],
+   "neighbours": [
+    "bulgaria",
+    "serbia"
+   ],
+   "battlefields": [
+    "Salonika"
+   ],
+   "portName": "Salonika",
+   "fortress": false,
+   "view": "balkans",
+   "label": [
+    200.2,
+    350.9
+   ],
+   "pieces": [
+    174.5,
+    347.5,
+    15.5,
+    15.5
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    206.3,
+    350.9
+   ],
+   "battlefieldAt": {
+    "Salonika": [
+     188.9,
+     336.4
+    ]
+   }
+  },
+  {
+   "id": "constantinople",
+   "name": "Constantinople",
+   "front": "middle-east",
+   "owner": "ott",
+   "pp": 2,
+   "capital": true,
+   "vc": true,
+   "port": true,
+   "seas": [
+    "med",
+    "black-sea"
+   ],
+   "neighbours": [
+    "anatolia",
+    "bulgaria"
+   ],
+   "battlefields": [
+    "Gallipoli"
+   ],
+   "fortress": true,
+   "view": "middle-east",
+   "label": [
+    243.7,
+    320.6
+   ],
+   "pieces": [
+    229.5,
+    295,
+    17.5,
+    17.5
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   },
+   "city": [
+    243.7,
+    315.6
+   ],
+   "battlefieldAt": {
+    "Gallipoli": [
+     234.4,
+     333.3
+    ]
+   }
+  },
+  {
+   "id": "anatolia",
+   "name": "Anatolia",
+   "front": "middle-east",
+   "owner": "ott",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "med",
+    "black-sea"
+   ],
+   "neighbours": [
+    "caucasus",
+    "constantinople",
+    "syria"
+   ],
+   "battlefields": [],
+   "fortress": false,
+   "view": "middle-east",
+   "label": [
+    280.3,
+    311.7
+   ],
+   "pieces": [
+    259,
+    313.9,
+    42.5,
+    38.1
+   ],
+   "overview": {
+    "label": null,
+    "badge": [
+     280.3,
+     330.8
+    ],
+    "pieces": null
+   },
+   "city": [
+    260.4,
+    326
+   ]
+  },
+  {
+   "id": "syria",
+   "name": "Syria and Palestine",
+   "front": "middle-east",
+   "owner": "ott",
+   "pp": 1,
+   "capital": false,
+   "vc": false,
+   "port": false,
+   "seas": [
+    "med"
+   ],
+   "neighbours": [
+    "anatolia",
+    "egypt"
+   ],
+   "battlefields": [
+    "Gaza"
+   ],
+   "fortress": false,
+   "view": "middle-east",
+   "label": [
+    326.5,
+    388.7
+   ],
+   "pieces": [
+    303,
+    390.9,
+    47,
+    42.6
+   ],
+   "overview": {
+    "label": [
+     338.5,
+     393.5
+    ],
+    "badge": [
+     338.5,
+     422
+    ],
+    "pieces": null
+   },
+   "city": [
+    284.6,
+    391.5
+   ],
+   "battlefieldAt": {
+    "Gaza": [
+     264.6,
+     418.6
+    ]
+   }
+  }
+ ],
+ "seas": [
+  {
+   "id": "north-sea",
+   "name": "North Sea",
+   "neighbours": [
+    "channel",
+    "baltic"
+   ],
+   "battlefields": [
+    "Jutland"
+   ],
+   "view": "sea",
+   "label": [
+    74.3,
+    8
+   ],
+   "pieces": [
+    49.5,
+    15,
+    49.5,
+    35.5
+   ],
+   "overview": {
+    "label": [
+     74.3,
+     8
+    ],
+    "badge": null,
+    "pieces": [
+     49.5,
+     15,
+     49.5,
+     35.5
+    ]
+   }
+  },
+  {
+   "id": "channel",
+   "name": "Channel and Atlantic approaches",
+   "neighbours": [
+    "north-sea",
+    "med"
+   ],
+   "uboatRaids": true,
+   "battlefields": [],
+   "view": "sea",
+   "label": [
+    23.8,
+    7
+   ],
+   "pieces": [
+    0,
+    14,
+    47.5,
+    33.5
+   ],
+   "overview": {
+    "label": [
+     23.8,
+     7
+    ],
+    "badge": null,
+    "pieces": [
+     0,
+     14,
+     47.5,
+     33.5
+    ]
+   }
+  },
+  {
+   "id": "baltic",
+   "name": "Baltic Sea",
+   "neighbours": [
+    "north-sea"
+   ],
+   "battlefields": [],
+   "view": "east",
+   "label": [
+    165.3,
+    97.9
+   ],
+   "pieces": [
+    154.5,
+    99.7,
+    21.5,
+    17.8
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   }
+  },
+  {
+   "id": "med",
+   "name": "Mediterranean",
+   "neighbours": [
+    "channel",
+    "black-sea"
+   ],
+   "battlefields": [
+    "the Dardanelles"
+   ],
+   "view": "sea",
+   "label": [
+    170.3,
+    390.5
+   ],
+   "pieces": [
+    146.5,
+    397.5,
+    47.5,
+    33.5
+   ],
+   "overview": {
+    "label": [
+     170.3,
+     390.5
+    ],
+    "badge": null,
+    "pieces": [
+     146.5,
+     397.5,
+     47.5,
+     33.5
+    ]
+   }
+  },
+  {
+   "id": "black-sea",
+   "name": "Black Sea",
+   "neighbours": [
+    "med"
+   ],
+   "battlefields": [],
+   "view": "middle-east",
+   "label": [
+    313.8,
+    296.2
+   ],
+   "pieces": [
+    303.5,
+    298.4,
+    20.5,
+    16.1
+   ],
+   "overview": {
+    "label": null,
+    "badge": null,
+    "pieces": null
+   }
+  }
+ ],
+ "links": [
+  {
+   "a": "london",
+   "b": "picardy",
+   "via": "channel",
+   "kind": "ferry",
+   "text": "Land units may cross between London and Picardy as a normal move while the Entente controls the Channel."
+  }
+ ],
+ "straits": [
+  {
+   "seas": [
+    "med",
+    "black-sea"
+   ],
+   "heldBy": "constantinople"
+  }
+ ],
+ "impassable": [
+  "Switzerland",
+  "the Netherlands",
+  "Spain",
+  "Denmark",
+  "Sweden",
+  "Norway"
+ ],
+ "mapSize": [
+  390,
+  500
+ ]
+}

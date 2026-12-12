@@ -1,0 +1,151 @@
+{
+ "_about": "V3 rule numbers that aren't about one unit, event or project (docs/RULES-V3.md). Values tagged [tuned] in RULES-V3.md were set with tools/gwsim.py; change them there first.",
+ "calendar": [
+  {
+   "id": "1914-aug",
+   "name": "August 1914"
+  },
+  {
+   "id": "1914-autumn",
+   "name": "Autumn 1914"
+  },
+  {
+   "id": "1915-spring",
+   "name": "Spring 1915"
+  },
+  {
+   "id": "1915-summer",
+   "name": "Summer 1915"
+  },
+  {
+   "id": "1915-autumn",
+   "name": "Autumn 1915"
+  },
+  {
+   "id": "1916-spring",
+   "name": "Spring 1916"
+  },
+  {
+   "id": "1916-summer",
+   "name": "Summer 1916"
+  },
+  {
+   "id": "1916-autumn",
+   "name": "Autumn 1916"
+  },
+  {
+   "id": "1917-spring",
+   "name": "Spring 1917"
+  },
+  {
+   "id": "1917-summer",
+   "name": "Summer 1917"
+  },
+  {
+   "id": "1917-autumn",
+   "name": "Autumn 1917"
+  },
+  {
+   "id": "1918-spring",
+   "name": "Spring 1918"
+  },
+  {
+   "id": "1918-summer",
+   "name": "Summer 1918"
+  },
+  {
+   "id": "1918-autumn",
+   "name": "Autumn 1918"
+  }
+ ],
+ "sideOrder": [
+  "cp",
+  "entente"
+ ],
+ "dugIn": {
+  "infantryDefence": 3
+ },
+ "rail": {
+  "unitsPerNation": 4
+ },
+ "capitalHeld": {
+  "incomeFactor": 0.5
+ },
+ "blockade": {
+  "sea": "north-sea",
+  "by": "entente",
+  "nations": [
+   "ger",
+   "aut"
+  ],
+  "pp": [
+   {
+    "from": "1915-spring",
+    "value": 1
+   },
+   {
+    "from": "1917-spring",
+    "value": 2
+   }
+  ]
+ },
+ "raids": {
+  "seas": [
+   "channel"
+  ],
+  "nation": "gbr",
+  "ppPerSub": 1
+ },
+ "morale": {
+  "max": 10,
+  "lostVc": -2,
+  "lostCapital": -3,
+  "tookVc": 1,
+  "heavyLosses": {
+   "units": 6,
+   "change": -1
+  },
+  "wearinessFrom": "1917-autumn",
+  "wearinessPerTurn": -1
+ },
+ "victory": {
+  "cities": [
+   "london",
+   "paris",
+   "lorraine",
+   "belgium",
+   "berlin",
+   "vienna",
+   "rome",
+   "petrograd",
+   "poland",
+   "serbia",
+   "constantinople"
+  ],
+  "cpWinAtLeast": 7,
+  "ententeWinAtMost": 5,
+  "cpSuddenDeath": {
+   "holdAll": [
+    "paris"
+   ],
+   "plusOneOf": [
+    "london",
+    "petrograd",
+    "rome"
+   ],
+   "orNationsOut": [
+    "fra",
+    "rus"
+   ]
+  },
+  "ententeSuddenDeath": {
+   "hold": [
+    "berlin"
+   ],
+   "orNationsOut": [
+    "aut",
+    "ott"
+   ]
+  }
+ }
+}

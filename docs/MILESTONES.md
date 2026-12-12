@@ -229,6 +229,33 @@ Do one milestone per Claude Code session. For each one:
 
 ---
 
+## Version 3: "The Great War" (docs/V3-DESIGN.md)
+The redesign along the lines of Axis & Allies: all of Europe, dice for every piece, 14
+turns. It replaces the V2 plan's direction. Version 12.5 stays live until Gate F. Build
+one milestone at a time (V3-DESIGN.md §12) and stop at every gate.
+
+- [x] **G0 Rules and data** — `docs/RULES-V3.md`, `data/v3/` (map, units, research,
+  events, nations, rules, scenario-1914, ai), `tools/gwsim.py`, `docs/BALANCE-V3.md`.
+  The §11 healthy ranges pass on two seeds of 1,000 wars.
+  **Gate A passed (12 December 2026):** Alex approved the rules summary and all the
+  "Decisions to check" in BALANCE-V3.md.
+- [ ] **G1 Map** — `tools/build-map-europe.mjs` draws `img/map-europe.svg` from Natural
+  Earth with the 1914 borders and writes the anchors and front viewBoxes into
+  `data/v3/map.json`; `v3-preview.html` shows it. The whole-Europe view is an overview;
+  pieces are played in six front views, where every territory is at least 44 px. Two
+  neighbour pairs added (Berlin–Vienna, Silesia–East Prussia; BALANCE-V3.md).
+  **Gate B passed (12 December 2026)** with fixes: solid borders between every
+  territory, distinct nation colours, hatching for nations not yet at war, side rims on
+  chips, names beside their city markers (the overlap check includes the markers), and
+  the Sea button visible on a folded phone.
+  - *For G3:* use the overview's empty strips above and below the map for the score and
+    income; replace the NATO unit symbols with simple silhouettes (STYLE.md §5) or add a
+    tap legend.
+- [ ] G2 Engine · G3 Playable UI (Gate C) · G4 Computer opponent ·
+  G5 Story layer (Gate D) · G6 Polish and balance (Gate E) · G7 Switch over (Gate F)
+
+---
+
 ## Version 2 (docs/V2-PLAN.md)
 The plan is in `docs/V2-PLAN.md`. One milestone at a time, in order, and stop at every
 **gate** for Alex's decision. Every rule change follows V2-PLAN.md §1: design, simulator
@@ -371,6 +398,11 @@ milestone in brackets, confirm the fix, then update RULES.md and the code togeth
       DECISIONS.md 121.)*
 
 ## Later ideas
+- **V3, G6:** Italy and the Balkans decide 0% of wars in the simulator (BALANCE-V3.md).
+  Look at that in the polish and balance milestone, not before.
+- **V3 map:** Bulgaria's Aegean coast (Thrace, 1913–19) touches the Mediterranean, but
+  map.json doesn't list it as a coast. It changes nothing yet; check when ports and
+  landings are built (G2).
 - Let the player choose which unit takes each step loss (see pending fix 10).
 - Let the player choose where their own RP go (repairs and rebuilds) on the Nations
   screen. For now they're spent automatically, as the computer does (DECISIONS.md 30).

@@ -44,6 +44,25 @@ Use only these colours. Define them once as CSS variables in `css/style.css`.
 | USA | olive drab | `#5E5B33` |
 | Belgium | Belgian ochre | `#B58B3A` |
 
+V3 ("The Great War") adds these, chosen so that neighbours on the map of Europe never
+look alike (Gate B, 12 December 2026). They live in `data/v3/nations.json`.
+| Nation | Name | Hex |
+|---|---|---|
+| Austria-Hungary | imperial yellow | `#C2A24A` |
+| Ottoman Empire | brick | `#A35F48` |
+| Bulgaria | Balkan green | `#5E7A3E` |
+| Romania | dusty rose | `#B5787E` |
+| Russia | Russian green-grey | `#5F7F75` |
+| Italy | grey-green | `#7D8A6A` |
+| Serbia | violet | `#7E6AA0` |
+| Greece | Aegean blue | `#5B9BB0` |
+
+On the V3 map each territory is tinted at one of five strengths (46–74%), so that
+next-door territories of one nation differ; solid ink lines part every territory and a
+heavier line parts nations. A nation not yet at war has ink diagonals over its land
+until it joins. Unit chips have a rim for their side: light (telegram) for the Entente,
+dark (leather) for the Central Powers.
+
 **The desk (interface around the map)**
 | Name | Hex | Use |
 |---|---|---|
