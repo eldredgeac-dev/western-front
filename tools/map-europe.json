@@ -1,0 +1,235 @@
+{
+  "_about": "Settings for tools/build-map-europe.mjs, which draws img/map-europe.svg (the V3 map of Europe) from data/v3/map.json and Natural Earth. Points are [lon, lat]. Used only by the map builder, never by the game. See docs/DATA.md ('img/map-europe.svg').",
+
+  "source": {
+    "_about": "Natural Earth 1:10m admin-1 (states and provinces), public domain. The builder reads it from tools/cache/ (not committed: 40 MB). Get it with the curl line in docs/DATA.md.",
+    "file": "cache/ne_10m_admin_1_states_provinces.geojson",
+    "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_admin_1_states_provinces.geojson"
+  },
+
+  "frame": {
+    "_about": "The area the map shows, [west, south, east, north] in degrees, and the size of the finished map in map units. At fit zoom on a folded phone the map is 390 px wide, so 1 map unit = 1 screen pixel there.",
+    "bounds": [-11, 27, 50, 64],
+    "width": 390,
+    "height": 600
+  },
+
+  "fit": {
+    "_about": "Screens the checks use. 'mapArea' is the part of the screen the map gets (the bars take the rest). The map is drawn at min(width/390, height/600) there.",
+    "folded": { "width": 390, "height": 600 },
+    "unfolded": { "width": 760, "height": 700 },
+    "minSquare": 44,
+    "labelPx": 11,
+    "badge": [30, 18]
+  },
+
+  "assign": {
+    "_about": "Which 1914 territory each modern province belongs to. Rules are tried in order; the first that matches a province wins. 'adm0' is Natural Earth's country code; 'names' (province names) or 'regions' narrow it. 'to' is a territory id from data/v3/map.json, or 'grey:<label>' for a neutral country that can't be entered, or 'drop' for land outside the game. A province no rule matches stops the build.",
+    "rules": [
+      { "adm0": ["FRA"], "names": ["Bas-Rhin", "Haute-Rhin", "Moselle"], "to": "alsace" },
+      { "adm0": ["FRA"], "names": ["Meuse", "Meurthe-et-Moselle", "Vosges"], "to": "lorraine" },
+      { "adm0": ["FRA"], "names": ["Ardennes", "Marne", "Aube", "Haute-Marne", "Aisne"], "to": "champagne" },
+      { "adm0": ["FRA"], "names": ["Nord", "Pas-de-Calais", "Somme", "Oise"], "to": "picardy" },
+      { "adm0": ["FRA"], "regions": ["Île-de-France", "Normandie", "Bretagne", "Pays de la Loire", "Centre-Val de Loire", "Nouvelle-Aquitaine"], "to": "paris" },
+      { "adm0": ["FRA"], "regions": ["Bourgogne-Franche-Comté", "Auvergne-Rhône-Alpes", "Provence-Alpes-Côte-d'Azur", "Occitanie", "Corse"], "to": "burgundy" },
+      { "adm0": ["FRA"], "to": "drop" },
+
+      { "adm0": ["BEL"], "to": "belgium" },
+      { "adm0": ["GBR", "IRL", "IMN", "GGY", "JEY"], "to": "london" },
+
+      { "adm0": ["DEU"], "names": ["Nordrhein-Westfalen", "Hessen", "Rheinland-Pfalz", "Saarland", "Baden-Württemberg"], "to": "rhineland" },
+      { "adm0": ["DEU"], "to": "berlin" },
+      { "adm0": ["POL"], "names": ["Warmian-Masurian", "Pomeranian", "Kuyavian-Pomeranian"], "to": "east-prussia" },
+      { "adm0": ["POL"], "names": ["West Pomeranian", "Lubusz"], "to": "berlin" },
+      { "adm0": ["POL"], "names": ["Greater Poland", "Lower Silesian", "Opole", "Silesian"], "to": "silesia" },
+      { "adm0": ["POL"], "names": ["Lesser Poland", "Subcarpathian"], "to": "galicia" },
+      { "adm0": ["POL"], "to": "poland" },
+      { "adm0": ["RUS"], "names": ["Kaliningrad"], "to": "east-prussia" },
+      { "adm0": ["LTU"], "names": ["Klaipedos"], "to": "east-prussia" },
+
+      { "adm0": ["AUT"], "names": ["Wien", "Niederösterreich", "Oberösterreich", "Steiermark", "Salzburg", "Tirol", "Vorarlberg"], "to": "vienna" },
+      { "adm0": ["AUT"], "names": ["Kärnten"], "to": "tyrol" },
+      { "adm0": ["AUT"], "names": ["Burgenland"], "to": "hungary" },
+      { "adm0": ["CZE"], "to": "bohemia" },
+      { "adm0": ["SVK", "HUN"], "to": "hungary" },
+      { "adm0": ["SVN"], "to": "tyrol" },
+      { "adm0": ["ITA"], "names": ["Gorizia", "Trieste"], "to": "tyrol" },
+      { "adm0": ["ITA"], "regions": ["Trentino-Alto Adige"], "to": "tyrol" },
+      { "adm0": ["ITA"], "regions": ["Piemonte", "Valle d'Aosta", "Liguria", "Lombardia", "Veneto", "Friuli-Venezia Giulia", "Emilia-Romagna"], "to": "venetia" },
+      { "adm0": ["ITA", "SMR", "VAT"], "to": "rome" },
+      { "adm0": ["HRV"], "names": ["Istarska"], "to": "tyrol" },
+      { "adm0": ["HRV"], "names": ["Primorsko-Goranska", "Licko-Senjska", "Zadarska", "Šibensko-Kninska", "Splitsko-Dalmatinska", "Dubrovacko-Neretvanska"], "to": "bosnia" },
+      { "adm0": ["HRV"], "to": "hungary" },
+      { "adm0": ["BIH"], "to": "bosnia" },
+      { "adm0": ["UKR"], "names": ["L'viv", "Ternopil'", "Ivano-Frankivs'k", "Chernivtsi"], "to": "galicia" },
+      { "adm0": ["UKR"], "names": ["Transcarpathia"], "to": "hungary" },
+      { "adm0": ["ROU"], "names": ["Alba", "Arad", "Bihor", "Bistrita-Nasaud", "Brasov", "Caras-Severin", "Cluj", "Covasna", "Harghita", "Hunedoara", "Maramures", "Mures", "Salaj", "Satu Mare", "Sibiu", "Timis"], "to": "hungary" },
+      { "adm0": ["SRB"], "names": ["Severno-Backi", "Zapadno-Backi", "Južno-Backi", "Severno-Banatski", "Srednje-Banatski", "Južno-Banatski", "Sremski"], "to": "hungary" },
+
+      { "adm0": ["SRB", "KOS", "MKD"], "to": "serbia" },
+      { "adm0": ["GRC"], "names": ["Anatoliki Makedonia kai Thraki"], "to": "bulgaria" },
+      { "adm0": ["GRC"], "to": "greece" },
+      { "adm0": ["BGR"], "names": ["Dobrich", "Silistra"], "to": "romania" },
+      { "adm0": ["BGR"], "to": "bulgaria" },
+      { "adm0": ["ROU"], "to": "romania" },
+
+      { "adm0": ["TUR"], "names": ["Edirne", "Kirklareli", "Tekirdag", "Istanbul", "Çanakkale"], "to": "constantinople" },
+      { "adm0": ["TUR"], "names": ["Kars", "Ardahan", "Artvin", "Iğdir"], "to": "caucasus" },
+      { "adm0": ["TUR"], "to": "anatolia" },
+      { "adm0": ["SYR", "LBN", "ISR", "PSX", "JOR", "IRQ"], "to": "syria" },
+      { "adm0": ["EGY"], "to": "egypt" },
+
+      { "adm0": ["FIN", "ALD"], "to": "petrograd" },
+      { "adm0": ["RUS"], "names": ["City of St. Petersburg", "Leningrad", "Novgorod", "Karelia", "Murmansk", "Vologda", "Arkhangel'sk", "Komi", "Nenets"], "to": "petrograd" },
+      { "adm0": ["RUS"], "names": ["Pskov"], "to": "baltic-lands" },
+      { "adm0": ["LTU", "LVA", "EST"], "to": "baltic-lands" },
+      { "adm0": ["BLR"], "names": ["Vitebsk"], "to": "baltic-lands" },
+      { "adm0": ["BLR"], "names": ["Grodno", "Brest"], "to": "poland" },
+      { "adm0": ["BLR"], "to": "moscow" },
+      { "adm0": ["RUS"], "names": ["Adygey", "Chechnya", "Dagestan", "Ingush", "Kabardin-Balkar", "Karachay-Cherkess", "Krasnodar", "North Ossetia", "Stavropol'", "Rostov", "Kalmyk", "Astrakhan'"], "to": "caucasus" },
+      { "adm0": ["GEO", "ARM", "AZE"], "to": "caucasus" },
+      { "adm0": ["RUS"], "names": ["Crimea", "Sevastopol", "Belgorod", "Voronezh", "Volgograd"], "to": "ukraine" },
+      { "adm0": ["UKR", "MDA"], "to": "ukraine" },
+      { "adm0": ["RUS"], "to": "moscow" },
+
+      { "adm0": ["ESP", "PRT", "AND", "GIB"], "to": "grey:Spain" },
+      { "adm0": ["CHE", "LIE"], "to": "grey:Switzerland" },
+      { "adm0": ["NLD"], "to": "grey:Netherlands" },
+      { "adm0": ["LUX"], "to": "grey:Luxembourg" },
+      { "adm0": ["DNK"], "to": "grey:Denmark" },
+      { "adm0": ["NOR"], "to": "grey:Norway" },
+      { "adm0": ["SWE"], "to": "grey:Sweden" },
+      { "adm0": ["ALB"], "to": "grey:Albania" },
+      { "adm0": ["MNE"], "to": "grey:Montenegro" },
+      { "adm0": ["IRN"], "to": "grey:Persia" },
+      { "adm0": ["SAU", "KWT", "BHR", "QAT"], "to": "grey:Arabia" },
+      { "adm0": ["KAZ"], "to": "grey:Kazakhstan" },
+      { "adm0": ["LBY"], "to": "grey:Libya" },
+      { "adm0": ["TUN", "DZA", "MAR"], "to": "grey:North Africa" },
+      { "adm0": ["CYP", "CYN", "ESB", "WSB", "MLT", "MCO", "FRO"], "to": "grey:" },
+      { "adm0": ["SAH", "MRT", "USA"], "to": "drop" }
+    ]
+  },
+
+  "carve": {
+    "_about": "Corners of provinces moved to another territory, so the 1914 borders and data/v3/map.json agree. 'box' is [west, south, east, north].",
+    "list": [
+      { "names": ["Meuse", "Meurthe-et-Moselle"], "box": [4.8, 49.38, 5.92, 49.9], "to": "champagne", "why": "Lorraine and Verdun doesn't border Belgium in the rules; the Ardennes stretch of the border goes to Champagne." },
+      { "names": ["Tirol"], "box": [12.05, 46.6, 13.0, 47.2], "to": "tyrol", "why": "East Tyrol (Lienz) borders the Veneto; it goes to Tyrol and Trieste so Vienna doesn't border Venetia." },
+      { "names": ["Silesian"], "box": [17.5, 49.3, 19.6, 49.97], "to": "galicia", "why": "The Teschen and Biala corner was Austrian in 1914, which is how Galicia touches Bohemia (Austrian Silesia)." }
+    ]
+  },
+
+  "cuts": {
+    "_about": "Short lines across narrow water that split the sea into the five sea zones. Each runs from land to land.",
+    "list": [
+      { "name": "Strait of Dover", "line": [[1.25, 51.16], [2.66, 51.04]] },
+      { "name": "North of Scotland", "line": [[-5.0, 58.45], [-5.0, 64.5]] },
+      { "name": "Strait of Gibraltar", "line": [[-5.6, 36.25], [-5.6, 35.55]] },
+      { "name": "The Kattegat", "line": [[9.7, 56.05], [13.3, 56.05]] },
+      { "name": "The Bosporus", "line": [[28.9, 41.22], [29.25, 41.22]] }
+    ]
+  },
+
+  "seas": {
+    "_about": "A point in each sea zone of data/v3/map.json. Water that holds none of them (the Caspian, the Red Sea, lakes) is drawn but isn't a sea zone.",
+    "north-sea": [3.0, 56.0],
+    "channel": [-8.0, 48.0],
+    "baltic": [20.0, 55.8],
+    "med": [18.0, 35.0],
+    "black-sea": [34.0, 43.5]
+  },
+
+  "towns": {
+    "_about": "One real town in each territory. The check fails if a territory doesn't contain its town (a wrong province assignment). Capitals and victory cities are drawn at these points.",
+    "london": ["London", -0.13, 51.51],
+    "egypt": ["Cairo", 31.24, 30.04],
+    "paris": ["Paris", 2.35, 48.86],
+    "picardy": ["Amiens", 2.3, 49.89],
+    "champagne": ["Reims", 4.03, 49.26],
+    "lorraine": ["Verdun", 5.39, 49.16],
+    "burgundy": ["Lyon", 4.84, 45.76],
+    "belgium": ["Brussels", 4.35, 50.85],
+    "berlin": ["Berlin", 13.4, 52.52],
+    "rhineland": ["Cologne", 6.96, 50.94],
+    "alsace": ["Strasbourg", 7.75, 48.58],
+    "silesia": ["Breslau", 17.04, 51.11],
+    "east-prussia": ["Königsberg", 20.51, 54.71],
+    "vienna": ["Vienna", 16.37, 48.21],
+    "bohemia": ["Prague", 14.42, 50.09],
+    "hungary": ["Budapest", 19.04, 47.5],
+    "galicia": ["Lemberg", 24.03, 49.84],
+    "tyrol": ["Trieste", 13.77, 45.65],
+    "bosnia": ["Sarajevo", 18.41, 43.86],
+    "rome": ["Rome", 12.5, 41.9],
+    "venetia": ["Venice", 12.33, 45.44],
+    "petrograd": ["Petrograd", 30.32, 59.94],
+    "moscow": ["Moscow", 37.62, 55.76],
+    "poland": ["Warsaw", 21.01, 52.23],
+    "baltic-lands": ["Riga", 24.11, 56.95],
+    "ukraine": ["Kiev", 30.52, 50.45],
+    "caucasus": ["Tiflis", 44.79, 41.72],
+    "serbia": ["Belgrade", 20.46, 44.79],
+    "bulgaria": ["Sofia", 23.32, 42.7],
+    "romania": ["Bucharest", 26.1, 44.43],
+    "greece": ["Athens", 23.73, 37.98],
+    "constantinople": ["Constantinople", 28.98, 41.01],
+    "anatolia": ["Ankara", 32.85, 39.93],
+    "syria": ["Damascus", 36.29, 33.51]
+  },
+
+  "battlefields": {
+    "_about": "Where each battlefield label in data/v3/map.json stands. A site outside its territory (Ypres is in Belgium; the game puts it in Picardy and Flanders) is moved to the nearest spot inside. Labels are shown when zoomed to a front.",
+    "the Marne": [2.9, 48.96],
+    "Ypres": [2.88, 50.85],
+    "the Somme": [2.7, 49.95],
+    "Chemin des Dames": [3.6, 49.45],
+    "Verdun": [5.39, 49.16],
+    "Liège": [5.57, 50.63],
+    "Jutland": [6.6, 56.6],
+    "Tannenberg": [20.1, 53.5],
+    "Gorlice": [21.16, 49.65],
+    "Lemberg": [24.03, 49.84],
+    "the Isonzo": [13.6, 45.95],
+    "Sarajevo": [18.41, 43.86],
+    "Caporetto": [13.55, 46.25],
+    "the Piave": [12.3, 45.8],
+    "the Brusilov Offensive": [25.33, 50.75],
+    "Sarikamish": [42.57, 40.33],
+    "Salonika": [22.94, 40.64],
+    "Gallipoli": [26.4, 40.3],
+    "Suez Canal": [32.35, 30.6],
+    "Gaza": [34.45, 31.5],
+    "the Dardanelles": [26.2, 40.05]
+  },
+
+  "labels": {
+    "_about": "The short name printed on the map (small caps). The full name is in data/v3/map.json and shows when a territory is tapped.",
+    "picardy": "Picardy",
+    "burgundy": "Burgundy",
+    "lorraine": "Lorraine",
+    "rhineland": "Rhineland",
+    "east-prussia": "E. Prussia",
+    "tyrol": "Tyrol",
+    "venetia": "Venetia",
+    "baltic-lands": "Baltic",
+    "poland": "Poland",
+    "syria": "Syria",
+    "egypt": "Egypt",
+    "constantinople": "Constantinople",
+    "caucasus": "Caucasus",
+    "north-sea": "North Sea",
+    "channel": "Atlantic",
+    "baltic": "Baltic Sea",
+    "med": "Mediterranean",
+    "black-sea": "Black Sea"
+  },
+
+  "pendingNeighbours": {
+    "_about": "Borders the 1914 map can't avoid that data/v3/map.json doesn't list yet. The check accepts these, and the build prints them, until they're decided at Gate B.",
+    "list": [
+      { "pair": ["berlin", "vienna"], "why": "Bavaria (part of Berlin on this map) bordered Upper Austria, Salzburg and the Tyrol." },
+      { "pair": ["silesia", "east-prussia"], "why": "Posen (part of Silesia) bordered West Prussia (part of East Prussia)." }
+    ]
+  }
+}
