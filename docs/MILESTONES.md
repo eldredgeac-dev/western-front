@@ -244,7 +244,13 @@ one milestone at a time (V3-DESIGN.md §12) and stop at every gate.
   `data/v3/map.json`; `v3-preview.html` shows it. The whole-Europe view is an overview;
   pieces are played in six front views, where every territory is at least 44 px. Two
   neighbour pairs added (Berlin–Vienna, Silesia–East Prussia; BALANCE-V3.md).
-  **Waiting for Gate B.**
+  **Gate B passed (12 December 2026)** with fixes: solid borders between every
+  territory, distinct nation colours, hatching for nations not yet at war, side rims on
+  chips, names beside their city markers (the overlap check includes the markers), and
+  the Sea button visible on a folded phone.
+  - *For G3:* use the overview's empty strips above and below the map for the score and
+    income; replace the NATO unit symbols with simple silhouettes (STYLE.md §5) or add a
+    tap legend.
 - [ ] G2 Engine · G3 Playable UI (Gate C) · G4 Computer opponent ·
   G5 Story layer (Gate D) · G6 Polish and balance (Gate E) · G7 Switch over (Gate F)
 

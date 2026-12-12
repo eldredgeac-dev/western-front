@@ -60,6 +60,7 @@ async function start() {
   svg.removeAttribute('width'); svg.removeAttribute('height');
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   marks = el('g', { id: 'marks' }, svg);
+  hatchNeutrals();
   buildFrontsBar();
   svg.addEventListener('click', onTap);
   document.getElementById('sheet-close').addEventListener('click', () => select(null));
@@ -124,6 +125,7 @@ function renderMarks() {
   marks.replaceChildren();
   const px = 1 / zoom();
   sizeCities(px);
+  sizePatterns(px);
   if (view === 'sea') renderOverview(px); else renderFront(px);
 }
 
@@ -141,7 +143,7 @@ function renderOverview(px) {
     const o = p.overview;
     if (o.label) text(o.label, mapName(p), isSea(p) ? 'sea' : 'name', px);
     if (o.pieces) drawPieces(p, o.pieces, px);
-    else if (o.badge) { const n = count(p); if (n) badge(o.badge, n, sideColour(p), px); }
+    else if (o.badge) { const n = count(p); if (n) badge(o.badge, n, sideColour(p), px, BADGE, null, topSide(p)); }
     else (crowded[p.view] ??= []).push(p);
   }
   for (const f of map.fronts) {
@@ -155,10 +157,34 @@ function renderOverview(px) {
 
 // Keep the city stars and victory-city roundels the same size on screen at every
 // zoom (they are drawn in map units in img/map-europe.svg).
+// (The same scales as CITY_SCALE in tools/europe-layout.mjs, which keeps names clear of them.)
 function sizeCities(px) {
+  const k = view === 'sea' ? 1.6 : 2.6;
   for (const c of svg.querySelectorAll('#cities > *')) {
     const b = c.getBBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
-    c.setAttribute('transform', `translate(${x} ${y}) scale(${2.6 * px}) translate(${-x} ${-y})`);
+    c.setAttribute('transform', `translate(${x} ${y}) scale(${k * px}) translate(${-x} ${-y})`);
+  }
+}
+
+// Keep the hatching (sea, neutral countries, nations not yet at war) the same size on
+// screen at every zoom, as on the whole map.
+function sizePatterns(px) {
+  const turn = { 'sea-hatch': '', 'neutral-hatch': 'rotate(45) ', 'join-hatch': 'rotate(-45) ' };
+  for (const [id, r] of Object.entries(turn)) svg.getElementById(id)?.setAttribute('patternTransform', `${r}scale(${px})`);
+}
+
+// Hatch the territories of nations not yet in the war (at the start: the Ottomans,
+// Italy, Belgium, Bulgaria, Romania, Greece). A copy of each shape with ink lines is
+// laid over it; taps go through to the shape underneath.
+function hatchNeutrals() {
+  const over = el('g', { id: 'joining', 'pointer-events': 'none' });
+  svg.getElementById('territories').after(over);
+  for (const t of map.territories) {
+    if (nations[t.owner]?.atWar) continue;
+    const copy = svg.getElementById('t-' + t.id).cloneNode();
+    copy.removeAttribute('id'); copy.removeAttribute('class');
+    copy.setAttribute('fill', 'url(#join-hatch)');
+    over.appendChild(copy);
   }
 }
 
@@ -186,6 +212,11 @@ function text([x, y], s, kind, px) {
 
 // How many units in a place, and the colour of whoever has most there.
 function count(p) { return (stacks[p.id] ?? []).reduce((s, [, , n]) => s + n, 0); }
+function topSide(p) {
+  const by = {};
+  for (const [nat, , n] of stacks[p.id] ?? []) by[nations[nat].side] = (by[nations[nat].side] ?? 0) + n;
+  return Object.entries(by).sort((a, b) => b[1] - a[1])[0]?.[0];
+}
 function sideColour(p) {
   const by = {};
   for (const [nat, , n] of stacks[p.id] ?? []) by[nat] = (by[nat] ?? 0) + n;
@@ -194,10 +225,10 @@ function sideColour(p) {
 }
 
 // A badge: a rounded box with a number, centred at `at` (map units).
-function badge([x, y], n, fill, px, size = BADGE, title) {
+function badge([x, y], n, fill, px, size = BADGE, title, side) {
   const g = el('g', { class: 'badge', transform: `translate(${x} ${y}) scale(${px})` }, marks);
-  el('rect', { x: -size.w / 2, y: -size.h / 2, width: size.w, height: size.h, rx: 4, fill, stroke: '#2B241C', 'stroke-width': 1 }, g);
-  const t = el('text', { x: 0, y: 0.5, 'text-anchor': 'middle', 'dominant-baseline': 'central', style: 'font: 600 11px "Source Serif 4"; fill: #F1E6C8;' }, g);
+  frame(g, -size.w / 2, -size.h / 2, size.w, size.h, fill, side);
+  const t = el('text', { x: 0, y: 0.5, 'text-anchor': 'middle', 'dominant-baseline': 'central', style: `font: 600 11px "Source Serif 4"; fill: ${inkOn(fill)};` }, g);
   t.textContent = String(n);
   if (title) el('title', {}, g).textContent = title;
   return g;
@@ -223,31 +254,47 @@ function drawPieces(p, [bx, by, bw, bh], px) {
   // Too many: one badge per side, side by side.
   const sides = {};
   for (const [nat, , n] of list) { const s = nations[nat].side; sides[s] = sides[s] ?? { n: 0, nat }; sides[s].n += n; }
-  const entries = Object.values(sides);
-  entries.forEach((s, i) => {
-    const off = (i - (entries.length - 1) / 2) * (BADGE.w + 4) * px;
-    badge([bx + bw / 2 + off, by + bh / 2], s.n, nations[s.nat].color, px);
+  const entries = Object.entries(sides);
+  const bw1 = entries.length > 1 ? 20 : BADGE.w;      // two sides fit a 44 px box
+  entries.forEach(([side, s], i) => {
+    const off = (i - (entries.length - 1) / 2) * (bw1 + 4) * px;
+    badge([bx + bw / 2 + off, by + bh / 2], s.n, nations[s.nat].color, px, { w: bw1, h: BADGE.h }, null, side);
   });
 }
 
 // One unit chip: a wargame unit symbol and how many, in the nation's colour.
 function chip(x, y, nat, type, n, px) {
   const g = el('g', { class: 'chip', transform: `translate(${x} ${y}) scale(${px})` }, marks);
-  el('rect', { width: CHIP.w, height: CHIP.h, rx: 2, fill: nations[nat].color, stroke: '#2B241C', 'stroke-width': 0.8 }, g);
-  unitSymbol(g, type);
-  const t = el('text', { x: CHIP.w - 2.5, y: CHIP.h / 2 + 0.5, 'text-anchor': 'end', 'dominant-baseline': 'central', style: 'font: 600 11px "Source Serif 4"; fill: #F1E6C8;' }, g);
+  const fill = nations[nat].color;
+  frame(g, 0, 0, CHIP.w, CHIP.h, fill, nations[nat].side);
+  unitSymbol(g, type, inkOn(fill));
+  const t = el('text', { x: CHIP.w - 2.5, y: CHIP.h / 2 + 0.5, 'text-anchor': 'end', 'dominant-baseline': 'central', style: `font: 600 11px "Source Serif 4"; fill: ${inkOn(fill)};` }, g);
   t.textContent = String(n);
   el('title', {}, g).textContent = `${nations[nat].name}: ${n} ${TYPE_NAME[type] ?? type}`;
 }
 
+// A chip's or badge's body with its side marker: a thin ink outline, then a rim, light
+// (telegram) for the Entente and dark (leather) for the Central Powers.
+const RIM = { entente: '#F1E6C8', cp: '#221D18' };
+function frame(g, x, y, w, h, fill, side) {
+  el('rect', { x: x - 1, y: y - 1, width: w + 2, height: h + 2, rx: 3, fill: '#2B241C' }, g);
+  el('rect', { x: x + 0.75, y: y + 0.75, width: w - 1.5, height: h - 1.5, rx: 2, fill, stroke: RIM[side] ?? '#6E6253', 'stroke-width': 1.5 }, g);
+}
+
+// Ink or paper writing, whichever reads better on this colour.
+function inkOn(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#2B241C' : '#F1E6C8';
+}
+
 // The symbol inside a chip (an 11 × 8 box at 2,3.5): infantry ✕, cavalry ╱,
 // artillery •, tanks ⬭; ships and aircraft get a simple outline.
-function unitSymbol(g, type) {
-  const s = { fill: 'none', stroke: '#F1E6C8', 'stroke-width': 1 };
+function unitSymbol(g, type, ink) {
+  const s = { fill: 'none', stroke: ink, 'stroke-width': 1 };
   const box = () => el('rect', { x: 2, y: 3.5, width: 11, height: 8, ...s }, g);
   if (type === 'inf') { box(); el('path', { d: 'M2 3.5L13 11.5M13 3.5L2 11.5', ...s }, g); }
   else if (type === 'cav') { box(); el('path', { d: 'M2 11.5L13 3.5', ...s }, g); }
-  else if (type === 'art') { box(); el('circle', { cx: 7.5, cy: 7.5, r: 1.6, fill: '#F1E6C8' }, g); }
+  else if (type === 'art') { box(); el('circle', { cx: 7.5, cy: 7.5, r: 1.6, fill: ink }, g); }
   else if (type === 'tank') { box(); el('rect', { x: 4, y: 5.5, width: 7, height: 4, rx: 2, ...s }, g); }
   else if (type === 'dn' || type === 'tpt' || type === 'sub') el('path', { d: 'M2 9.5H13L11.5 12H3.5ZM6 9.5V6.5H9V9.5', ...s }, g);
   else el('path', { d: 'M2 7.5H13M7.5 4V11', ...s }, g);

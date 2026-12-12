@@ -64,6 +64,9 @@ export function svgText(g) {
   line(`<pattern id="sea-hatch" width="4" height="1.6" patternUnits="userSpaceOnUse"><rect width="4" height="1.6" fill="${mix(RIVER, PAPER, 0.22)}"/><path d="M0 0.8H4" stroke="${RIVER}" stroke-width="0.25" stroke-opacity="0.45"/></pattern>`);
   // Neutral countries: paper-dark with a faint diagonal.
   line(`<pattern id="neutral-hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="3" fill="${PAPER_DARK}"/><path d="M0 1.5H3" stroke="${INK_FADED}" stroke-width="0.2" stroke-opacity="0.5"/></pattern>`);
+  // A nation not yet in the war: ink diagonals laid over its territories by the game
+  // (the other way from the grey neutral countries' lines).
+  line(`<pattern id="join-hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 1.5H3" stroke="${INK}" stroke-width="0.45" stroke-opacity="0.45"/></pattern>`);
   line('</defs>');
   line(`<rect width="${W}" height="${H}" fill="url(#sea-hatch)"/>`);
 
@@ -83,17 +86,21 @@ export function svgText(g) {
   }
   line('</g>');
 
-  // Territories: the owner's colour at 60% over paper.
+  // Territories: the owner's colour over paper. Next-door territories of one nation
+  // get slightly different strengths (TINTS), so each game space stands out; the
+  // strength is kept in data-tint for the game to reuse when the owner changes.
   line('<g id="territories">');
+  const tint = tintsOf(map);
   for (const t of map.territories) {
-    const fill = mix(colour[t.owner] ?? INK_FADED, PAPER, 0.6);
-    line(`<path id="t-${t.id}" class="territory" data-id="${t.id}" data-owner="${t.owner}" fill="${fill}" d="${pathOf(g.shapes.get(t.id))}"/>`);
+    const fill = mix(colour[t.owner] ?? INK_FADED, PAPER, TINTS[tint[t.id]]);
+    line(`<path id="t-${t.id}" class="territory" data-id="${t.id}" data-owner="${t.owner}" data-tint="${TINTS[tint[t.id]]}" fill="${fill}" d="${pathOf(g.shapes.get(t.id))}"/>`);
   }
   line('</g>');
 
-  // Borders: thin dashed ink between territories of one nation; solid between nations.
-  line(`<path id="borders-internal" d="${linesPath(g.borders.internal)}" fill="none" stroke="${INK}" stroke-width="0.8" stroke-dasharray="3 2" stroke-opacity="0.7" vector-effect="non-scaling-stroke"/>`);
-  line(`<path id="borders-national" d="${linesPath(g.borders.national)}" fill="none" stroke="${INK}" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`);
+  // Borders: every territory is its own game space, so solid ink between all of them,
+  // and a heavier line between nations.
+  line(`<path id="borders-internal" d="${linesPath(g.borders.internal)}" fill="none" stroke="${INK}" stroke-width="1" stroke-opacity="0.85" vector-effect="non-scaling-stroke"/>`);
+  line(`<path id="borders-national" d="${linesPath(g.borders.national)}" fill="none" stroke="${INK}" stroke-width="2.4" vector-effect="non-scaling-stroke"/>`);
   line(`<path id="borders-neutral" d="${linesPath(g.borders.neutral)}" fill="none" stroke="${INK_FADED}" stroke-width="1" stroke-dasharray="5 2 1 2" vector-effect="non-scaling-stroke"/>`);
   line(`<path id="coast" d="${pathOf(g.coast)}" fill="none" stroke="${RIVER}" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
 
@@ -107,6 +114,20 @@ export function svgText(g) {
   line('</g>');
   line('</svg>');
   return out.join('\n') + '\n';
+}
+
+// How strongly each territory is tinted: its nation colour mixed with paper.
+const TINTS = [0.62, 0.46, 0.74, 0.54, 0.68];
+
+// Give each territory a tint index so that no two next-door territories of the same
+// nation share one (greedy, in map order).
+function tintsOf(map) {
+  const out = {};
+  for (const t of map.territories) {
+    const used = new Set(t.neighbours.map((n) => map.territories.find((u) => u.id === n)).filter((u) => u && u.owner === t.owner && u.id in out).map((u) => out[u.id]));
+    out[t.id] = [...TINTS.keys()].find((i) => !used.has(i));
+  }
+  return out;
 }
 
 // A five-pointed star path round (x, y): outer radius r, inner radius r * k.

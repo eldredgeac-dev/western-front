@@ -49,7 +49,7 @@
    "atWar": true,
    "morale": 6,
    "capital": "vienna",
-   "color": "#8A8466",
+   "color": "#C2A24A",
    "front": "balkans"
   },
   {
@@ -62,7 +62,7 @@
    "joins": "ottoman-joins",
    "morale": 6,
    "capital": "constantinople",
-   "color": "#7F6A4A",
+   "color": "#A35F48",
    "front": "middle-east"
   },
   {
@@ -74,7 +74,7 @@
    "atWar": false,
    "joins": "bulgaria-joins",
    "capital": "bulgaria",
-   "color": "#6E6253"
+   "color": "#5E7A3E"
   },
   {
    "id": "gbr",
@@ -151,7 +151,7 @@
    "major": false,
    "atWar": true,
    "capital": "serbia",
-   "color": "#7A6F8F"
+   "color": "#7E6AA0"
   },
   {
    "id": "bel",
@@ -173,7 +173,7 @@
    "atWar": false,
    "joins": "romania-joins",
    "capital": "romania",
-   "color": "#8F7A5A"
+   "color": "#B5787E"
   },
   {
    "id": "gre",
@@ -184,7 +184,7 @@
    "atWar": false,
    "joins": "greece-joins",
    "capital": "greece",
-   "color": "#6A8299"
+   "color": "#5B9BB0"
   }
  ]
 }

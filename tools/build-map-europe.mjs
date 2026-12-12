@@ -229,7 +229,7 @@ export function measure(warp, shapes, ids, order, res = 1) {
 }
 
 // The same, for shapes already in map units.
-export function measureXY(xy, ids, order, warp, res) {
+export function measureXY(xy, ids, order, warp, res, withCities = false) {
   const { width, height } = cfg.frame;
   const polys = order.map((o) => ({ id: ids.id.get(o), multi: mapMulti(xy.get(o), (x, y) => [x * res, y * res]) }));
   const gw = width * res, gh = height * res;
@@ -241,8 +241,12 @@ export function measureXY(xy, ids, order, warp, res) {
   for (let i = 0; i < grid.length; i++) if (grid[i] >= 0) cells[grid[i]].push(i);
   const out = { views: {}, grid, sq, cells, res, gw, gh, warp };
   for (const [v, view] of views()) {
-    out.views[v] = view.box ? fitView(view, { grid, sq, cells, best, gw, gh, res }, ids, warp)
-      : seaView(view, ids, best, res);
+    const g = { grid, sq, cells, best, gw, gh, res };
+    // With room for the city names if a zoom allows it; if not (Berlin's city lies
+    // west of the East view), without: that name then goes in its square.
+    let fitted = view.box && withCities ? fitView(view, g, ids, warp, true) : null;
+    if (view.box && !fitted?.box) fitted = fitView(view, g, ids, warp, false);
+    out.views[v] = view.box ? fitted : seaView(view, ids, best, res);
   }
   return out;
 }
@@ -262,7 +266,10 @@ function seaView(view, ids, best, res) {
 }
 
 // One front view (see measure).
-function fitView(view, g, ids, warp) {
+// How much room a city marker needs round it in a front view, for its name: [x, y] px.
+const CITY_ROOM = [45, 22];
+
+function fitView(view, g, ids, warp, withCities) {
   const { gw, gh, res, sq, cells } = g;
   const screen = cfg.fit.folded;
   const need = cfg.fit.minSquare * (cfg.views.margin ?? 1);
@@ -282,8 +289,15 @@ function fitView(view, g, ids, warp) {
     for (const i of list) if (sq[i] >= s) return { x: i % gw, y: Math.floor(i / gw), side: s };
     return null;
   });
+  // Members' city markers, with room round them for the name beside the marker
+  // (CITY_ROOM screen px each way): they must be in the view too. Only for the final
+  // views: the stretch is found without them.
+  const cityPts = !withCities ? [] : view.members.filter((m) => map.territories.some((t) => t.id === m && (t.capital || t.vc)))
+    .map((m) => warp.project(cfg.towns[m][1], cfg.towns[m][2]).map((c) => c * res));
   const boxFor = (squares, z) => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const rx = CITY_ROOM[0] / z * res, ry = CITY_ROOM[1] / z * res;
+    for (const [x, y] of cityPts) { x0 = Math.min(x0, x - rx); y0 = Math.min(y0, y - ry); x1 = Math.max(x1, x + rx); y1 = Math.max(y1, y + ry); }
     for (const q of squares) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x + q.side); y1 = Math.max(y1, q.y + q.side); }
     const w = screen.width / z * res, h = screen.height / z * res;
     const fits = x1 - x0 <= w && y1 - y0 <= h;
@@ -536,7 +550,7 @@ async function main() {
   console.log('Drawing the detailed map…');
   const final = finalGeometry(topo, warp);
   const order = [...final.shapes.keys()].sort((a, b) => kindRankOf(a) - kindRankOf(b));
-  const fit = measureXY(final.shapes, ids, order, warp, 2);
+  const fit = measureXY(final.shapes, ids, order, warp, 2, true);   // the final views also hold each city's name
   fit.isSea = (o) => kindOf(o) === 'sea';
 
   const problems = [], notes = [];
@@ -568,14 +582,17 @@ async function main() {
   const towns = {};
   for (const t of map.territories) if (cfg.towns[t.id]) towns[t.id] = warp.project(cfg.towns[t.id][1], cfg.towns[t.id][2]);
 
+  // City markers, which names, badges and battlefields must keep clear of.
+  const cityAt = {};
+  for (const t of map.territories) if (t.capital || t.vc) cityAt[t.id] = { x: towns[t.id][0], y: towns[t.id][1], kind: t.vc ? 'vc' : 'capital' };
   const fronts = {};
   for (const [v, view] of views()) {
     if (!view.box) { fronts[v] = { box: fit.views[v].box, anchors: {} }; continue; }
-    const { layout, anchors } = layoutFront(v, fit, ids, names, widths, battles);
+    const { layout, anchors } = layoutFront(v, fit, ids, names, widths, battles, cityAt);
     problems.push(...layout.problems, ...overlapsIn(layout));
     fronts[v] = { box: fit.views[v].box, anchors, layout };
   }
-  const over = layoutOverview(fit, ids, names, widths, viewOf, towns);
+  const over = layoutOverview(fit, ids, names, widths, viewOf, towns, cityAt);
   problems.push(...over.layout.problems, ...overlapsIn(over.layout));
   // The open seas are played in the whole-map view: their anchors come from there.
   fronts.sea.anchors = over.anchors;

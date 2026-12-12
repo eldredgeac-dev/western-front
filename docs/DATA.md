@@ -411,6 +411,7 @@ Then build (needs `npm install` in tools/ once):
 The build stops and writes nothing if any check fails: a territory doesn't contain its
 town; a border is missing or extra against map.json `neighbours`; a coast is missing
 against map.json `seas`; a territory is under 44 px in its front view (folded 390 px and
-unfolded 760 px); or labels and badges overlap. `v3-preview.html` shows the result
+unfolded 760 px); a capital's or victory city's name has no room beside its marker
+(when the marker is in view); or labels, badges, piece boxes and city markers overlap. `v3-preview.html` shows the result
 (`?view=west`, `?demo=crowded`, `?select=paris`).
 
