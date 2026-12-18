@@ -61,6 +61,31 @@ const ruleChecks = [
   ['rule: v3 — v3/js/engine/ never hard-codes place names', () =>
     webFiles.filter((f) => f.startsWith('v3/js/engine/') && /Verdun|Paris|France|London|Berlin|north-sea|'channel'|constantinople/.test(read(f)))],
 
+  // V3 (milestone G3a): the game's screen in v3/
+  ['rule: v3 — v3/js/play.js never touches the page (the tests run it in Node)', () =>
+    /\b(document|window)\b/.test(read('v3/js/play.js')) ? ['v3/js/play.js'] : []],
+
+  ['rule: v3 — the screen never hard-codes place names (they are in data/v3/map.json)', () =>
+    webFiles.filter((f) => /^v3\/js\/(main|play|ui\/)/.test(f) && /Verdun|Paris|Picardy|London|Berlin|'north-sea'|'channel'|constantinople/.test(read(f)))],
+
+  ['rule: v3 — every v3/js file has the version stamp from v3/js/version.js (no stale copies on phones)', () => {
+    const version = (read('v3/js/version.js').match(/V3_VERSION = '([^']+)'/) || [])[1];
+    const html = read('v3/index.html');
+    const problems = [];
+    for (const f of webFiles.filter((x) => x.startsWith('v3/js/') && x.endsWith('.js') && x !== 'v3/js/main.js')) {
+      const rel = f.slice(3);
+      if (!html.includes(`"./${rel}": "./${rel}?v=${version}"`)) problems.push(`${f} is missing from the import map in v3/index.html (or has an old version)`);
+    }
+    for (const f of ['css/game.css', 'js/main.js']) if (!html.includes(`./${f}?v=${version}`)) problems.push(`v3/${f} in v3/index.html needs ?v=${version}`);
+    for (const f of ['js/engine/rng.js', 'js/ui/counters.js']) if (!html.includes(`"../${f}": "../${f}?v=${version}"`)) problems.push(`../${f} (shared with the classic game) needs ?v=${version} in v3/index.html`);
+    return problems;
+  }],
+
+  ['rule: v3/css/game.css only uses docs/STYLE.md palette colours', () => {
+    const hexes = read('v3/css/game.css').match(/#[0-9a-fA-F]{6}\b/g) || [];
+    return [...new Set(hexes.filter((h) => !PALETTE.includes(h.toUpperCase())))];
+  }],
+
   ['rule: v3 — engine and data file names are lowercase-with-hyphens', () =>
     files.filter((f) => /^(v3|data\/v3)\//.test(f)).filter((f) => !/^[a-z0-9\-./]+$/.test(f))],
 

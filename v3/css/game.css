@@ -1,0 +1,164 @@
+/* The Great War (V3) — the game screen. Colours are docs/STYLE.md's palette only. */
+@font-face { font-family: "IM Fell English"; src: url("../../fonts/im-fell-english.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "IM Fell English"; src: url("../../fonts/im-fell-english-italic.woff2") format("woff2"); font-style: italic; font-display: swap; }
+@font-face { font-family: "IM Fell English SC"; src: url("../../fonts/im-fell-english-sc.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Source Serif 4"; src: url("../../fonts/source-serif-4.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Source Serif 4"; src: url("../../fonts/source-serif-4-semibold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Playfair Display"; src: url("../../fonts/playfair-display-bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Courier Prime"; src: url("../../fonts/courier-prime.woff2") format("woff2"); font-display: swap; }
+
+:root {
+  --paper: #E8DCC0; --paper-dark: #D6C7A3; --ink: #2B241C; --ink-faded: #6E6253;
+  --leather: #221D18; --leather-light: #2E2721; --brass: #B08D57; --telegram: #F1E6C8;
+  --front-red: #8E1B1B; --stamp-red: #A3241F;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--leather); color: var(--telegram); }
+body { font-family: "Source Serif 4", Georgia, serif; font-size: 15px; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+button { font: inherit; color: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:active { transform: translateY(1px); }
+[hidden] { display: none !important; }
+
+/* Buttons (STYLE.md §6): the main action is brass with leather text; others are
+   outlined in brass. */
+.primary, .secondary {
+  min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 4px;
+  font: 600 15px "Source Serif 4", serif; white-space: nowrap;
+}
+.primary { background: var(--brass); color: var(--leather); border: 1px solid var(--brass); }
+.secondary { background: none; color: var(--telegram); border: 1px solid var(--brass); }
+.primary:disabled, .secondary:disabled { opacity: 0.45; }
+.plain { background: none; border: none; padding: 0; text-align: left; min-height: 44px; }
+
+#app {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  grid-template-columns: 100%;
+  grid-template-areas: "top" "strip" "fronts" "map" "sheet";
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* ---------------------------------------------------------------- top bar */
+#top { grid-area: top; display: flex; align-items: center; gap: 6px; padding: 4px 8px; }
+#when { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+#date { font-family: "Playfair Display", serif; font-weight: 700; font-size: 17px; white-space: nowrap; }
+#side { color: var(--brass); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#purse { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; padding: 0 4px; }
+#purse .pp { font: 600 17px "Courier Prime", monospace; }
+#purse .who { font-size: 12px; color: var(--paper-dark); }
+
+/* ---------------------------------------------------------------- the strip */
+#strip { grid-area: strip; display: flex; gap: 8px; padding: 0 8px; border-top: 1px solid var(--ink-faded); border-bottom: 1px solid var(--ink-faded); }
+#strip button { min-height: 32px; font-size: 13px; color: var(--paper-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#score { flex: 0 1 auto; }
+#score b { color: var(--telegram); font-weight: 600; }
+#income { flex: 1 1 auto; text-align: right; }
+
+#fronts { grid-area: fronts; display: flex; gap: 4px; padding: 6px 6px; overflow-x: auto; }
+#fronts button {
+  position: relative; flex: 1 1 auto; min-height: 44px; min-width: 44px; padding: 0 6px; white-space: nowrap;
+  font: 600 14px "Source Serif 4", serif; color: var(--telegram);
+  background: var(--leather-light); border: 1px solid var(--brass); border-radius: 4px;
+}
+#fronts button[aria-pressed="true"] { background: var(--brass); color: var(--leather); }
+#fronts button .dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--front-red); border: 1px solid var(--telegram); }
+
+/* ---------------------------------------------------------------- map */
+#map-wrap { grid-area: map; position: relative; min-height: 0; overflow: hidden; }
+#map { position: absolute; inset: 0; touch-action: manipulation; }
+#map svg { width: 100%; height: 100%; display: block; }
+#map .territory, #map .sea { cursor: pointer; }
+#map .territory.selected, #map .sea.selected { stroke: var(--brass); stroke-width: 3.5px; vector-effect: non-scaling-stroke; }
+#map .target { stroke: var(--ink); stroke-width: 3px; stroke-dasharray: 6 3; vector-effect: non-scaling-stroke; fill-opacity: 0.75; }
+#map .target-attack { stroke: var(--front-red); stroke-width: 3.5px; stroke-dasharray: 7 3; vector-effect: non-scaling-stroke; }
+#map .mark-name { font: 11px "IM Fell English SC"; letter-spacing: 0.6px; fill: var(--ink); stroke: var(--paper); stroke-width: 3px; stroke-opacity: 0.7; }
+#map .mark-sea { font: italic 11px "IM Fell English"; letter-spacing: 0.3px; fill: var(--ink); stroke: var(--paper); stroke-width: 3px; stroke-opacity: 0.7; }
+#map .mark-battle { font: italic 11px "IM Fell English"; fill: var(--front-red); stroke: var(--paper); stroke-width: 3px; stroke-opacity: 0.7; }
+#map #marks .chip, #map #marks .badge, #map #marks .battle-mark { pointer-events: none; }
+#map #marks .badge[data-view] { pointer-events: auto; cursor: pointer; }
+
+#hint {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 6px; max-width: calc(100% - 16px);
+  padding: 4px 10px; background: rgba(34, 29, 24, 0.85); border: 1px solid var(--brass); border-radius: 4px;
+  font-size: 13px; text-align: center; pointer-events: none; width: max-content;
+}
+#toast {
+  position: absolute; left: 8px; right: 8px; bottom: 40px; padding: 8px 12px;
+  background: var(--telegram); color: var(--ink); border: 1px solid var(--ink); border-radius: 4px;
+  font: 14px "Courier Prime", monospace;
+}
+
+/* ---------------------------------------------------------------- the sheet */
+#sheet {
+  grid-area: sheet; position: relative; background: var(--leather-light);
+  border-top: 1px solid var(--brass); padding: 8px 12px 10px; max-height: 44dvh; overflow-y: auto;
+}
+#sheet h2 { font-family: "Playfair Display", serif; font-size: 20px; margin: 2px 44px 4px 0; }
+#sheet h3 { font: 600 15px "Source Serif 4", serif; margin: 10px 0 4px; color: var(--brass); }
+#sheet p { margin: 4px 0; line-height: 1.35; }
+#sheet .muted { color: var(--paper-dark); font-size: 14px; }
+#sheet-close { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; font-size: 26px; background: none; border: none; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row.end { justify-content: flex-end; }
+.tabs { display: flex; gap: 4px; margin: 4px 0 6px; overflow-x: auto; }
+.tabs button { min-height: 44px; padding: 0 10px; border-radius: 4px; border: 1px solid var(--brass); background: none; white-space: nowrap; }
+.tabs button[aria-pressed="true"] { background: var(--brass); color: var(--leather); }
+
+/* A list of pieces with steppers, or of things to buy. */
+.items { display: grid; gap: 6px; margin: 6px 0; }
+.item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 4px 6px; border: 1px solid var(--ink-faded); border-radius: 4px; }
+.item .what { line-height: 1.2; }
+.item .what b { font-weight: 600; }
+.item .what small { display: block; color: var(--paper-dark); font-size: 13px; }
+.item.on { border-color: var(--brass); }
+.stepper { display: flex; align-items: center; gap: 2px; }
+.stepper button { width: 44px; height: 44px; border-radius: 4px; border: 1px solid var(--brass); background: none; font-size: 20px; }
+.stepper output { min-width: 28px; text-align: center; font: 600 17px "Courier Prime", monospace; }
+.unit-icon { display: block; }
+.modes { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.modes button { min-height: 44px; padding: 0 10px; border-radius: 4px; border: 1px solid var(--brass); background: none; }
+.modes button[aria-pressed="true"] { background: var(--brass); color: var(--leather); }
+.lines { margin: 4px 0; padding-left: 18px; }
+.lines li { margin: 3px 0; line-height: 1.3; }
+.gauge { white-space: nowrap; }
+.bar { display: inline-block; width: 70px; height: 8px; border: 1px solid var(--brass); vertical-align: middle; margin: 0 4px; }
+.bar i { display: block; height: 100%; background: var(--paper-dark); }
+.total { font: 15px "Courier Prime", monospace; }
+.choice { display: grid; gap: 8px; margin-top: 8px; }
+.choice button { text-align: left; padding: 8px 12px; min-height: 56px; border-radius: 4px; border: 1px solid var(--brass); background: var(--leather); }
+.choice button b { display: block; font-weight: 600; }
+.choice button small { display: block; color: var(--paper-dark); font-size: 13px; margin-top: 2px; }
+.telegram { background: var(--telegram); color: var(--ink); padding: 8px 10px; border-radius: 2px; font: 14px "Courier Prime", monospace; }
+.telegram .head { letter-spacing: 1px; font-weight: 700; }
+
+/* ---------------------------------------------------------------- start and cover */
+#start, #cover {
+  position: fixed; inset: 0; z-index: 10; background: var(--leather); overflow-y: auto;
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: calc(env(safe-area-inset-top) + 24px) 16px calc(env(safe-area-inset-bottom) + 24px);
+}
+#cover { background: rgba(34, 29, 24, 0.96); align-items: center; }
+.card { width: 100%; max-width: 460px; background: var(--leather-light); border: 1px solid var(--brass); border-radius: 4px; padding: 16px; }
+.card h1 { font-family: "Playfair Display", serif; font-size: 32px; margin: 0; }
+.card h2 { font-family: "Playfair Display", serif; font-size: 24px; margin: 0 0 6px; }
+.card .sub { font: italic 17px "IM Fell English", serif; color: var(--brass); margin: 2px 0 12px; }
+.card .version { color: var(--paper-dark); font-size: 12px; margin: 14px 0 0; }
+.card fieldset { border: none; padding: 0; margin: 12px 0; }
+.card legend { font-weight: 600; margin-bottom: 6px; }
+.pick { display: grid; gap: 6px; }
+.pick button { text-align: left; min-height: 48px; padding: 6px 12px; border-radius: 4px; border: 1px solid var(--brass); background: none; }
+.pick button[aria-pressed="true"] { background: var(--brass); color: var(--leather); }
+.pick button small { display: block; font-size: 13px; opacity: 0.85; }
+.card .primary { width: 100%; margin-top: 8px; font-size: 17px; }
+
+/* Unfolded (700 px and wider): the map with the sheet beside it. */
+@media (min-width: 700px) {
+  #app {
+    grid-template-columns: 1fr 320px;
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas: "top top" "strip strip" "fronts fronts" "map sheet";
+  }
+  #app.no-sheet { grid-template-columns: 1fr 0; }
+  #sheet { border-top: none; border-left: 1px solid var(--brass); max-height: none; }
+}

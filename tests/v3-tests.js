@@ -10,6 +10,7 @@ import { runEvents } from '../v3/js/engine/events.js';
 import { collectIncome, repair, baseIncome, raidLoss, blockadeLoss } from '../v3/js/engine/income.js';
 import { beginSide, endStep as endStepRaw } from '../v3/js/engine/turn.js';
 import { chooseEvent, playSide } from '../v3/js/engine/ai.js';
+import * as P from '../v3/js/play.js';
 
 const tests = [];
 let D = null;
@@ -339,12 +340,16 @@ test('place: home territories with income, not contested; ships next to a home p
   eq(x.treasury.ger >= s.treasury.ger + 3 + 14, true, 'refund');
 });
 
-test('place: the United States arrives at a French or British port (§6.2)', () => {
+test('place: the United States arrives only at London, Picardy or Marseille (§6.2, §14)', () => {
   const s = board({ side: 'entente', step: 'place' });
   s.atWar.usa = true;
   const spots = E.placeSpots(s, D, 'usa');
   check(spots.includes('london') && spots.includes('picardy') && spots.includes('burgundy'), spots.join());
   check(!spots.includes('paris') && !spots.includes('petrograd'), 'ports of Britain and France only');
+  check(!spots.includes('egypt'), 'not Alexandria');
+  eq(spots.length, 3, 'three ports');
+  s.owner.picardy = 'ger';
+  check(!E.placeSpots(s, D, 'usa').includes('picardy'), 'not a port the enemy holds');
 });
 
 test('research: one project a turn, paid each turn, arrives after its turns (§8)', () => {
@@ -678,6 +683,96 @@ test('engine: a computer war ends, and the same seed plays the same war', () => 
   check(a.result && ['cp', 'entente', 'draw'].includes(a.result.winner), 'a result');
   eq(a.result, b.result, 'same result');
   eq(a.rng, b.rng, 'same dice');
+});
+
+// ── The screen's helpers (v3/js/play.js, milestone G3a) ──
+test('attack group: pieces move together, and an empty territory falls once they are all in', () => {
+  const s = board({ side: 'cp', step: 'attack' });
+  put(s, 'alsace', 'ger', 'inf', 2); put(s, 'alsace', 'ger', 'art', 1);
+  const after = E.attackGroup(s, D, { from: 'alsace', to: 'burgundy', pieces: [{ nation: 'ger', unit: 'inf', count: 2 }, { nation: 'ger', unit: 'art', count: 1 }] });
+  eq(after.owner.burgundy, 'ger', 'taken');
+  eq(after.units.burgundy.ger, { inf: 2, art: 1 }, 'all of them there');
+  throwsWith(() => E.attackGroup(s, D, { from: 'alsace', to: 'burgundy', pieces: [{ nation: 'ger', unit: 'inf', count: 2 }, { nation: 'ger', unit: 'art', count: 5 }] }), 'already moved');
+  eq(s.units.alsace.ger, { inf: 2, art: 1 }, 'a refused order changes nothing');
+});
+
+test('screen: the glowing targets are exactly the moves the rules allow', () => {
+  const s = board({ side: 'cp', step: 'attack' });
+  put(s, 'alsace', 'ger', 'inf', 2); put(s, 'alsace', 'ger', 'cav', 1);
+  put(s, 'lorraine', 'fra', 'inf', 1);
+  const inf = [{ nation: 'ger', unit: 'inf', count: 2 }];
+  const t = P.targetsFor(s, D, 'alsace', inf, 'attack');
+  check(t.includes('lorraine') && t.includes('burgundy'), 'neighbours: ' + t);
+  for (const to of D.terrIds) {
+    let legal = true;
+    try { E.attackGroup(s, D, { from: 'alsace', to, pieces: inf }); } catch { legal = false; }
+    eq(t.includes(to), legal, 'target ' + to);
+  }
+  // cavalry reaches further, but together with infantry only as far as the infantry
+  const both = P.targetsFor(s, D, 'alsace', [...inf, { nation: 'ger', unit: 'cav', count: 1 }], 'attack');
+  check(both.every((x) => t.includes(x)), 'mixed groups go where all can go');
+  eq(P.targetsFor(s, D, 'alsace', [], 'attack'), [], 'nothing chosen, nothing glows');
+});
+
+test('screen: the ways to move from a place depend on the step', () => {
+  const s = board({ side: 'entente', step: 'attack' });
+  put(s, 'london', 'gbr', 'inf', 2); put(s, 'north-sea', 'gbr', 'tpt', 1);
+  const atk = P.modesFor(s, D, 'london');
+  check(atk.includes('attack') && atk.includes('land:north-sea'), 'attack, and by sea: ' + atk);
+  s.step = 'moves';
+  const mv = P.modesFor(s, D, 'london');
+  check(mv.includes('move'), 'moves: ' + mv);
+  check(P.modesFor(s, D, 'north-sea').includes('sea'), 'ships sail');
+  s.step = 'buy';
+  eq(P.modesFor(s, D, 'london'), [], 'nothing moves in the buy step');
+});
+
+test('screen: transports and rail limit how many pieces can be picked', () => {
+  const s = board({ side: 'entente', step: 'moves' });
+  put(s, 'london', 'gbr', 'inf', 5); put(s, 'north-sea', 'gbr', 'tpt', 1);
+  const piece = P.movable(s, D, 'london')[0];
+  eq(piece.free, 5, 'five free');
+  eq(P.pickLimit(s, D, 'land:north-sea', piece), 2, 'one transport carries 2');
+  eq(P.pickLimit(s, D, 'rail', piece), D.rules.rail.unitsPerNation, 'rail: 4 a nation');
+});
+
+test('screen: gas is offered only where the nation attacks with it', () => {
+  const s = board({ side: 'cp', step: 'attack' });
+  put(s, 'alsace', 'ger', 'inf', 3); put(s, 'lorraine', 'fra', 'inf', 1);
+  let x = P.applyMove(s, D, 'alsace', 'lorraine', [{ nation: 'ger', unit: 'inf', count: 3 }], 'attack');
+  eq(P.specials(x, D, 'lorraine').map((o) => o.id), [], 'no gas researched');
+  x.tech.ger.push('gas');
+  eq(P.specials(x, D, 'lorraine').map((o) => o.id), ['gas:ger'], 'gas once it is researched');
+  x = P.specials(x, D, 'lorraine')[0].apply(x);
+  eq(x.battles.lorraine.gas, 'ger', 'used');
+  eq(P.specials(x, D, 'lorraine').map((o) => o.id), [], 'once a year');
+});
+
+test('screen: placing lists the pieces waiting and where they may go', () => {
+  const s = board({ side: 'entente', step: 'place' });
+  s.atWar.usa = true;
+  s.bought = { usa: { inf: 2 }, fra: { inf: 1 } };
+  eq(P.waitingList(s), [{ nation: 'usa', unit: 'inf', count: 2 }, { nation: 'fra', unit: 'inf', count: 1 }], 'waiting');
+  eq(P.placeTargets(s, D, 'usa', 'inf').sort(), ['burgundy', 'london', 'picardy'], 'the three US ports');
+});
+
+test('screen: words for the top bar, the income line and a battle', () => {
+  for (const st of ['research', 'buy', 'attack', 'battles', 'moves', 'place']) check(P.NEXT_LABEL[st] && P.STEP_SHORT[st] && P.STEP_HELP[st], st);
+  eq(P.sideTurn(D, 'entente'), "The Entente's turn", 'Entente');
+  eq(P.sideTurn(D, 'cp'), "The Central Powers' turn", 'Central Powers');
+  eq(P.piecesText({ inf: 2, art: 1 }), '2 infantry and 1 artillery', 'pieces');
+  const rep = { loc: 'lorraine', attacker: 'cp', attackerLost: { inf: 1 }, defenderLost: { inf: 2 }, outcome: 'contested' };
+  eq(P.reportText(rep, D), 'Lorraine and Verdun: Central Powers lost 1 infantry; Entente lost 2 infantry. The battle goes on.', 'report');
+  const s = E.newGame(D, { seed: 1 });
+  eq(P.incomeText(s, D, 'ger'), String(E.incomeLine(s, D, 'ger').total), 'plain income');
+});
+
+test('screen: the other side\'s battles are kept for the turn report', () => {
+  let s = E.startGame(D, { seed: 5, control: { cp: 'computer', entente: 'human' } });
+  s = E.playComputerSide(s, D);
+  eq(s.side, 'entente', 'the Entente to play');
+  check(Array.isArray(s.lastReports), 'the Central Powers\' battles are kept');
+  check(s.lastReports.every((r) => r.attacker === 'cp'), 'theirs');
 });
 
 export async function runV3(loadJson) {

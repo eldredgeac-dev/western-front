@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- The Great War (V3, docs/V3-DESIGN.md). It lives beside the live game
+       (Version 12.5 at the root) until Gate F. Open it as .../v3/ -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#221D18">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>The Great War</title>
+  <link rel="apple-touch-icon" href="../img/icon-180.png">
+  <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+  <style>html { background: #221D18; }</style>
+  <link rel="stylesheet" href="./css/game.css?v=g3a">
+  <script type="importmap">
+  {
+    "imports": {
+      "./js/version.js": "./js/version.js?v=g3a",
+      "./js/play.js": "./js/play.js?v=g3a",
+      "./js/ui/map.js": "./js/ui/map.js?v=g3a",
+      "./js/ui/pieces.js": "./js/ui/pieces.js?v=g3a",
+      "./js/ui/sheets.js": "./js/ui/sheets.js?v=g3a",
+      "./js/engine/engine.js": "./js/engine/engine.js?v=g3a",
+      "./js/engine/ai.js": "./js/engine/ai.js?v=g3a",
+      "./js/engine/battle.js": "./js/engine/battle.js?v=g3a",
+      "./js/engine/data.js": "./js/engine/data.js?v=g3a",
+      "./js/engine/dice.js": "./js/engine/dice.js?v=g3a",
+      "./js/engine/economy.js": "./js/engine/economy.js?v=g3a",
+      "./js/engine/events.js": "./js/engine/events.js?v=g3a",
+      "./js/engine/income.js": "./js/engine/income.js?v=g3a",
+      "./js/engine/moves.js": "./js/engine/moves.js?v=g3a",
+      "./js/engine/state.js": "./js/engine/state.js?v=g3a",
+      "./js/engine/turn.js": "./js/engine/turn.js?v=g3a",
+      "./js/engine/victory.js": "./js/engine/victory.js?v=g3a",
+      "../js/engine/rng.js": "../js/engine/rng.js?v=g3a",
+      "../js/ui/counters.js": "../js/ui/counters.js?v=g3a"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app" class="no-sheet">
+    <header id="top">
+      <div id="when"><span id="date"></span><span id="side"></span></div>
+      <button id="purse" class="plain" aria-label="Money"></button>
+      <button id="undo" class="secondary" aria-label="Undo the last move">Undo</button>
+      <button id="next" class="primary"></button>
+    </header>
+    <div id="strip">
+      <button id="score" class="plain"></button>
+      <button id="income" class="plain"></button>
+    </div>
+    <nav id="fronts" aria-label="Fronts"></nav>
+    <main id="map-wrap">
+      <div id="map" aria-label="Map of Europe"></div>
+      <div id="hint" hidden></div>
+      <div id="toast" role="status" hidden></div>
+    </main>
+    <aside id="sheet" hidden>
+      <button id="sheet-close" aria-label="Close">×</button>
+      <div id="sheet-body"></div>
+    </aside>
+  </div>
+
+  <section id="start" hidden>
+    <div class="card">
+      <h1>The Great War</h1>
+      <p class="sub">Europe, 1914–1918</p>
+      <div id="start-body"></div>
+      <p id="version" class="version"></p>
+    </div>
+  </section>
+
+  <section id="cover" hidden>
+    <div class="card"><div id="cover-body"></div></div>
+  </section>
+
+  <script type="module" src="./js/main.js?v=g3a"></script>
+</body>
+</html>

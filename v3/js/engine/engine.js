@@ -21,10 +21,11 @@ import { incomeLine } from './income.js';
 import { scoreLine } from './victory.js';
 
 export { loadData, indexData, T };
-export { STEPS, LAND, SEA, newGame, tside, sideOf, active, stack, land, nland, dug, vcs, canAttack, other } from './state.js';
+export { STEPS, LAND, SEA, GROUND, newGame, tside, sideOf, active, stack, land, nland, dug, vcs, canAttack, other, free, friendly } from './state.js';
 export { attackTargets, moveTargets, railTargets, seaTargets, railLeft, transportRoom } from './moves.js';
 export { researchOptions, researchCost, buyOptions, placeSpots, shipSpots, unlocked } from './economy.js';
 export { incomeLine, baseIncome } from './income.js';
+export { waiting } from './economy.js';
 export { scoreLine } from './victory.js';
 export { estimate, profile, lossOrder } from './dice.js';
 
@@ -51,6 +52,7 @@ export const buy = pure(eco.buy);
 export const unbuy = pure(eco.unbuy);
 export const placeUnit = pure(eco.placeUnit);
 export const attackMove = pure(mv.attackMove);
+export const attackGroup = pure(mv.attackGroup);
 export const withdraw = pure(mv.withdraw);
 export const landing = pure(mv.landing);
 export const seaMove = pure(mv.seaMove);

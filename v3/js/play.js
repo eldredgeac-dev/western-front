@@ -1,0 +1,302 @@
+// play.js — what the screen needs to know about the game, worked out from the engine:
+// which pieces can move from a place, where they can go, what the main button says,
+// how a battle result reads in words. It never touches the page, so the tests run
+// it in Node (tests/v3-tests.js).
+//
+// A "pick" is some pieces the player has chosen to move together:
+//   { nation: 'ger', unit: 'inf', count: 2 }
+// A "mode" is how they move:
+//   'attack'   an attack move (attack step)
+//   'move'     an other move (moves step)
+//   'rail'     by rail (moves step)
+//   'sea'      ships moving at sea
+//   'land:<sea>'  carried by transport over that sea zone
+//   'withdraw' the attacker leaves a battle (attack step; all its pieces go)
+import * as E from './engine/engine.js';
+
+// ---------------------------------------------------------------- names
+
+export const STEP_NAME = {
+  events: 'Telegram', research: 'Research', buy: 'Buy', attack: 'Attack moves',
+  battles: 'Battles', moves: 'Other moves', place: 'Place', over: 'The war is over',
+};
+
+// The step's name in the top bar (short, to fit a folded phone).
+export const STEP_SHORT = {
+  events: 'Telegram', research: 'Research', buy: 'Buy', attack: 'Attack',
+  battles: 'Battles', moves: 'Move', place: 'Place', over: 'Over',
+};
+
+// "The Entente's turn", "The Central Powers' turn"
+export function sideTurn(D, side) {
+  const n = sideName(D, side);
+  return `The ${n}${n.endsWith('s') ? '\'' : '\'s'} turn`;
+}
+
+// What the main button in the top bar says in each step.
+export const NEXT_LABEL = {
+  research: 'Buy ›', buy: 'Attack ›', attack: 'Fight ›', battles: 'Move ›',
+  moves: 'Place ›', place: 'End turn',
+};
+
+// One line for each step: what to do now.
+export const STEP_HELP = {
+  research: 'Fund one project for each nation, or none.',
+  buy: 'Buy new pieces. They are placed at the end of your turn.',
+  attack: 'Tap a territory with your pieces, choose them, then tap a glowing target.',
+  battles: 'Every battle has been fought for one round.',
+  moves: 'Move pieces that didn\'t attack. Rail moves any distance inside your own land.',
+  place: 'Tap a piece you bought, then a glowing territory to place it.',
+};
+
+// The short line over the map while nothing is chosen.
+export const MAP_HINT = {
+  attack: 'Tap a territory with your pieces',
+  moves: 'Tap a territory to move its pieces',
+};
+
+export const TYPE_NAME = { inf: 'infantry', art: 'artillery', cav: 'cavalry', tank: 'tanks', air: 'aircraft', dn: 'dreadnoughts', sub: 'U-boats', tpt: 'transports' };
+export const TYPE_ONE = { inf: 'infantry', art: 'artillery', cav: 'cavalry', tank: 'tank', air: 'aircraft', dn: 'dreadnought', sub: 'U-boat', tpt: 'transport' };
+
+export function turnName(s, D) {
+  return D.rules.calendar[s.t].name;
+}
+
+export function sideName(D, side) {
+  return D.raw.nations.sides.find((x) => x.id === side).name;
+}
+
+export function placeName(D, id) {
+  return (D.terr[id] || D.seas[id]).name;
+}
+
+export function isSea(D, id) {
+  return !!D.seas[id];
+}
+
+// "2 infantry", "1 tank"
+export function piecesText(byType) {
+  const parts = Object.entries(byType).filter(([, k]) => k > 0)
+    .map(([u, k]) => `${k} ${k === 1 ? (TYPE_ONE[u] || u) : (TYPE_NAME[u] || u)}`);
+  if (!parts.length) return 'nothing';
+  return parts.length === 1 ? parts[0] : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
+}
+
+// ---------------------------------------------------------------- who is playing
+
+// The nations of a side that are in the war now.
+export function sideNations(s, D, side = s.side) {
+  return D.natIds.filter((n) => E.sideOf(s, n) === side && E.active(s, n));
+}
+
+// Is it a person's turn (rather than the computer's)?
+export function humanTurn(s) {
+  return !s.result && s.control[s.side] === 'human';
+}
+
+// The side that must answer the waiting telegram, if any.
+export function choiceSide(s) {
+  return s.pendingChoice ? E.sideOf(s, s.pendingChoice.chooser) : null;
+}
+
+// ---------------------------------------------------------------- moving
+
+// Pieces of the side to move whose turn it is that haven't moved yet, at a place:
+// [{ nation, unit, free }]. Land places list land pieces; sea zones list ships.
+export function movable(s, D, loc) {
+  const kinds = isSea(D, loc) ? E.SEA : E.LAND;
+  const out = [];
+  for (const n of Object.keys(s.units[loc] || {})) {
+    if (E.sideOf(s, n) !== s.side || !E.active(s, n)) continue;
+    for (const u of kinds) {
+      const k = E.free(s, loc, n, u);
+      if (k > 0) out.push({ nation: n, unit: u, free: k });
+    }
+  }
+  return out;
+}
+
+// The ways pieces can leave this place in the current step (see 'mode' above).
+export function modesFor(s, D, loc) {
+  const side = s.side;
+  const out = [];
+  if (s.step !== 'attack' && s.step !== 'moves') return out;
+  if (isSea(D, loc)) {
+    if (movable(s, D, loc).length) out.push('sea');
+    return out;
+  }
+  if (s.step === 'attack' && s.contested[loc] === side) out.push('withdraw');
+  if (!movable(s, D, loc).length) return out;
+  if (s.step === 'attack') {
+    if (E.friendly(s, loc, side) && !(loc in s.contested)) out.push('attack');
+  } else {
+    if (E.friendly(s, loc, side)) out.push('move');
+    if (E.railTargets(s, D, loc).length && sideNations(s, D).some((n) => E.railLeft(s, D, n) > 0)) out.push('rail');
+  }
+  const t = D.terr[loc];
+  if (t.port && E.tside(s, loc) === side && !(loc in s.contested)) {
+    for (const sea of t.seas) if (E.transportRoom(s, D, sea) > 0) out.push('land:' + sea);
+  }
+  return out;
+}
+
+// Do these moves, one after another, and return the new state (or throw why not).
+export function applyMove(s, D, from, to, picks, mode) {
+  const ps = picks.filter((p) => p.count > 0);
+  if (mode === 'withdraw') return E.withdraw(s, D, from, to);
+  if (!ps.length) throw new Error('Choose some pieces first.');
+  if (mode === 'attack') return E.attackGroup(s, D, { from, to, pieces: ps });
+  if (mode.startsWith('land:')) return E.landing(s, D, { sea: mode.slice(5), from, to, pieces: ps });
+  const act = { move: E.otherMove, rail: E.railMove, sea: E.seaMove }[mode];
+  if (!act) throw new Error('Unknown kind of move.');
+  let next = s;
+  for (const p of ps) next = act(next, D, { from, to, nation: p.nation, unit: p.unit, count: p.count });
+  return next;
+}
+
+// Places these picks could go: the quick reach of each piece first, then each
+// candidate is checked by really trying the move on a copy (so what glows is exactly
+// what the rules allow).
+export function targetsFor(s, D, from, picks, mode) {
+  const ps = picks.filter((p) => p.count > 0);
+  if (mode !== 'withdraw' && !ps.length) return [];
+  let cands;
+  const meet = (lists) => lists.reduce((a, b) => a.filter((x) => b.includes(x)));
+  if (mode === 'attack') cands = meet(ps.map((p) => E.attackTargets(s, D, from, p.unit)));
+  else if (mode === 'move') cands = meet(ps.map((p) => E.moveTargets(s, D, from, p.unit)));
+  else if (mode === 'rail') cands = E.railTargets(s, D, from);
+  else if (mode === 'sea') cands = meet(ps.map((p) => E.seaTargets(s, D, from, p.unit)));
+  else if (mode.startsWith('land:')) cands = D.terrIds.filter((t) => t !== from && D.terr[t].seas.includes(mode.slice(5)));
+  else if (mode === 'withdraw') cands = D.terr[from].neighbours;
+  else cands = [];
+  return cands.filter((to) => {
+    try { applyMove(s, D, from, to, ps, mode); return true; } catch { return false; }
+  });
+}
+
+// The words on a mode's button.
+export function modeLabel(s, D, mode) {
+  if (mode === 'attack') return 'Attack';
+  if (mode === 'move') return 'Move';
+  if (mode === 'rail') {
+    const left = sideNations(s, D).map((n) => E.railLeft(s, D, n)).reduce((a, b) => Math.max(a, b), 0);
+    return `By rail (${left} left)`;
+  }
+  if (mode === 'sea') return 'Sail';
+  if (mode === 'withdraw') return 'Withdraw';
+  if (mode.startsWith('land:')) return `By sea: ${placeName(D, mode.slice(5))} (room ${E.transportRoom(s, D, mode.slice(5))})`;
+  return mode;
+}
+
+// How many of these pieces the mode lets the player pick (transports and rail limit it).
+export function pickLimit(s, D, mode, piece) {
+  if (mode === 'rail') return Math.min(piece.free, E.railLeft(s, D, piece.nation));
+  if (mode.startsWith('land:')) return Math.min(piece.free, E.transportRoom(s, D, mode.slice(5)));
+  if (mode === 'sea') return E.SEA.includes(piece.unit) ? piece.free : 0;
+  if (mode === 'attack') return E.canAttack(s, D, piece.nation) ? piece.free : 0;
+  return piece.free;
+}
+
+// The other things a player can do at a place in the attack step: gas, stormtroopers
+// and attacking ships. Each is { id, label, apply(s) } and only listed when it's legal.
+export function specials(s, D, loc) {
+  if (s.step !== 'attack') return [];
+  const out = [];
+  if (isSea(D, loc)) {
+    out.push({ id: 'seabattle', label: 'Attack the enemy ships here', apply: (x) => E.declareSeaBattle(x, D, loc) });
+  } else if (s.battles[loc]) {
+    for (const n of sideNations(s, D)) {
+      out.push({ id: 'gas:' + n, label: `Use ${D.nat[n].adjective} gas here`, apply: (x) => E.useGas(x, D, loc, n) });
+      out.push({ id: 'storm:' + n, label: `${D.nat[n].adjective} stormtroopers here`, apply: (x) => E.useStorm(x, D, loc, n) });
+    }
+  }
+  return out.filter((o) => {
+    if (o.id === 'seabattle' && s.seaBattles.includes(loc)) return false;
+    try { o.apply(s); return true; } catch { return false; }
+  });
+}
+
+// ---------------------------------------------------------------- placing
+
+// Bought pieces waiting to be placed: [{ nation, unit, count }]
+export function waitingList(s) {
+  const out = [];
+  for (const [n, us] of Object.entries(s.bought)) {
+    for (const [u, k] of Object.entries(us)) if (k > 0) out.push({ nation: n, unit: u, count: k });
+  }
+  return out;
+}
+
+export function placeTargets(s, D, n, u) {
+  return D.utype[u].domain === 'sea' ? E.shipSpots(s, D, n) : E.placeSpots(s, D, n);
+}
+
+// ---------------------------------------------------------------- the map's numbers
+
+// The pieces at a place as [[nation, unit, count]], for the map chips (nations in the
+// war only; the ones that haven't joined show their pieces too, greyed by hatching).
+export function stacksAt(s, loc) {
+  const out = [];
+  for (const [n, us] of Object.entries(s.units[loc] || {})) {
+    for (const u of [...E.LAND, ...E.SEA]) if (us[u] > 0) out.push([n, u, us[u]]);
+  }
+  return out;
+}
+
+// Pieces at a place that have moved this turn: { 'nation:unit': count }.
+export function movedAt(s, loc) {
+  const out = {};
+  for (const [n, us] of Object.entries(s.moved[loc] || {})) {
+    for (const [u, k] of Object.entries(us)) if (k > 0) out[n + ':' + u] = k;
+  }
+  return out;
+}
+
+// Which fronts have a battle on: { west: true, ... } (contested, or fought this turn).
+export function frontsAtWar(s, D) {
+  const out = {};
+  for (const tid of [...Object.keys(s.contested), ...Object.keys(s.battles)]) {
+    if (D.terr[tid]) out[D.terr[tid].view] = true;
+  }
+  for (const sea of s.seaBattles) out.sea = true;
+  return out;
+}
+
+// The score in a short line for the strip: "VC 3 · need 8".
+export function scoreShort(s, D) {
+  const V = D.rules.victory;
+  return { cp: E.vcs(s, D, 'cp'), need: V.cpWinAtLeast, ententeAtMost: V.ententeWinAtMost };
+}
+
+// The income line for one nation in words: "12 PP − 1 blockade − 2 U-boats = 9".
+export function incomeText(s, D, n) {
+  const L = E.incomeLine(s, D, n);
+  let t = `${L.base}`;
+  if (L.blockade) t += ` − ${L.blockade} blockade`;
+  if (L.raids) t += ` − ${L.raids} U-boats`;
+  if (L.bonus) t += ` ${L.bonus > 0 ? '+' : '−'} ${Math.abs(L.bonus)} level`;
+  if (t !== String(L.total)) t += ` = ${L.total}`;
+  return t;
+}
+
+// ---------------------------------------------------------------- battle results
+
+// One battle's result in words, for the list after the battles step (G3a; the battle
+// board in G3b shows it die by die).
+export function reportText(rep, D) {
+  const name = placeName(D, rep.loc);
+  const att = sideName(D, rep.attacker);
+  const dfn = sideName(D, E.other(rep.attacker));
+  const lost = (o) => piecesText(Object.fromEntries(Object.entries(o).filter(([u]) => u !== 'dn-damaged')));
+  let t = `${name}: ${att} lost ${lost(rep.attackerLost)}; ${dfn} lost ${lost(rep.defenderLost)}.`;
+  const how = {
+    captured: ` ${name} falls.`, repulsed: ' The attack fails.', contested: ' The battle goes on.',
+    cleared: ' The enemy ships are gone.', 'goes on': ' The fleets fight on.',
+  }[rep.outcome];
+  return t + (how || '');
+}
+
+// The log lines since a point (for the turn report): [{ turn, side, text }]
+export function logSince(s, from) {
+  return s.log.slice(from);
+}
