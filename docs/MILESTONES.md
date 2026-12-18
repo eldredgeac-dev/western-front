@@ -251,7 +251,17 @@ one milestone at a time (V3-DESIGN.md §12) and stop at every gate.
   - *For G3:* use the overview's empty strips above and below the map for the score and
     income; replace the NATO unit symbols with simple silhouettes (STYLE.md §5) or add a
     tap legend.
-- [ ] G2 Engine · G3 Playable UI (Gate C) · G4 Computer opponent ·
+- [x] **G2 Engine** — `v3/js/engine/`: units, buying, attack moves, dice battles that
+  run over several turns, other moves and rail, landings and ships, placing, income
+  with the blockade and U-boat raids, events and research, morale, sudden death and the
+  armistice. Engine only, no screens. Every action takes a state and returns a new one.
+  64 tests in `tests/v3-tests.js`. The computer player (ported from the simulator) plays
+  whole wars through the engine; `node tools/gw-par.mjs 4000` checks the engine against
+  `tools/gwsim.py`: all 30 numbers within 5 points (largest gap 2.4). This found three
+  places where the simulator didn't follow RULES-V3.md; it does now, and the healthy
+  ranges still pass (BALANCE-V3.md, "G2"). Details the rules left open are in RULES-V3.md
+  §14, to confirm.
+- [ ] G3 Playable UI (Gate C) · G4 Computer opponent ·
   G5 Story layer (Gate D) · G6 Polish and balance (Gate E) · G7 Switch over (Gate F)
 
 ---

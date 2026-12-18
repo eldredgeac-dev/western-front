@@ -105,7 +105,10 @@ def profile(att, dfn, ctx):
             sup = min(inf, art)
             if sup: A.append(('inf', sup, 2 / 6))
             if inf - sup > 1e-9: A.append(('inf', inf - sup, 1 / 6))
-    if art: A.append(('art', art, min(4, 2 + (1 if ctx.get('barrage') else 0) + a_air) / 6))
+    if art:   # §8 the creeping barrage: 'barrage' is how many of the guns have it (per nation)
+        barr = min(art, ctx.get('barrage') or 0)
+        if barr: A.append(('art', barr, min(4, 3 + a_air) / 6))
+        if art - barr > 1e-9: A.append(('art', art - barr, min(4, 2 + a_air) / 6))
     if cav: A.append(('cav', cav, (1 if dug else 2) / 6))
     if tank: A.append(('tank', tank, 3 / 6))
     if air: A.append(('air', air, 1 / 6))
@@ -316,8 +319,8 @@ def fight_round(g, loc, att_side, extra=None, sea=False):
     ctx = dict(extra or {})
     if not sea:
         ctx['dug'] = g.dug(loc) and g.tside(loc) == ds
-        ctx['barrage'] = any('barrage' in g.tech[n] for (n, u), k in g.units[loc].items()
-                             if u == 'art' and k > 0 and g.sideof(n) == att_side)
+        ctx['barrage'] = sum(k for (n, u), k in g.units[loc].items()
+                             if u == 'art' and k > 0 and g.sideof(n) == att_side and 'barrage' in g.tech[n])
     A, D = profile(att, dfn, ctx)
     ha, hd = roll(g, A), roll(g, D)
     before = Counter()
@@ -385,12 +388,14 @@ def capture(g, tid, side):
         src = g.last_src.get(tid)
         f = D.terr[src]['front'] if src else 'west'
         g.capture_front[tid] = f if f != 'home' else 'west'
-    if t['vc'] or (t['capital'] and D.nat[prev]['major']):
-        mr = D.rules['morale']
-        if prev in g.morale:
-            g.morale[prev] += mr['lostCapital'] if t['capital'] else mr['lostVc']
-        if new in g.morale and t['vc']:
-            g.morale[new] = min(mr['max'], g.morale[new] + mr['tookVc'])
+    # §11.1: −3 when a nation loses its own capital, −2 when it loses a victory city it
+    # held, +1 for the nation that takes a victory city.
+    mr = D.rules['morale']
+    if prev in g.morale:
+        if D.nat[prev].get('capital') == tid: g.morale[prev] += mr['lostCapital']
+        elif t['vc']: g.morale[prev] += mr['lostVc']
+    if new in g.morale and t['vc']:
+        g.morale[new] = min(mr['max'], g.morale[new] + mr['tookVc'])
     g.log(f"{side} TAKES {tid} ({prev} -> {new})")
     if tid == 'constantinople' and side == 'entente': g.straits_closed = False
     if tid == 'constantinople' and side == 'cp' and g.fired.get('ottoman-joins') is not None:
@@ -798,8 +803,8 @@ def ai_attacks(g, side):
     if side == 'entente': landings(g, battles)
     # 4. Special attacks: stormtroopers and gas go to the biggest dug-in attack.
     assign_specials(g, side, battles)
-    # 5. Fight every battle for one round.
-    fra_before = g.lost_attacking['fra']
+    # 5. Fight every battle for one round: the sea first (§6.2), then the land.
+    for sea in g.sea_battles: fight_sea(g, sea, side)
     for tid, extra in battles.items():
         if g.nland(tid, side) == 0: continue
         if g.nland(tid, en) == 0 and not g.stack(tid, en)['air']:
@@ -973,8 +978,15 @@ def move_ships(g, a, b, side, u, k=None):
 
 
 def sea_battle(g, sea, side):
+    """Declare a sea battle in the attack moves; it is fought in the battles step (§6.2),
+    after every attack move (so a landing can't use a sea cleared this turn, §5)."""
     if not g.stack(sea, g.other(side)) or not g.stack(sea, side): return
     if side == 'entente' and not can_attack(g, 'gbr'): return   # Britain not yet at war
+    if sea not in g.sea_battles: g.sea_battles.append(sea)
+
+
+def fight_sea(g, sea, side):
+    if not g.stack(sea, g.other(side)) or not g.stack(sea, side): return
     ha, hd = fight_round(g, sea, side, sea=True)
     g.log(f"{side} sea battle in {sea}: hits {ha}-{hd}")
     if g.stack(sea, 'cp', ('dn',))['dn'] and g.stack(sea, 'entente', ('dn',))['dn']: g.contested_sea.add(sea)
@@ -1013,7 +1025,7 @@ def collect_income(g, side):
 
 def side_turn(g, side):
     g.phase = 2 * g.t + (0 if side == 'cp' else 1)
-    g.locked = Counter()
+    g.locked = Counter(); g.sea_battles = []
     if side == 'cp': start_of_turn_events(g)
     if g.result: return
     ai_research(g, side)
@@ -1079,6 +1091,7 @@ def play(data, seed, openings=None, levels=None, log=False):
             if g.result: break
         if g.result: break
         end_of_turn(g)
+        sudden_death(g, 'entente')   # §11.2: nations that left on heavy losses count at once
         if g.result: break
     if not g.result:
         V = data.rules['victory']; k = g.vcs('cp')
@@ -1233,6 +1246,68 @@ def trench_table(seeds=20000):
     return "\n".join(out)
 
 
+# The numbers the engine's par check (tools/gw-par.mjs) compares, as shares of wars.
+# The same list is in tools/gw-par.mjs; keep the two in step.
+PAR_METRICS = [
+    ('Central Powers win', lambda g, D: g.result[0] == 'cp'),
+    ('Entente win', lambda g, D: g.result[0] == 'entente'),
+    ('Draw', lambda g, D: g.result[0] == 'draw'),
+    ('CP: Paris and another capital', lambda g, D: g.result == ('cp', 'capitals')),
+    ('CP: France and Russia out', lambda g, D: g.result == ('cp', 'collapse')),
+    ('CP: cities at the armistice', lambda g, D: g.result == ('cp', 'armistice')),
+    ('Entente: Berlin taken', lambda g, D: g.result == ('entente', 'berlin')),
+    ('Entente: Austria-Hungary and the Ottomans out', lambda g, D: g.result == ('entente', 'collapse')),
+    ('Entente: cities at the armistice', lambda g, D: g.result == ('entente', 'armistice')),
+    ('Wars that went the distance', lambda g, D: g.result[1] == 'armistice'),
+    ('Belgium invaded', lambda g, D: getattr(g, 'schlieffen', '') == 'belgium'),
+    ('Austria offers the Trentino', lambda g, D: 'trentino' in g.fired),
+    ('Italy joins', lambda g, D: 'italy-joins' in g.fired),
+    ('Bulgaria joins', lambda g, D: 'bulgaria-joins' in g.fired),
+    ('Salonika opens', lambda g, D: 'salonika' in g.fired),
+    ('Gallipoli landing', lambda g, D: 'landing-constantinople' in g.fired),
+    ('Romania joins the Entente', lambda g, D: 'romania-entente' in g.fired),
+    ('Romania joins the Central Powers', lambda g, D: 'romania-cp' in g.fired),
+    ('Unrestricted U-boats', lambda g, D: 'unrestricted' in g.fired),
+    ('US enters before 1918', lambda g, D: g.fired.get('usa-joins', 99) < D.T('1918-spring')),
+    ('Russian revolution (February)', lambda g, D: 'revolution-february' in g.fired),
+    ('Russia leaves the war', lambda g, D: 'revolution-october' in g.fired or 'collapse-rus' in g.fired),
+    ("The Kaiser's battle", lambda g, D: 'kaisers-battle' in g.fired),
+    ('French mutinies', lambda g, D: 'mutinies' in g.fired),
+    ('High Seas Fleet sorties', lambda g, D: 'jutland' in g.fired),
+    ('Austria-Hungary collapses', lambda g, D: 'collapse-aut' in g.fired),
+    ('Ottoman Empire collapses', lambda g, D: 'collapse-ott' in g.fired),
+    ('France collapses', lambda g, D: 'collapse-fra' in g.fired),
+    ('Britain develops tanks', lambda g, D: 'tech-gbr-tanks' in g.fired),
+    ('Germany gets stormtroopers', lambda g, D: 'tech-ger-stormtroopers' in g.fired),
+]
+
+
+_PAR_DATA = None
+
+
+def _par_one(game_seed):
+    """One war's par numbers (run in a worker process)."""
+    global _PAR_DATA
+    if _PAR_DATA is None: _PAR_DATA = Data()
+    g = play(_PAR_DATA, game_seed)
+    return g.end_turn + 1, [1 if f(g, _PAR_DATA) else 0 for _, f in PAR_METRICS]
+
+
+def par_json(games, seed, jobs=1):
+    """The par metrics as JSON (for tools/gw-par.mjs), on 'jobs' processor cores.
+    The wars are the same ones run() plays."""
+    seeds = [seed * 100003 + i for i in range(games)]
+    if jobs > 1:
+        import multiprocessing
+        with multiprocessing.Pool(jobs) as pool: res = pool.map(_par_one, seeds, chunksize=20)
+    else:
+        res = [_par_one(x) for x in seeds]
+    N = len(res)
+    out = {'games': N, 'turns': sum(r[0] for r in res) / N,
+           'metrics': {name: sum(r[1][i] for r in res) / N for i, (name, _) in enumerate(PAR_METRICS)}}
+    return json.dumps(out)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--games', type=int, default=1000)
@@ -1240,8 +1315,12 @@ def main():
     ap.add_argument('--levels', action='store_true', help='difficulty levels table')
     ap.add_argument('--trenches', action='store_true', help='the §6.3 dice table')
     ap.add_argument('--one', type=int, help='print the story of one war')
+    ap.add_argument('--json', action='store_true', help='the par metrics as JSON (tools/gw-par.mjs)')
+    ap.add_argument('--jobs', type=int, default=1, help='processor cores for --json')
     a = ap.parse_args()
     data = Data()
+    if a.json:
+        print(par_json(a.games, a.seed, a.jobs)); return
     if a.trenches:
         print(trench_table()); return
     if a.one is not None:

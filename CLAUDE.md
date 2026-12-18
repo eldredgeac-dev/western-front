@@ -83,7 +83,11 @@ data/nations.json  unit-types.json  boxes-west.json  terrain.json  events.json  
 data/commanders.json  headlines.json  economy.json  help.json  tutorial.json
 data/news.json  quotes.json         (already written: real history, don't change facts without a source)
 data/scenarios/1914-west.json
-tests/tests.html  tests/tests.js  tests/run.mjs
+tests/tests.html  tests/tests.js  tests/run.mjs  tests/v3-tests.js
+v3/js/engine/              the V3 engine (docs/RULES-V3.md): engine.js is the front door;
+                           state, data, dice, battle, moves, economy, income, events,
+                           victory, turn, ai (the computer, same play as tools/gwsim.py)
+tools/gwsim.py             the V3 simulator; tools/gw-par.mjs checks engine against it
 img/map-west.svg           the campaign map, made by tools/build-map.mjs (+ map-extra.json)
 fonts/                     OFL fonts (fonts/CREDITS.md)
 docs/RULES.md  HISTORY.md  MILESTONES.md  DATA.md  STYLE.md
@@ -94,6 +98,8 @@ docs/RULES.md  HISTORY.md  MILESTONES.md  DATA.md  STYLE.md
   (ES modules don't work by double-clicking the file).
 - Tests: open `tests/tests.html` in a browser (green = pass), or `node tests/run.mjs`.
 - **Add or update a test for every rule you implement.** Tests must use a fixed seed.
+- V3: after a rule change, `node tools/gw-par.mjs 4000` (engine against `tools/gwsim.py`;
+  every number within 5 points).
 
 ## Pull-request checklist
 - All tests pass (`node tests/run.mjs`).

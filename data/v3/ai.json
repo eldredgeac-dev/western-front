@@ -232,5 +232,100 @@
    "bonusPP": 4,
    "minChance": 0.35
   }
- ]
+ ],
+ "plan": {
+  "_about": "Settings the engine's computer player (v3/js/engine/ai.js) reads so that it names no place itself; tools/gwsim.py plays the same way with these values written in its code. 'homeFront' is the front a capital counts for when no attack names one. 'garrison' is the share of the threat kept at home (RULES-V3 §12). 'pivot' changes front weights once a nation is out. 'fleet' is the naval plan. 'trentino' and 'unrestricted' answer those events. 'landings' says when the Entente lands from transports.",
+  "homeFront": "west",
+  "garrison": {
+   "capital": 0.8,
+   "vc": 0.5,
+   "other": 0.35,
+   "capitalAtLeast": 2,
+   "mainFrontWeight": 2,
+   "mainFrontFactor": 0.8
+  },
+  "pivot": [
+   {
+    "side": "cp",
+    "whenOut": "rus",
+    "weights": {
+     "east": 0.5,
+     "west": 2.5
+    },
+    "otherFronts": 1.0
+   },
+   {
+    "side": "entente",
+    "whenOut": "ott",
+    "weights": {
+     "middle-east": 0.5
+    },
+    "otherFronts": "opening"
+   }
+  ],
+  "attack": {
+   "enough": 0.85,
+   "keepGoingAtLeast": 0.08,
+   "withdrawBelow": 0.12,
+   "withdrawLossRatio": 0.9,
+   "grindRatio": 1.1,
+   "grindWeight": 1.5,
+   "weakFrontExtra": 0.25,
+   "targetJitter": 0.3,
+   "reinforceBonus": 1.2
+  },
+  "fleet": {
+   "grandFleet": "gbr",
+   "homeSea": "north-sea",
+   "fleetBase": "baltic",
+   "raidSea": "channel",
+   "medSea": "med",
+   "uboats": "ger",
+   "sortieFrom": "1915-spring",
+   "sortieAt": 0.9,
+   "gambleAt": 0.6,
+   "gambleChance": 0.15,
+   "retreatBelow": 0.7,
+   "dreadnoughtWatch": [
+    "north-sea",
+    "baltic"
+   ],
+   "uboatShare": {
+    "from": "1916-spring",
+    "share": 0.2,
+    "unrestricted": 0.35
+   },
+   "transports": {
+    "nation": "gbr",
+    "sea": "med",
+    "opening": "periphery",
+    "from": "1915-spring",
+    "atMost": 3
+   }
+  },
+  "trentino": {
+   "watch": [
+    "galicia",
+    "hungary",
+    "bohemia"
+   ],
+   "chance": 0.35
+  },
+  "unrestricted": {
+   "base": 0.4,
+   "perUboat": 0.1,
+   "uboatsAtMost": 3,
+   "behindAtMostVc": 5,
+   "behind": 0.2
+  },
+  "landings": {
+   "side": "entente",
+   "opening": "periphery",
+   "othersFrom": "1916-spring",
+   "need": 0.3,
+   "needOthers": 0.5,
+   "threeTurnShare": 0.7
+  },
+  "researchReserve": 6
+ }
 }

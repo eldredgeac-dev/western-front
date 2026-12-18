@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runAll, PALETTE } from './tests.js';
+import { runV3 } from './v3-tests.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -49,6 +50,19 @@ const ruleChecks = [
 
   ['rule: js/engine/ never hard-codes place names', () =>
     webFiles.filter((f) => f.startsWith('js/engine/') && /Verdun|Paris|France/.test(read(f)))],
+
+  // V3 (milestone G2): the new engine keeps the same rules as the old one.
+  ['rule: v3 — no Math.random() in v3/js (use js/engine/rng.js)', () =>
+    webFiles.filter((f) => f.startsWith('v3/js/') && /Math\.random\s*\(/.test(read(f)))],
+
+  ['rule: v3 — v3/js/engine/ never touches the page', () =>
+    webFiles.filter((f) => f.startsWith('v3/js/engine/') && /\b(document|window)\b/.test(read(f)))],
+
+  ['rule: v3 — v3/js/engine/ never hard-codes place names', () =>
+    webFiles.filter((f) => f.startsWith('v3/js/engine/') && /Verdun|Paris|France|London|Berlin|north-sea|'channel'|constantinople/.test(read(f)))],
+
+  ['rule: v3 — engine and data file names are lowercase-with-hyphens', () =>
+    files.filter((f) => /^(v3|data\/v3)\//.test(f)).filter((f) => !/^[a-z0-9\-./]+$/.test(f))],
 
   // V2c: attacks cost Industry; the player never sees Offensive Points (OP) any more
   ['rule: no Offensive Points (OP) anywhere the player sees', () =>
@@ -115,6 +129,7 @@ const ruleChecks = [
 
 // Node reads the data files straight from disk.
 const results = await runAll(async (f) => JSON.parse(read(f)), async (f) => read(f));
+results.push(...await runV3(async (f) => JSON.parse(read(f))));
 for (const [name, fn] of ruleChecks) {
   const problems = fn();
   results.push(problems.length === 0
