@@ -634,7 +634,7 @@ def place_spots(g, n):
     """§6.2 place: home territories with income, not contested (ports for the US)."""
     D = g.D; side = g.sideof(n)
     if D.nat[n].get('placesAt') == 'ports':
-        return [t for t in D.terr if D.terr[t]['port'] and g.owner[t] in D.nat[n]['portsOf']
+        return [t for t in D.nat[n]['arrivesAt'] if g.owner[t] in D.nat[n]['portsOf']
                 and t not in g.contested and g.active(g.owner[t])]
     return [t for t in D.terr if g.owner[t] == n and g.orig[t] == n and D.terr[t]['pp'] > 0 and t not in g.contested]
 

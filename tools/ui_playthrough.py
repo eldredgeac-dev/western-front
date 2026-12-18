@@ -18,7 +18,8 @@ Usage (from the repo root):
     python3 tools/ui_playthrough.py --side entente --level regular
     python3 tools/ui_playthrough.py --side both
     python3 tools/ui_playthrough.py --side germany --seed 1916   # the same war every time
-    python3 tools/ui_playthrough.py --all   # the standard set (see SUITE), fixed seeds
+    python3 tools/ui_playthrough.py --all   # the standard set (see SUITE), fixed seeds,
+                                            # then the V3 game's set (tools/ui_playthrough_v3.py)
 
 If Playwright's own browser isn't downloaded (or doesn't match the pip version), the
 script falls back to a Chromium it can find: $WF_BROWSER, then /opt/pw-browsers/chromium
@@ -237,6 +238,11 @@ def main():
         ap.error("--seed must be a whole number from 1 to 2147483646")
     runs = SUITE if a.all else [(a.side, a.level, a.width, a.seed)]
     results = [asyncio.run(play(a.url, s, l, w, a.browser, a.shots, seed)) for s, l, w, seed in runs]
+    if a.all:
+        # The Great War (V3, in v3/) too: tools/ui_playthrough_v3.py, its own fixed seeds.
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import ui_playthrough_v3
+        results += ui_playthrough_v3.run_suite(a.url.rstrip("/") + "/v3/", a.browser, a.shots)
     print(f"\n{sum(results)}/{len(results)} passed")
     sys.exit(0 if all(results) else 1)
 

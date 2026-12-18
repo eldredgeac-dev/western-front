@@ -1380,6 +1380,26 @@ I'll change it.
    Fixed, with the depth bonus; `js-par 200` 43 / 37 / 21 (was 34 / 56 / 11).
 
 ## Check on my phone
+- [ ] **V3 G3a: The Great War at .../v3/** (the live game at the root is unchanged).
+      Open `https://eldredgeac-dev.github.io/western-front/v3/`. Check each:
+  - [ ] **New war:** choose Central Powers, Regular, New war. The Schlieffen telegram
+        shows; choose either.
+  - [ ] **Top bar and strip:** the date, "Central Powers · Research", Germany's money,
+        Undo, and the next-step button fit on one line, folded. "Cities: CP 2 · need 7"
+        and Germany's income are under it. Tap either: the money, income and morale of
+        every nation.
+  - [ ] **Buying:** Germany and Austria-Hungary tabs; + and − change the count and the
+        money; tanks and aircraft are missing until researched.
+  - [ ] **Attack moves:** tap West, then Rhineland. Choose pieces with + and − (or All);
+        the places they can attack get a red dashed outline. Tap one: a red arrow, and
+        Undo takes it back. Every button and territory is easy to hit with a thumb.
+  - [ ] **Battles:** "Fight ›" lists each battle's losses and what happened.
+  - [ ] **Other moves and rail:** in the East, tap Berlin, "By rail", one infantry: every
+        German territory joined by rail is outlined; tap one.
+  - [ ] **Placing:** "Place" a piece you bought, tap a glowing territory.
+  - [ ] **The computer's turn:** End turn; after a moment "The Entente's turn" lists what
+        they did.
+  - [ ] **Fold and unfold** at any step: the sheet moves beside the map, nothing is cut off.
 - [ ] **Version 12.4 (the computer and empty territories).** The title screen says
       "Version 12.4". Play a few months as either side and leave one of your front
       territories empty, with a trench of 2 or more or on a ridge: the computer no longer

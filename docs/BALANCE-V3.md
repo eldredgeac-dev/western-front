@@ -1,4 +1,4 @@
-# BALANCE-V3.md — balance of "The Great War" (V3, milestones G0–G2)
+# BALANCE-V3.md — balance of "The Great War" (V3, milestones G0–G3a)
 
 Results from `tools/gwsim.py`, the simulator of docs/RULES-V3.md. It reads
 `data/v3/` and plays the computer against the computer at Regular, each side picking one
@@ -12,56 +12,58 @@ of its three openings at random. Same seed, same wars.
 ## The healthy ranges (docs/V3-DESIGN.md §11), two seeds of 1,000 wars
 | Check | Range | Seed 1 | Seed 2 |
 |---|---|---|---|
-| Central Powers win | 35–55% | 45% | 48% |
-| Entente win | 35–55% | 36% | 35% |
-| Draws | 10–25% | 18% | 17% |
-| Best opening's win rate | ≤ 60% | 56% (Straight at France) | 58% (Straight at France) |
+| Central Powers win | 35–55% | 44% | 49% |
+| Entente win | 35–55% | 35% | **32%** |
+| Draws | 10–25% | 21% | 19% |
+| Best opening's win rate | ≤ 60% | 56% (Straight at France) | 59% (Straight at France) |
 | Fronts deciding ≥ 10% of wars | ≥ 3 | 3 (West, East, Middle East) | 3 |
-| Russian revolution | 40–80% | 58% | 64% |
+| Russian revolution | 40–80% | 59% | 63% |
 | US enters before 1918 | 40–80% | 51% | 49% |
 
-**All pass.** (Rerun at G2, 12 December 2026, after three fixes that make the simulator
-follow RULES-V3.md exactly; see "G2: the engine, and three simulator fixes" below. The
-Entente are now at the bottom of their range.)
+**One check fails: the Entente win 32% on seed 2** (35% on seed 1). This is the rerun at
+G3a (18 December 2026), after United States pieces were limited to London, Picardy and
+Marseille. Even before that change the Entente were at the edge: 34% on seed 2 over
+4,000 wars. See "G3a: the US ports" below. Nothing has been retuned yet; that's Alex's
+call.
 
 ## Seed 1 in full
 
 | Result | Share | Healthy range |
 |---|---|---|
-| Central Powers win | 45% | 35–55% |
-| Entente win | 36% | 35–55% |
-| Draw (negotiated peace) | 18% | 10–25% |
+| Central Powers win | 44% | 35–55% |
+| Entente win | 35% | 35–55% |
+| Draw (negotiated peace) | 21% | 10–25% |
 
 | How it ended | Wars |
 |---|---|
-| CP: Paris and another capital | 10% |
-| CP: France and Russia out | 27% |
+| CP: Paris and another capital | 11% |
+| CP: France and Russia out | 26% |
 | CP: 7+ cities at the armistice | 7% |
 | Entente: Berlin taken | 1% |
 | Entente: Austria-Hungary and the Ottomans out | 1% |
-| Entente: 5 or fewer cities at the armistice | 35% |
-| Draw: 6 cities | 18% |
+| Entente: 5 or fewer cities at the armistice | 34% |
+| Draw: 6 cities | 21% |
 
 Average length: 13.6 of 14 turns. Wars that went the distance: 61%.
 
-Victory cities held by the Central Powers at the armistice: 1: 0%, 2: 2%, 3: 5%, 4: 8%, 5: 19%, 6: 18%, 7: 6%, 8: 1%, 9: 0%
+Victory cities held by the Central Powers at the armistice: 1: 0%, 2: 3%, 3: 4%, 4: 8%, 5: 18%, 6: 21%, 7: 6%, 8: 1%, 9: 0%
 
 | Opening | Used in | Wins for its side | Draws | Healthy |
 |---|---|---|---|---|
-| Schlieffen: through Belgium (cp) | 327 | 44% | 21% | ≤60%: yes |
+| Schlieffen: through Belgium (cp) | 327 | 43% | 23% | ≤60%: yes |
 | Straight at France (cp) | 332 | 56% | 14% | ≤60%: yes |
-| East first (cp) | 341 | 35% | 20% | ≤60%: yes |
-| Offensive in the West (entente) | 339 | 43% | 18% | ≤60%: yes |
-| The Russian steamroller (entente) | 329 | 37% | 18% | ≤60%: yes |
-| Knock away the props (Gallipoli and the Balkans) (entente) | 332 | 30% | 19% | ≤60%: yes |
+| East first (cp) | 341 | 33% | 24% | ≤60%: yes |
+| Offensive in the West (entente) | 339 | 41% | 19% | ≤60%: yes |
+| The Russian steamroller (entente) | 329 | 37% | 21% | ≤60%: yes |
+| Knock away the props (Gallipoli and the Balkans) (entente) | 332 | 28% | 22% | ≤60%: yes |
 
 | Deciding front | Share of wars |
 |---|---|
-| West | 38% |
-| East | 36% |
+| West | 40% |
+| East | 37% |
 | Italy | 0% |
 | Balkans | 0% |
-| Middle East | 24% |
+| Middle East | 22% |
 | Sea | 2% |
 
 Fronts deciding at least 10% of wars: **3** (healthy: 3 or more).
@@ -76,19 +78,19 @@ Fronts deciding at least 10% of wars: **3** (healthy: 3 or more).
 | Bulgaria joins | 97% |
 | Salonika opens | 97% |
 | Gallipoli landing | 72% |
-| Constantinople taken by the Entente | 57% |
+| Constantinople taken by the Entente | 58% |
 | Romania joins the Entente | 96% |
 | Romania joins the Central Powers | 4% |
 | Unrestricted U-boats | 96% |
 | US enters before 1918 (healthy 40–80%) | 51% |
 | US enters at all | 93% |
-| Russian revolution, February (healthy 40–80%) | 58% |
+| Russian revolution, February (healthy 40–80%) | 59% |
 | Russia leaves the war (October revolution or morale 0) | 90% |
 | The Kaiser's battle | 64% |
-| French mutinies | 8% |
-| High Seas Fleet sorties (a Jutland) | 85% |
+| French mutinies | 7% |
+| High Seas Fleet sorties (a Jutland) | 84% |
 | Austria-Hungary collapses | 2% |
-| Ottoman Empire collapses | 55% |
+| Ottoman Empire collapses | 57% |
 | France collapses | 29% |
 | Italy collapses | 27% |
 | Britain develops tanks | 99% |
@@ -99,14 +101,14 @@ Fronts deciding at least 10% of wars: **3** (healthy: 3 or more).
 | London | 0% |
 | Paris | 28% |
 | Verdun | 63% |
-| Brussels | 21% |
+| Brussels | 20% |
 | Berlin | 94% |
 | Vienna | 98% |
-| Rome | 12% |
+| Rome | 11% |
 | Petrograd | 39% |
 | Warsaw | 88% |
 | Belgrade | 95% |
-| Constantinople | 52% |
+| Constantinople | 57% |
 
 ## Difficulty levels (300 wars each; the other side at Regular)
 | Computer plays | Level | Computer wins | Draws | Computer loses |
@@ -248,6 +250,29 @@ passing. Not applied; it's your call.
 All 30 numbers (results, how wars ended, every event) agree within 5 points on both
 seeds. With only 1,000 wars a number can be 5 points apart by the dice alone, so use
 4,000 (about 2½ minutes on 4 cores).
+
+## G3a: the US ports (18 December 2026)
+At the G3 plan Alex decided that United States pieces arrive **only at London, Picardy and
+Marseille**, not at Alexandria (RULES-V3.md §6.2, §14; `arrivesAt` in nations.json).
+The simulator and the engine both follow it, and `node tools/gw-par.mjs 4000` still
+passes (all 30 numbers within 1.8 points on seed 1 and 2.0 on seed 2).
+
+It costs the Entente a little: Americans can no longer land in Egypt for the Middle East.
+4,000 wars a seed:
+
+| Check | Seed 1 before → after | Seed 2 before → after |
+|---|---|---|
+| Central Powers win | 46% → 46% | 47% → 47% |
+| Entente win | 36% → 35% | 34% → **32%** |
+| Draws | 18% → 19% | 19% → 20% |
+| Russian revolution | 59% → 59% | 61% → 61% |
+| US before 1918 | 50% → 50% | 50% → 50% |
+
+With Austria-Hungary's starting morale at 5 instead of 6 (Alex chose to keep 6), the
+Entente would win 36% and 34%: still at the edge, so that alone isn't the fix.
+**Not retuned.** Options for Alex, to test in the simulator before choosing:
+the Entente's starting treasuries or Russia's income a little higher, or the armistice
+line for an Entente win at 6 cities instead of 5. The final balance pass is G6.
 
 ## What the simulator can't tell us yet
 - **Italy, the Balkans and the Sea almost never decide a war** (0–3% each). The three

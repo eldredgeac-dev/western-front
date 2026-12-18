@@ -1,5 +1,5 @@
 {
- "_about": "V3 sides and nations (docs/RULES-V3.md §1). 'major' nations have a morale track (0–10, 'morale' is the start) [tuned], research and their own treasury; minor nations only buy infantry. 'joins' names the event that brings a neutral nation in; 'atWar' false means it starts neutral. 'placesAt' 'ports' means the nation has no territory and places units at its side's ports in 'portsOf'. Colours for nations new in V3 are proposals for STYLE.md (G1). 'front' is where knocking the nation out of the war counts for the simulator's 'deciding front' when none of its land has been taken.",
+ "_about": "V3 sides and nations (docs/RULES-V3.md §1). 'major' nations have a morale track (0–10, 'morale' is the start) [tuned], research and their own treasury; minor nations only buy infantry. 'joins' names the event that brings a neutral nation in; 'atWar' false means it starts neutral. 'placesAt' 'ports' means the nation has no territory and places units at the ports listed in 'arrivesAt' while a nation in 'portsOf' holds them. Colours for nations new in V3 are proposals for STYLE.md (G1). 'front' is where knocking the nation out of the war counts for the simulator's 'deciding front' when none of its land has been taken.",
  "sides": [
   {
    "id": "cp",
@@ -139,6 +139,11 @@
    "portsOf": [
     "gbr",
     "fra"
+   ],
+   "arrivesAt": [
+    "london",
+    "picardy",
+    "burgundy"
    ],
    "color": "#5E5B33",
    "front": "west"

@@ -22,6 +22,7 @@ export function beginSide(s, D, decide) {
   s.funded = {};
   s.stormUsed = false;
   s.lostAttacking = {};
+  s.lastReports = s.reports || [];        // the other side's battles, for the screen
   s.reports = [];
   s.bought = {};
   if (s.side === D.rules.sideOrder[0]) {

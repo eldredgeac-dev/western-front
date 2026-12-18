@@ -48,12 +48,12 @@ export function unlocked(s, D, n, u) {
   return ut.available === 'start' || s.tech[n].includes(ut.available);
 }
 
-// Home territories with income that aren't contested (ports of named nations for a
-// nation with no land of its own, like the United States).
+// Home territories with income that aren't contested. A nation with no land of its
+// own (the United States) places at its 'arrivesAt' ports while a 'portsOf' nation holds them.
 export function placeSpots(s, D, n) {
   const nat = D.nat[n];
   if (nat.placesAt === 'ports') {
-    return D.terrIds.filter((t) => D.terr[t].port && nat.portsOf.includes(s.owner[t]) &&
+    return nat.arrivesAt.filter((t) => nat.portsOf.includes(s.owner[t]) &&
       !(t in s.contested) && active(s, s.owner[t]));
   }
   return D.terrIds.filter((t) => s.owner[t] === n && s.orig[t] === n && D.terr[t].pp > 0 && !(t in s.contested));

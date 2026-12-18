@@ -1,5 +1,5 @@
 {
- "_about": "V3 map of Europe (docs/RULES-V3.md §2). 34 land territories and 5 sea zones. 'owner' is the starting owner (a neutral nation's territories can't be entered until it joins). 'pp' is income in production points [tuned by tools/gwsim.py]. 'front' groups territories for the fronts bar and the simulator's 'deciding front' count; 'home' means the capital is credited to the front the capturing attack came from. 'seas' are the sea zones the territory touches (coastal); only 'port' territories build ships and receive landings from transports without a battle. 'neighbours' must go both ways. 'fortress' territories are dug in from the start of the war (Verdun; the Dardanelles forts). 'links' are special land connections across water. 'straits' says which territory's owner decides who may sail between two seas. See docs/DATA.md.",
+ "_about": "V3 map of Europe (docs/RULES-V3.md §2). 'short' is the name written on the map when the full name is too long. 34 land territories and 5 sea zones. 'owner' is the starting owner (a neutral nation's territories can't be entered until it joins). 'pp' is income in production points [tuned by tools/gwsim.py]. 'front' groups territories for the fronts bar and the simulator's 'deciding front' count; 'home' means the capital is credited to the front the capturing attack came from. 'seas' are the sea zones the territory touches (coastal); only 'port' territories build ships and receive landings from transports without a battle. 'neighbours' must go both ways. 'fortress' territories are dug in from the start of the war (Verdun; the Dardanelles forts). 'links' are special land connections across water. 'straits' says which territory's owner decides who may sail between two seas. See docs/DATA.md.",
  "fronts": [
   {
    "id": "west",
@@ -124,6 +124,7 @@
   {
    "id": "egypt",
    "name": "Egypt and Suez",
+   "short": "Egypt",
    "front": "middle-east",
    "owner": "gbr",
    "pp": 2,
@@ -225,6 +226,7 @@
   {
    "id": "picardy",
    "name": "Picardy and Flanders",
+   "short": "Picardy",
    "front": "west",
    "owner": "fra",
    "pp": 2,
@@ -327,6 +329,7 @@
   {
    "id": "lorraine",
    "name": "Lorraine and Verdun",
+   "short": "Lorraine",
    "front": "west",
    "owner": "fra",
    "pp": 1,
@@ -374,6 +377,7 @@
   {
    "id": "burgundy",
    "name": "Burgundy and the Rhône",
+   "short": "Burgundy",
    "front": "west",
    "owner": "fra",
    "pp": 2,
@@ -512,6 +516,7 @@
   {
    "id": "rhineland",
    "name": "Rhineland and Ruhr",
+   "short": "Rhineland",
    "front": "west",
    "owner": "ger",
    "pp": 5,
@@ -628,6 +633,7 @@
   {
    "id": "east-prussia",
    "name": "East Prussia",
+   "short": "E. Prussia",
    "front": "east",
    "owner": "ger",
    "pp": 1,
@@ -856,6 +862,7 @@
   {
    "id": "tyrol",
    "name": "Tyrol and Trieste",
+   "short": "Tyrol",
    "front": "italy",
    "owner": "aut",
    "pp": 1,
@@ -992,6 +999,7 @@
   {
    "id": "venetia",
    "name": "Venetia and Lombardy",
+   "short": "Venetia",
    "front": "italy",
    "owner": "ita",
    "pp": 2,
@@ -1135,6 +1143,7 @@
   {
    "id": "poland",
    "name": "Russian Poland",
+   "short": "Poland",
    "front": "east",
    "owner": "rus",
    "pp": 2,
@@ -1177,6 +1186,7 @@
   {
    "id": "baltic-lands",
    "name": "The Baltic and Courland",
+   "short": "Baltic",
    "front": "east",
    "owner": "rus",
    "pp": 1,
@@ -1594,6 +1604,7 @@
   {
    "id": "syria",
    "name": "Syria and Palestine",
+   "short": "Syria",
    "front": "middle-east",
    "owner": "ott",
    "pp": 1,
@@ -1684,6 +1695,7 @@
   {
    "id": "channel",
    "name": "Channel and Atlantic approaches",
+   "short": "Atlantic",
    "neighbours": [
     "north-sea",
     "med"
@@ -1718,6 +1730,7 @@
   {
    "id": "baltic",
    "name": "Baltic Sea",
+   "short": "Baltic Sea",
    "neighbours": [
     "north-sea"
    ],
@@ -1742,6 +1755,7 @@
   {
    "id": "med",
    "name": "Mediterranean",
+   "short": "Mediterranean",
    "neighbours": [
     "channel",
     "black-sea"
@@ -1805,7 +1819,7 @@
    "b": "picardy",
    "via": "channel",
    "kind": "ferry",
-   "text": "Land units may cross between London and Picardy as a normal move while the Entente controls the Channel."
+   "text": "Land units may cross between London and Picardy as a normal move, for either side, while no enemy dreadnought is in the Channel."
   }
  ],
  "straits": [

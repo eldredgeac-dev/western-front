@@ -190,7 +190,7 @@ Every piece rolls one six-sided die and **hits on its number or lower**. [design
      a piece may move any distance. Up to **4 pieces per nation** a turn. [design]
 7. **Place:** new pieces go into the nation's home territories that have income and
    aren't contested; ships into a sea zone next to a home port. United States pieces
-   arrive at a French or British port (London, Picardy, Marseille).
+   arrive only at London, Picardy or Marseille, while Britain or France holds it.
 8. **Income:** collect PP (§10).
 
 ### 6.3 Trenches
@@ -386,10 +386,11 @@ everywhere in France), Haig (British attacks may fight an extra round, which cos
 morale), Brusilov (one Russian attack a year ignores "dug in"). Their numbers will be
 set, and the simulator re-run, in milestone G5.
 
-## 14. Details the engine had to decide (G2, to confirm)
+## 14. Details the engine had to decide (G2) — closed
 The engine (`v3/js/engine/`, milestone G2) follows this file. Where the rules were
-silent it does the following. Each line is **(new, G2)**: Alex hasn't approved these yet.
-The simulator plays the same way wherever it matters.
+silent it does the following. **Alex approved all of these on 18 December 2026**
+(G3 plan), with one change: United States pieces arrive only at London, Picardy and
+Marseille. The simulator plays the same way wherever it matters.
 
 - **Pieces in a battle stay there.** Pieces in a contested territory can't make attack
   moves elsewhere. The attacker leaves only by withdrawing (§6.4); the defender may
@@ -413,8 +414,6 @@ The simulator plays the same way wherever it matters.
 - **Brest-Litovsk:** allied pieces standing on land Russia gives up move to the nearest
   territory of their own side.
 - **The Channel crossing** works for either side's land pieces while no enemy
-  dreadnought is in the Channel (as §2 is written). map.json's note says "while the
-  Entente controls the Channel"; tell me if only the Entente should cross.
-- **United States pieces** may arrive at any British or French port, which includes
-  Alexandria (Egypt) as well as London, Picardy and Marseille. Tell me if it should be
-  only those three.
+  dreadnought is in the Channel (as §2 is written).
+- **United States pieces** arrive only at London, Picardy and Marseille (not at
+  Alexandria), while Britain or France holds the port (`arrivesAt` in nations.json).
