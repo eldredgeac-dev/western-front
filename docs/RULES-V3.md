@@ -243,6 +243,9 @@ Every piece rolls one six-sided die and **hits on its number or lower**. [design
 - **Losses:** the side that was hit chooses its losses. The default (one tap, "Take
   losses") is **cheapest first**; among pieces that cost the same, the one that hits
   least goes first. Dreadnoughts take damage before anything is sunk.
+  *(On the screen, G3b: you choose when you attack, one battle at a time. A side that
+  is defending, in the computer's turn or the other player's, takes cheapest first; so
+  do sea battles. That was the approved G3 plan.)*
 - **Result line:** "You lost 2 infantry; they lost 3. The battle goes on." or
   "Belgium falls."
 

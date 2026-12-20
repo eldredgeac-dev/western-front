@@ -275,10 +275,23 @@ one milestone at a time (V3-DESIGN.md §12) and stop at every gate.
     with a report. Telegram choices are plain buttons for now. Battles show as a list
     of results. `tools/ui_playthrough_v3.py` plays three whole wars through the screen
     (`ui_playthrough.py --all` runs it too).
-  - [ ] **G3b** — the battle board (odds, dice, choosing losses), telegram choices,
-    saves (and Continue), the end of the war and Play again.
+  - [x] **G3b** — the battle board: the odds before an attack is confirmed, then one
+    battle at a time with the dice (under a second; tap to skip; still with Reduce
+    Motion), choosing your losses (cheapest first is filled in) and a result line.
+    Telegrams on telegram paper ("TELEGRAM — URGENT", sliding up). Saves after every
+    order (`v3/js/save.js`), Continue, Export and Import. The end of the war: a War
+    Office report card stamped VICTORY, DEFEAT, ARMISTICE or PEACE NEGOTIATED, and Play
+    again. From the G3a phone check: research is a one-line strip (the full sheet opens
+    on a tap; a standing order is funded again and the step skipped when nothing
+    changed); the map fills the full width, folded, and drags up and down; the move
+    note clears when the step changes; and a sheet that opens by itself leaves the map
+    at least half the screen, folded (▴ makes it bigger).
 - [ ] G4 Computer opponent · G5 Story layer (Gate D) · G6 Polish and balance (Gate E) ·
   G7 Switch over (Gate F)
+  - *For G6 (balance):* the Entente win 32–35% of computer-against-computer wars since
+    the US ports change (BALANCE-V3.md, "G3a"); seed 2 is just under the healthy range.
+    Alex, 20 December 2026: leave it for G6, because G4 changes the computer and will
+    move the numbers.
 
 ---
 

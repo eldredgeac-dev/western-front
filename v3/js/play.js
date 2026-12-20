@@ -300,3 +300,115 @@ export function reportText(rep, D) {
 export function logSince(s, from) {
   return s.log.slice(from);
 }
+
+// ---------------------------------------------------------------- the battle board (G3b)
+
+// Would this move start (or join) a battle, so the player sees the odds first?
+// True when the target is an enemy territory with enemy land pieces in it.
+export function needsOdds(s, D, to, mode) {
+  const attacking = mode === 'attack' || (mode.startsWith('land:') && s.step === 'attack');
+  if (!attacking || isSea(D, to)) return false;
+  return E.nland(s, to, E.other(s.side)) > 0;
+}
+
+// The extras a battle there would have (as the engine rolls them): gas, stormtroopers,
+// guns that came ashore.
+export function battleExtras(s, to) {
+  const b = s.battles[to] || {};
+  return { gas: !!b.gas, storm: !!b.storm, landedArt: b.landedArt || 0 };
+}
+
+// The odds of an attack, after the move 'after' (the state with the pieces moved in):
+// lines in words for the preview sheet.
+export function oddsWords(after, D, to) {
+  const side = after.side;
+  const attacking = E.land(after, to, side);
+  const o = E.battleOdds(after, D, to, attacking, battleExtras(after, to));
+  const list = (prof) => prof.map((e) => `${Math.round(e.n)} ${TYPE_NAME[e.u]} hit on ${e.on}`).join(', ');
+  const pct = (p) => `${Math.round(100 * p)}%`;
+  const notes = [];
+  if (o.dug) {
+    const ex = battleExtras(after, to);
+    if ((attacking.tank || 0) > 0) notes.push('Your tanks ignore the trenches.');
+    else if (ex.gas) notes.push('Gas: the trenches don\'t count.');
+    else notes.push('Dug in: their infantry defend on 3, less one for each of your guns.');
+  }
+  if (battleExtras(after, to).storm) notes.push('Stormtroopers: your infantry hit on 2.');
+  return {
+    you: list(o.attacker), them: list(o.defender),
+    hits: `${o.expectedHits.toFixed(1)} hits expected · they score ${o.expectedHitsAgainst.toFixed(1)}`,
+    chance: `Taking it this turn: ${pct(o.thisTurn)} · within 3 turns: ${pct(o.withinThree)}`,
+    notes,
+  };
+}
+
+// The attacking side's pieces in the waiting roll, and how many losses it must take.
+// Returns { need, pieces: { unit: count }, pick: { unit: count } (the default) }.
+export function lossChoice(s, D) {
+  const r = s.roll;
+  if (!r || r.none || r.sea) return null;
+  const pv = E.lossPreview(s, D);
+  const pieces = { ...r.attPieces };
+  for (const u of Object.keys(pieces)) if (!(pieces[u] > 0)) delete pieces[u];
+  const have = Object.values(pieces).reduce((a, b) => a + b, 0);
+  return { need: Math.min(r.rd.hits, have), pieces, pick: { ...pv.attackerLost } };
+}
+
+// A die face that changes while the dice roll: the same every time (no random), so
+// the board can't disagree with itself.
+export function rollingFace(i, frame) {
+  return ((i * 7 + frame * 5 + Math.floor(i / 3)) % 6) + 1;
+}
+
+// ---------------------------------------------------------------- research orders (G3b)
+
+// The project a nation is funding, in words: "Poison gas 1/2" or "none".
+export function researchLine(s, D, n, pid) {
+  if (!pid || pid === 'none' || !D.proj[pid]) return 'none';
+  const have = (s.progress[n] || {})[pid] || 0;
+  return `${D.proj[pid].name} ${have}/${D.proj[pid].turns}`;
+}
+
+// What to do at the research step with the player's standing orders
+// (orders: { nation: projectId | 'none' }; seen: { nation: 'the options last time' }).
+// Returns { skip, fund: [[nation, project]], changed: [nation] }: skip when every
+// major nation has an order that still stands and nothing new can be researched.
+export function researchPlan(s, D, orders = {}, seen = {}) {
+  const fund = [];
+  const changed = [];
+  for (const n of sideNations(s, D).filter((x) => D.nat[x].major)) {
+    const opts = E.researchOptions(s, D, n);
+    const order = orders[n];
+    const same = seen[n] === opts.join(',');
+    if (!order || !same) { changed.push(n); continue; }
+    if (order === 'none') continue;
+    if (!opts.includes(order) || s.treasury[n] < E.researchCost(D, n, order)) { changed.push(n); continue; }
+    fund.push([n, order]);
+  }
+  return { skip: changed.length === 0, fund, changed };
+}
+
+// ---------------------------------------------------------------- the end of the war (G3b)
+
+// Who won and why, in words: { title, why }.
+export function resultWords(s, D) {
+  const r = s.result;
+  const V = D.rules.victory;
+  const names = (ids) => ids.map((t) => placeName(D, t)).join(', ');
+  const nats = (ids) => ids.map((n) => D.nat[n].name).join(' and ');
+  const title = r.winner === 'draw' ? 'A negotiated peace' : `${sideName(D, r.winner)} win`;
+  const when = turnName({ ...s, t: r.turn ?? s.t }, D);
+  const why = {
+    capitals: `The Central Powers took ${names(V.cpSuddenDeath.holdAll)} and one of ${names(V.cpSuddenDeath.plusOneOf)}.`,
+    berlin: `The Entente took ${names(V.ententeSuddenDeath.hold)}.`,
+    collapse: r.winner === 'cp' ? `${nats(V.cpSuddenDeath.orNationsOut)} are out of the war.` : `${nats(V.ententeSuddenDeath.orNationsOut)} are out of the war.`,
+    armistice: `At the armistice the Central Powers held ${r.cities} victory cities (${V.cpWinAtLeast} or more is their win; ${V.ententeWinAtMost} or fewer is the Entente's).`,
+  }[r.how] || '';
+  // The stamp on the report card (STYLE.md §12): a person's own win or loss when one
+  // side is the computer's.
+  const humans = ['cp', 'entente'].filter((x) => s.control[x] === 'human');
+  let stamp = r.how === 'armistice' ? 'ARMISTICE' : 'VICTORY';
+  if (r.winner === 'draw') stamp = 'PEACE NEGOTIATED';
+  else if (humans.length === 1 && humans[0] !== r.winner) stamp = 'DEFEAT';
+  return { title, why, when, stamp };
+}

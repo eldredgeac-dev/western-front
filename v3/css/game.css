@@ -162,3 +162,74 @@ button:active { transform: translateY(1px); }
   #app.no-sheet { grid-template-columns: 1fr 0; }
   #sheet { border-top: none; border-left: 1px solid var(--brass); max-height: none; }
 }
+
+/* ---------------------------------------------------------------- G3b */
+/* The map moves up and down by dragging (js/ui/map.js), so the browser mustn't scroll
+   or zoom it (this also stops double-tap zoom). */
+#map { touch-action: none; }
+
+/* On a folded phone a sheet that opens by itself leaves the map at least half the
+   screen (--chrome is the top bar, strip and fronts, measured by main.js). The ▴
+   button, or a sheet the player asked for, makes it bigger. */
+#sheet { max-height: calc(50dvh - var(--chrome, 150px)); min-height: 96px; }
+#sheet.tall { max-height: calc(100dvh - var(--chrome, 150px) - 120px); }
+#sheet h2 { margin-right: 92px; }
+#sheet-grow { position: absolute; top: 2px; right: 46px; width: 44px; height: 44px; font-size: 18px; background: none; border: none; color: var(--brass); }
+
+/* The research strip: one line, the whole of it a button. */
+.strip-line {
+  display: flex; align-items: center; gap: 8px; width: calc(100% - 92px); min-height: 44px; padding: 4px 8px;
+  background: var(--leather); border: 1px solid var(--ink-faded); border-radius: 4px; text-align: left; font-size: 14px;
+}
+.strip-line span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--telegram); }
+.strip-line b { flex: 0 0 auto; color: var(--brass); font-weight: 600; }
+.strip-line .nat { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 6px; border: 1px solid var(--telegram); vertical-align: -1px; }
+.strip-line .nat:first-child { margin-left: 0; }
+#sheet .strip-line + h2 { margin-top: 8px; }
+
+/* The telegram: paper, typed, sliding up from the bottom (STYLE.md §7). */
+.telegram .subject { margin-top: 4px; }
+.telegram .to { margin-top: 8px; }
+.telegram.slide { animation: slide-up 0.45s ease-out; }
+@keyframes slide-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* The odds before an attack, and the battle board. */
+.odds { font: 15px "Courier Prime", monospace; color: var(--telegram); border-left: 3px solid var(--front-red); padding-left: 8px; }
+.board { cursor: pointer; }
+.dice-side h3 { margin: 6px 0 2px !important; }
+.dice-row { display: grid; grid-template-columns: 28px auto 1fr; align-items: center; gap: 6px; margin: 3px 0; }
+.dice-what { font-size: 13px; color: var(--paper-dark); white-space: nowrap; }
+.dice { display: flex; flex-wrap: wrap; gap: 3px; }
+.die {
+  display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  background: var(--paper); color: var(--ink); border: 1px solid var(--ink-faded); border-radius: 4px;
+  font: 600 14px "Courier Prime", monospace;
+}
+.die.hit { border: 2px solid var(--front-red); color: var(--front-red); }
+.board.rolling .die { background: var(--paper-dark); }
+.result { font: 15px "Courier Prime", monospace; }
+.losses { border-top: 1px solid var(--ink-faded); margin-top: 6px; padding-top: 4px; }
+.row.spread { justify-content: space-between; flex-wrap: nowrap; }
+.row.spread h3, .row.spread p { margin: 4px 0 !important; }
+#sheet-grow[hidden] ~ #sheet-body .strip-line { width: calc(100% - 44px); }
+.losses .hits { font: 600 15px "Courier Prime", monospace; }
+
+/* Start screen extras, and the end of the war's report card. */
+.card .secondary.wide { width: 100%; margin-top: 8px; }
+#cover.over { align-items: center; }
+.card .stamp {
+  display: inline-block; margin: 6px 0 10px; padding: 4px 10px; border: 2px solid var(--stamp-red); color: var(--stamp-red);
+  font: 700 20px "Courier Prime", monospace; letter-spacing: 2px;
+}
+.card .error { color: var(--paper); border-left: 3px solid var(--stamp-red); padding-left: 8px; }
+.card .typed { font: 15px "Courier Prime", monospace; }
+
+@media (prefers-reduced-motion: reduce) {
+  .telegram.slide { animation: none; }
+}
+@media (min-width: 700px) {
+  #sheet, #sheet.tall { max-height: none; }
+  #sheet-grow { display: none; }
+  #sheet h2 { margin-right: 44px; }
+  .strip-line { width: calc(100% - 44px); }
+}

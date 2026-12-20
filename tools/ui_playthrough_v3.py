@@ -6,19 +6,25 @@ its real screen in a phone-sized browser, and fails if anything breaks.
 so the checklist in CLAUDE.md covers both games.
 
 A run PASSES when:
-  - the war ends and the end-of-war sheet shows (an early defeat counts),
+  - the war ends and the end-of-war report card shows (an early defeat counts),
   - Play again opens the New war screen,
   - there are no console or page errors, and no HTTP errors (missing files).
 Who won is only printed.
 
 It doesn't judge strategy. Each turn it:
   - answers every telegram with its first choice and closes every report,
-  - funds no research,
+  - when the research strip is shown, opens it and funds each nation's first project
+    it can afford (the order then stands, so later turns skip the step),
   - buys as much infantry as each nation can afford,
   - makes up to 3 attack moves with everything in a territory, at the first target,
+    and confirms the odds sheet,
+  - plays the battle board: skips the dice, sometimes swaps one loss to another kind
+    of piece, takes the losses, and goes on to the next battle,
   - makes one rail move,
   - places everything it bought at the first place that glows,
   - and presses the main button to go on.
+Once, early in the war, it reloads the page without the start options and taps
+Continue, and checks the saved war comes back at the same date and step.
 
 Usage (from the repo root):
     python3 -m http.server 8765 &
@@ -65,6 +71,7 @@ ATTACK = """(max) => {
     const t = document.querySelector('#map .target-attack');
     if (!t) continue;
     tap(t.dataset.id);
+    document.querySelector('[data-act=confirmattack]')?.click();   // the odds sheet
     made.push(from + '>' + t.dataset.id);
   }
   document.getElementById('sheet-close')?.click();
@@ -123,10 +130,46 @@ BUY = """() => {
   return n;
 }"""
 
+# The research strip: open it and fund each nation's first project it can afford.
+RESEARCH = """() => {
+  document.querySelector('[data-act=research]')?.click();
+  const funded = [];
+  for (let i = 0; i < 6; i++) {
+    const b = document.querySelector('[data-act=fund]:not([disabled])');
+    if (!b) break;
+    funded.push(b.dataset.n + ':' + b.dataset.id);
+    b.click();
+  }
+  return funded;
+}"""
+
+# The battle board's losses: on odd calls, move one loss from the first kind of piece
+# to another (when it can), then take the losses.
+LOSSES = """(swap) => {
+  let swapped = false;
+  if (swap) {
+    const minus = document.querySelector('[data-act^="loss:"][data-d="-1"]:not([disabled])');
+    if (minus) {
+      const u = minus.dataset.act;
+      minus.click();
+      const plus = [...document.querySelectorAll('[data-act^="loss:"][data-d="1"]:not([disabled])')].find((b) => b.dataset.act !== u);
+      if (plus) { plus.click(); swapped = true; }
+      else document.querySelector(`[data-act="${u}"][data-d="1"]`).click();
+    }
+  }
+  document.querySelector('[data-act=takelosses]:not([disabled])')?.click();
+  return swapped;
+}"""
+
 STATUS = """() => ({
   cover: !document.getElementById('cover').hidden,
   start: !document.getElementById('start').hidden,
   again: !!document.querySelector('[data-act=again]'),
+  result: document.getElementById('cover-body').innerText.split('\\n').filter(Boolean).slice(1, 3).join(' / '),
+  rolling: !!document.querySelector('.board.rolling'),
+  losses: !!document.querySelector('[data-act=takelosses]'),
+  nextBattle: !!document.querySelector('[data-act=nextbattle]'),
+  strip: !!document.querySelector('[data-act=research]'),
   answer: [...document.querySelectorAll('[data-act=answer]')].map((b) => b.dataset.id),
   close: !!document.querySelector('[data-act=close]'),
   next: !document.getElementById('next').disabled,
@@ -162,12 +205,13 @@ async def play(url, who, level, width, browser_path=None, shots=None, seed=None)
         await page.goto(address)
         await page.wait_for_selector("#next", state="attached")
         await page.wait_for_timeout(600)
-        last_date, stuck, steps = None, 0, 0
+        last_date, stuck, steps, battles, swaps, funded = None, 0, 0, 0, 0, 0
+        continued = None
         while steps < 3000:
             steps += 1
             st = await page.evaluate(STATUS)
             if st["again"]:
-                result = st["sheet"].split("\n")[0]
+                result = st["result"]
                 await page.click("[data-act=again]")
                 await page.wait_for_timeout(200)
                 again_ok = (await page.evaluate(STATUS))["start"]
@@ -179,6 +223,14 @@ async def play(url, who, level, width, browser_path=None, shots=None, seed=None)
                 await page.click(f"[data-act=answer][data-id=\"{st['answer'][0]}\"]"); continue
             if st["close"]:
                 await page.click("[data-act=close]"); continue
+            if st["rolling"]:
+                await page.click("[data-act=skiproll]"); continue
+            if st["losses"]:
+                battles += 1
+                swaps += 1 if await page.evaluate(LOSSES, battles % 2 == 1) else 0
+                await page.wait_for_timeout(20); continue
+            if st["nextBattle"]:
+                await page.click("[data-act=nextbattle]"); continue
             if not st["next"]:
                 stuck += 1
                 if stuck > 200:
@@ -194,6 +246,21 @@ async def play(url, who, level, width, browser_path=None, shots=None, seed=None)
                     os.makedirs(shots, exist_ok=True)
                     await page.screenshot(path=os.path.join(shots, f"{who}-{len(log):02d}.png"))
             step = st["side"].split("·")[-1].strip()
+            # Once, in the second turn: reload and Continue the saved war.
+            if continued is None and st["date"] != log[0].split(":")[0] and step == "Buy":
+                await page.goto(url)
+                await page.wait_for_selector("#continue", timeout=5000)
+                await page.click("#continue")
+                await page.wait_for_timeout(300)
+                back = await page.evaluate(STATUS)
+                continued = back["date"] == st["date"] and back["side"] == st["side"]
+                log.append(f"  continued the saved war: {continued}")
+                continue
+            if step == "Research" and st["strip"]:
+                got = await page.evaluate(RESEARCH)
+                funded += len(got)
+                if got:
+                    log.append("  research: " + ", ".join(got))
             if step == "Buy":
                 n = await page.evaluate(BUY)
                 log.append(f"  bought {n} infantry")
@@ -212,13 +279,15 @@ async def play(url, who, level, width, browser_path=None, shots=None, seed=None)
         elapsed = round(time.time() - t0)
         await b.close()
 
-    ok = bool(result) and again_ok and not errs
+    ok = bool(result) and again_ok and not errs and continued is True
     seed_text = f" / seed {seed}" if seed else ""
     print(f"\n=== V3 {who} / {level} / {width}px{seed_text} : {'PASS' if ok else 'FAIL'} ({elapsed}s)")
     for line in log[-12:]:
         print(line)
     print("  attack moves made:", sum(l.count(">") for l in log if l.startswith("  attacks")),
           "· rail moves:", sum(1 for l in log if l.startswith("  rail")))
+    print("  battles on the board:", battles, "· losses chosen by hand:", swaps, "· projects funded:", funded)
+    print("  continue after a reload:", continued)
     print("  result:", result or "NONE (the war didn't end)")
     print("  play again opens New war:", again_ok)
     print("  errors:", errs[:10] if errs else "none")

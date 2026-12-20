@@ -11,29 +11,30 @@
   <link rel="apple-touch-icon" href="../img/icon-180.png">
   <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
   <style>html { background: #221D18; }</style>
-  <link rel="stylesheet" href="./css/game.css?v=g3a">
+  <link rel="stylesheet" href="./css/game.css?v=g3b">
   <script type="importmap">
   {
     "imports": {
-      "./js/version.js": "./js/version.js?v=g3a",
-      "./js/play.js": "./js/play.js?v=g3a",
-      "./js/ui/map.js": "./js/ui/map.js?v=g3a",
-      "./js/ui/pieces.js": "./js/ui/pieces.js?v=g3a",
-      "./js/ui/sheets.js": "./js/ui/sheets.js?v=g3a",
-      "./js/engine/engine.js": "./js/engine/engine.js?v=g3a",
-      "./js/engine/ai.js": "./js/engine/ai.js?v=g3a",
-      "./js/engine/battle.js": "./js/engine/battle.js?v=g3a",
-      "./js/engine/data.js": "./js/engine/data.js?v=g3a",
-      "./js/engine/dice.js": "./js/engine/dice.js?v=g3a",
-      "./js/engine/economy.js": "./js/engine/economy.js?v=g3a",
-      "./js/engine/events.js": "./js/engine/events.js?v=g3a",
-      "./js/engine/income.js": "./js/engine/income.js?v=g3a",
-      "./js/engine/moves.js": "./js/engine/moves.js?v=g3a",
-      "./js/engine/state.js": "./js/engine/state.js?v=g3a",
-      "./js/engine/turn.js": "./js/engine/turn.js?v=g3a",
-      "./js/engine/victory.js": "./js/engine/victory.js?v=g3a",
-      "../js/engine/rng.js": "../js/engine/rng.js?v=g3a",
-      "../js/ui/counters.js": "../js/ui/counters.js?v=g3a"
+      "./js/version.js": "./js/version.js?v=g3b",
+      "./js/play.js": "./js/play.js?v=g3b",
+      "./js/ui/map.js": "./js/ui/map.js?v=g3b",
+      "./js/ui/pieces.js": "./js/ui/pieces.js?v=g3b",
+      "./js/ui/sheets.js": "./js/ui/sheets.js?v=g3b",
+      "./js/save.js": "./js/save.js?v=g3b",
+      "./js/engine/engine.js": "./js/engine/engine.js?v=g3b",
+      "./js/engine/ai.js": "./js/engine/ai.js?v=g3b",
+      "./js/engine/battle.js": "./js/engine/battle.js?v=g3b",
+      "./js/engine/data.js": "./js/engine/data.js?v=g3b",
+      "./js/engine/dice.js": "./js/engine/dice.js?v=g3b",
+      "./js/engine/economy.js": "./js/engine/economy.js?v=g3b",
+      "./js/engine/events.js": "./js/engine/events.js?v=g3b",
+      "./js/engine/income.js": "./js/engine/income.js?v=g3b",
+      "./js/engine/moves.js": "./js/engine/moves.js?v=g3b",
+      "./js/engine/state.js": "./js/engine/state.js?v=g3b",
+      "./js/engine/turn.js": "./js/engine/turn.js?v=g3b",
+      "./js/engine/victory.js": "./js/engine/victory.js?v=g3b",
+      "../js/engine/rng.js": "../js/engine/rng.js?v=g3b",
+      "../js/ui/counters.js": "../js/ui/counters.js?v=g3b"
     }
   }
   </script>
@@ -57,6 +58,7 @@
       <div id="toast" role="status" hidden></div>
     </main>
     <aside id="sheet" hidden>
+      <button id="sheet-grow" aria-label="Make the panel bigger" aria-pressed="false">▴</button>
       <button id="sheet-close" aria-label="Close">×</button>
       <div id="sheet-body"></div>
     </aside>
@@ -71,10 +73,12 @@
     </div>
   </section>
 
+  <input id="import-file" type="file" accept=".json,application/json" hidden>
+
   <section id="cover" hidden>
     <div class="card"><div id="cover-body"></div></div>
   </section>
 
-  <script type="module" src="./js/main.js?v=g3a"></script>
+  <script type="module" src="./js/main.js?v=g3b"></script>
 </body>
 </html>
