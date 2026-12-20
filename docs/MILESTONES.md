@@ -260,9 +260,25 @@ one milestone at a time (V3-DESIGN.md §12) and stop at every gate.
   `tools/gwsim.py`: all 30 numbers within 5 points (largest gap 2.4). This found three
   places where the simulator didn't follow RULES-V3.md; it does now, and the healthy
   ranges still pass (BALANCE-V3.md, "G2"). Details the rules left open are in RULES-V3.md
-  §14, to confirm.
-- [ ] G3 Playable UI (Gate C) · G4 Computer opponent ·
-  G5 Story layer (Gate D) · G6 Polish and balance (Gate E) · G7 Switch over (Gate F)
+  §14; **Alex approved them on 18 December 2026** (US pieces only at London, Picardy and
+  Marseille).
+- [ ] **G3 Playable UI (Gate C)**, in two pull requests. Plan approved 18 December 2026:
+  Gate C is a war against the computer (choose your side at New war); two players on one
+  phone stays as an option.
+  - [x] **G3a** — the game at `.../v3/` (`v3/index.html`, `v3/js/main.js`, `play.js`,
+    `ui/map.js`, `ui/pieces.js`, `ui/sheets.js`, `v3/css/game.css`): New war (Central
+    Powers, Entente or both; the computer's level), the top bar (date, side and step,
+    money, Undo, the next-step button), the strip (victory cities, income; tap for every
+    nation's money, income and morale), the fronts bar with a red dot where a battle is
+    on, silhouettes on the unit chips, research, buying, attack moves, other moves, rail,
+    ships, landings, gas, stormtroopers, withdrawing, placing, and the computer's turn
+    with a report. Telegram choices are plain buttons for now. Battles show as a list
+    of results. `tools/ui_playthrough_v3.py` plays three whole wars through the screen
+    (`ui_playthrough.py --all` runs it too).
+  - [ ] **G3b** — the battle board (odds, dice, choosing losses), telegram choices,
+    saves (and Continue), the end of the war and Play again.
+- [ ] G4 Computer opponent · G5 Story layer (Gate D) · G6 Polish and balance (Gate E) ·
+  G7 Switch over (Gate F)
 
 ---
 

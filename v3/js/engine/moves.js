@@ -61,13 +61,23 @@ function isAttackTarget(s, tid, side) {
 // Move pieces into an enemy territory, or into a battle this side started.
 // An empty enemy territory is taken at once.
 export function attackMove(s, D, { from, to, nation, unit, count: k = 1 }) {
+  attackGroup(s, D, { from, to, pieces: [{ nation, unit, count: k }] });
+}
+
+// Several kinds of piece making one attack move together (the screen sends a group):
+// every piece is checked first, then they all move, and only then is an empty
+// territory taken. pieces: [{ nation, unit, count }]
+export function attackGroup(s, D, { from, to, pieces }) {
   rule(s.step === 'attack', 'Attack moves are made in the attack step.');
-  checkPieces(s, D, from, nation, unit, k);
-  rule(LAND.includes(unit), 'Ships make sea moves.');
-  rule(canAttack(s, D, nation), `${D.nat[nation].name} can't attack this turn.`);
-  rule(friendly(s, from, s.side) && !(from in s.contested), 'Pieces in a battle can only withdraw.');
-  rule(attackTargets(s, D, from, unit).includes(to), `${D.terr[to].name} is out of reach.`);
-  shift(s, from, to, nation, unit, k);
+  rule(pieces.length > 0, 'Move at least one piece.');
+  for (const { nation, unit, count: k } of pieces) {
+    checkPieces(s, D, from, nation, unit, k);
+    rule(LAND.includes(unit), 'Ships make sea moves.');
+    rule(canAttack(s, D, nation), `${D.nat[nation].name} can't attack this turn.`);
+    rule(friendly(s, from, s.side) && !(from in s.contested), 'Pieces in a battle can only withdraw.');
+    rule(attackTargets(s, D, from, unit).includes(to), `${D.terr[to].name} is out of reach.`);
+  }
+  for (const { nation, unit, count: k } of pieces) shift(s, from, to, nation, unit, k);
   enterBattle(s, D, to);
 }
 
