@@ -23,24 +23,39 @@ function stepper(act, value, max, min = 0) {
 }
 
 // ---------------------------------------------------------------- telegram choice
+// A telegram on paper: it slides up (CSS), typed in Courier.
 export function choiceSheet(s, D) {
   const e = D.ev[s.pendingChoice.event];
-  return `<div class="telegram"><div class="head">TELEGRAM — ${esc(e.title)}</div>
-    <p>${esc(e.text)}</p></div>
-    <p class="muted">${esc(D.nat[e.chooser].name)} must choose.</p>
+  return `<div class="telegram slide"><div class="head">TELEGRAM — URGENT</div>
+    <div class="subject">${esc(e.title.toUpperCase())}</div>
+    <p>${esc(e.text)}</p>
+    <p class="to">${esc(D.nat[e.chooser].name.toUpperCase())} MUST CHOOSE. STOP.</p></div>
     <div class="choice">${e.options.map((o) => `<button data-act="answer" data-id="${o.id}"><b>${esc(o.name)}</b><small>${esc(o.effect)}</small></button>`).join('')}</div>`;
 }
 
 // ---------------------------------------------------------------- research
-export function researchSheet(s, D) {
+// The one-line strip: each nation's project and its progress, and "change ▸", which
+// opens the full sheet. orders: the player's standing orders { nation: project | 'none' }.
+export function researchStrip(s, D, orders = {}, act = 'research') {
   const nations = P.sideNations(s, D).filter((n) => D.nat[n].major);
-  let h = `<h2>Research</h2><p class="muted">${P.STEP_HELP.research}</p>`;
+  const parts = nations.map((n) => {
+    const pid = s.funded[n] || orders[n];
+    const what = pid ? P.researchLine(s, D, n, pid) : 'choose';
+    return `<i class="nat" style="background:${D.nat[n].color}" title="${esc(D.nat[n].name)}"></i>${esc(what)}`;
+  });
+  const label = nations.map((n) => `${D.nat[n].name}: ${P.researchLine(s, D, n, s.funded[n] || orders[n])}`).join('; ');
+  return `<button class="strip-line" data-act="${act}" aria-label="Research. ${esc(label)}. Change"><span>${parts.join(' ')}</span><b>change ▸</b></button>`;
+}
+
+export function researchSheet(s, D, orders = {}) {
+  const nations = P.sideNations(s, D).filter((n) => D.nat[n].major);
+  let h = `<h2>Research</h2><p class="muted">${P.STEP_HELP.research} Your choice carries on each turn until you change it.</p>`;
   for (const n of nations) {
     const opts = E.researchOptions(s, D, n);
     const done = s.tech[n].map((pid) => D.proj[pid].name);
     h += `<h3>${esc(D.nat[n].name)} · ${s.treasury[n]} PP</h3>`;
     if (done.length) h += `<p class="muted">Has: ${esc(done.join(', '))}.</p>`;
-    if (s.funded[n]) { h += `<p>Funded this turn: <b>${esc(D.proj[s.funded[n]].name)}</b>.</p>`; continue; }
+    if (s.funded[n]) { h += `<p>Funded this turn: <b>${esc(D.proj[s.funded[n]].name)}</b>. Undo to change it.</p>`; continue; }
     if (!opts.length) { h += '<p class="muted">Nothing left to research.</p>'; continue; }
     h += '<div class="items">';
     for (const pid of opts) {
@@ -48,19 +63,19 @@ export function researchSheet(s, D) {
       const have = (s.progress[n] || {})[pid] || 0;
       const cost = E.researchCost(D, n, pid);
       const bar = `<span class="bar"><i style="width:${Math.round(100 * have / p.turns)}%"></i></span>${have}/${p.turns}`;
-      h += `<div class="item"><span></span><div class="what"><b>${esc(p.name)}</b> ${bar}
+      h += `<div class="item ${orders[n] === pid ? 'on' : ''}"><span></span><div class="what"><b>${esc(p.name)}</b> ${bar}
         <small>${esc(p.effect)} ${cost} PP a turn. Historically: ${esc(p.historically)}.</small></div>
         <button class="secondary" data-act="fund" data-n="${n}" data-id="${pid}" ${s.treasury[n] < cost ? 'disabled' : ''}>Fund</button></div>`;
     }
-    h += '</div>';
+    h += `</div><div class="row"><button class="secondary" data-act="nofund" data-n="${n}" aria-pressed="${orders[n] === 'none'}">No research</button></div>`;
   }
   return h;
 }
 
 // ---------------------------------------------------------------- buying
-export function buySheet(s, D, nation) {
+export function buySheet(s, D, nation, orders = {}) {
   const nations = P.sideNations(s, D);
-  let h = `<h2>Buy</h2><div class="tabs">${nations.map((n) =>
+  let h = `${researchStrip(s, D, orders, 'rechange')}<h2>Buy</h2><div class="tabs">${nations.map((n) =>
     `<button data-act="nation" data-n="${n}" aria-pressed="${n === nation}">${esc(D.nat[n].name)} ${s.treasury[n]}</button>`).join('')}</div>`;
   const opts = E.buyOptions(s, D, nation);
   const bought = s.bought[nation] || {};
@@ -134,13 +149,110 @@ export function placeSheet(s, D, sel, specials, targets) {
   return h;
 }
 
-// ---------------------------------------------------------------- battles (G3a: a list)
-export function battlesSheet(s, D) {
+// ---------------------------------------------------------------- the odds before an attack
+// w: P.oddsWords(); name: the target.
+export function oddsSheet(name, w) {
+  return `<h2>Attack ${esc(name)}?</h2>
+    <p><b>Yours:</b> ${esc(w.you)}.</p>
+    <p><b>Theirs:</b> ${esc(w.them)}.</p>
+    ${w.notes.map((t) => `<p class="muted">${esc(t)}</p>`).join('')}
+    <p class="odds">${esc(w.hits)}<br>${esc(w.chance)}</p>
+    <div class="row end"><button class="secondary" data-act="cancelattack">Cancel</button><button class="primary" data-act="confirmattack">Attack</button></div>`;
+}
+
+// ---------------------------------------------------------------- the battle board
+// One battle at a time. b: { stage: 'rolling' | 'losses' | 'result', frame, pick,
+// last (the report of the battle just finished) }.
+export function battleBoard(s, D, b) {
+  if (b.stage === 'result' || !s.roll) return battleResult(s, D, b);
+  const r = s.roll;
+  const name = P.placeName(D, r.loc);
+  const done = s.reports.length;
+  const all = done + (s.battleQueue ? s.battleQueue.length : 0);
+  const rolling = b.stage === 'rolling';
+  let h = `<div class="board ${rolling ? 'rolling' : ''}" data-act="skiproll">`;
+  h += `<h2>${r.sea ? 'Sea battle' : 'Battle'}: ${esc(name)}</h2>`;
+  h += `<p class="muted">Battle ${done + 1} of ${all} · ${esc(P.sideName(D, r.attacker))} attacking${r.ctx.dug ? ' · dug in' : ''}${r.ctx.gas ? ' · gas' : ''}${r.ctx.storm ? ' · stormtroopers' : ''}</p>`;
+  h += diceSide(D, P.sideName(D, r.attacker), r.A, r.ra, rolling, b.frame, 0, flagNation(s, r, r.attacker));
+  h += diceSide(D, P.sideName(D, E.other(r.attacker)), r.Dp, r.rd, rolling, b.frame, 50, flagNation(s, r, E.other(r.attacker)));
+  h += '</div>';
+  if (rolling) return h + '<p class="muted">Tap the dice to see them at once.</p>';
+  h += `<div class="losses"><p class="hits">${esc(P.sideName(D, r.attacker))} ${r.ra.hits} hit${r.ra.hits === 1 ? '' : 's'} · ${esc(P.sideName(D, E.other(r.attacker)))} ${r.rd.hits}</p>`;
+  if (r.sea) {
+    const pv = E.lossPreview(s, D);
+    h += `<div class="row spread"><p>${esc(lossWords(pv.attackerLost, P.sideName(D, r.attacker)))} ${esc(lossWords(pv.defenderLost, P.sideName(D, E.other(r.attacker))))}</p>
+      <button class="primary" data-act="takelosses">Take losses</button></div></div>`;
+    return h;
+  }
+  const c = P.lossChoice(s, D);
+  const pv = E.lossPreview(s, D);
+  if (c.need > 0) {
+    const chosen = Object.values(b.pick).reduce((a, k) => a + k, 0);
+    h += `<div class="row spread"><h3>Your losses: ${c.need} · chosen ${chosen}</h3>
+      <button class="primary" data-act="takelosses" ${chosen === c.need ? '' : 'disabled'}>Take losses</button></div>`;
+    h += `<p class="muted">${esc(lossWords(pv.defenderLost, P.sideName(D, E.other(r.attacker))))} Cheapest first is chosen for you; change it below.</p><div class="items">`;
+    for (const [u, have] of Object.entries(c.pieces)) {
+      const k = b.pick[u] || 0;
+      const max = Math.min(have, k + c.need - chosen);
+      h += `<div class="item ${k ? 'on' : ''}">${icon(D, flagNation(s, r, r.attacker), u, 30)}
+        <div class="what"><b>${have} ${esc(P.TYPE_NAME[u])}</b><small>${D.cost[u]} PP each</small></div>
+        ${stepper('loss:' + u, k, max)}</div>`;
+    }
+    h += '</div>';
+  } else {
+    h += `<div class="row spread"><p>No losses for you. ${esc(lossWords(pv.defenderLost, P.sideName(D, E.other(r.attacker))))}</p>
+      <button class="primary" data-act="takelosses">Carry on</button></div>`;
+  }
+  return h + '</div>';
+}
+
+function battleResult(s, D, b) {
   let h = '<h2>Battles</h2>';
-  if (!s.reports.length) return h + '<p class="muted">No battles this turn.</p>';
-  h += `<ul class="lines">${s.reports.map((r) => `<li>${esc(P.reportText(r, D))}</li>`).join('')}</ul>`;
-  h += '<p class="muted">The battle board, with the dice, comes in the next update (G3b).</p>';
-  return h;
+  if (s.roll) {
+    if (b.last) h += `<p class="result">${esc(P.reportText(b.last, D))}</p>`;
+    return h + '<div class="row end"><button class="primary" data-act="nextbattle">Next battle ▸</button></div>';
+  }
+  return h + battleList(s, D);
+}
+
+function battleList(s, D) {
+  if (!s.reports.length) return '<p class="muted">No battles this turn.</p>';
+  return `<ul class="lines">${s.reports.map((r) => `<li>${esc(P.reportText(r, D))}</li>`).join('')}</ul>
+    <p class="muted">All battles fought. Tap ${esc(P.NEXT_LABEL.battles)} to move.</p>`;
+}
+
+function lossWords(lost, who) {
+  const real = Object.fromEntries(Object.entries(lost).filter(([u]) => u !== 'dn-damaged'));
+  const dmg = lost['dn-damaged'] ? ` (${lost['dn-damaged']} dreadnought${lost['dn-damaged'] > 1 ? 's' : ''} damaged)` : '';
+  return Object.keys(real).length ? `${who} lose ${P.piecesText(real)}${dmg}.` : `${who} lose nothing${dmg}.`;
+}
+
+// The nation whose colours a side's dice wear: the one with the most pieces there.
+function flagNation(s, r, side) {
+  let best = null, k = -1;
+  for (const [n, us] of Object.entries(s.units[r.loc] || {})) {
+    if (E.sideOf(s, n) !== side) continue;
+    const t = Object.values(us).reduce((a, b) => a + b, 0);
+    if (t > k) { k = t; best = n; }
+  }
+  return best;
+}
+
+// One side's dice, a row for each kind of piece: "6 infantry · hit on 2 ⚀⚁…".
+function diceSide(D, who, prof, roll, rolling, frame, offset, nation) {
+  let i = offset;
+  const rows = roll.dice.map((d) => {
+    const dice = d.rolls.map((f) => {
+      const face = rolling ? P.rollingFace(i++, frame) : f;
+      return `<span class="die ${!rolling && f <= d.on ? 'hit' : ''}">${face}</span>`;
+    }).join('');
+    return `<div class="dice-row">${nation ? icon(D, nation, d.u, 26) : ''}<span class="dice-what">${d.rolls.length} ${esc(P.TYPE_NAME[d.u])} · hit on ${d.on}</span><span class="dice">${dice}</span></div>`;
+  }).join('');
+  return `<div class="dice-side"><h3>${esc(who)}${rolling ? '' : ` · ${roll.hits} hit${roll.hits === 1 ? '' : 's'}`}</h3>${rows}</div>`;
+}
+
+export function battlesSheet(s, D) {
+  return '<h2>Battles</h2>' + battleList(s, D);
 }
 
 // ---------------------------------------------------------------- placing
@@ -181,13 +293,20 @@ export function nationsSheet(s, D) {
     }
     h += '</ul>';
   }
+  h += `<h3>Your save</h3><p class="muted">The war is saved on this phone after every order. Export keeps a copy as a file (Import it from the start screen).</p>
+    <div class="row"><button class="secondary" data-act="export">Export the save</button></div>`;
   return h;
 }
 
-export function overSheet(s, D) {
-  const r = s.result;
-  const who = r.winner === 'draw' ? 'A negotiated peace' : `${P.sideName(D, r.winner)} win`;
-  return `<h2>${esc(who)}</h2><p>${esc(E.scoreLine(s, D))}</p>
-    <p class="muted">The full report card comes in the next update (G3b).</p>
-    <div class="row end"><button class="primary" data-act="again">Play again</button></div>`;
+// The end of the war: a card over the map.
+export function overCard(s, D) {
+  const w = P.resultWords(s, D);
+  const lost = (side) => D.natIds.filter((n) => D.nat[n].side === side).reduce((a, n) => a + (s.lostTotal[n] || 0), 0);
+  return `<p class="muted">WAR OFFICE · REPORT ON THE WAR</p>
+    <h2>${esc(w.title)}</h2>
+    <div class="stamp">${esc(w.stamp)}</div>
+    <p class="typed">${esc(w.why)}</p>
+    <p class="muted">${esc(w.when)}. ${esc(E.scoreLine(s, D))}</p>
+    <ul class="lines"><li>Central Powers pieces lost: ${lost('cp')}</li><li>Entente pieces lost: ${lost('entente')}</li></ul>
+    <button class="primary" data-act="again">Play again</button>`;
 }

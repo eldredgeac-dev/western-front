@@ -4,7 +4,7 @@
 // These functions change the working state s; engine.js copies the state first.
 import { STEPS, other, sideOf, nland, nground, stack, ships, note, total, lock } from './state.js';
 import { T } from './data.js';
-import { resolveLand, seaBattle, capture } from './battle.js';
+import { rollLand, finishLand, rollRound, finishSea, capture } from './battle.js';
 import { runEvents, answerChoice } from './events.js';
 import { refundUnplaced } from './economy.js';
 import { collectIncome, repair } from './income.js';
@@ -24,6 +24,8 @@ export function beginSide(s, D, decide) {
   s.lostAttacking = {};
   s.lastReports = s.reports || [];        // the other side's battles, for the screen
   s.reports = [];
+  s.battleQueue = null;
+  s.roll = null;
   s.bought = {};
   if (s.side === D.rules.sideOrder[0]) {
     s.eventCursor = 0;
@@ -46,28 +48,70 @@ export function answer(s, D, optionId, decide) {
 }
 
 // Fight every battle for one round (§6.2 phase 5): the sea first, then the land.
+// 'choices' are the players' own losses: { place: { side: { unit: count } } }.
 export function fightBattles(s, D, choices = {}) {
+  startBattles(s);
+  while (rollNext(s, D)) takeLosses(s, D, choices[s.roll.loc] || {});
+}
+
+// The battles step one battle at a time, for the battle board: startBattles lines
+// them up, rollNext rolls the dice of the next one (s.roll), takeLosses takes the
+// losses. fightBattles above does the same in one go, so the dice come out alike.
+export function startBattles(s) {
+  s.step = 'battles';
+  s.battleQueue = [...s.seaBattles.map((loc) => ({ loc, sea: true })),
+    ...Object.keys(s.battles).map((loc) => ({ loc, sea: false }))];
+  s.roll = null;
+}
+
+// Roll the next battle that needs dice (empty territories fall without any). Returns
+// false when no battles are left (then French mutinies are checked, §9).
+export function rollNext(s, D) {
   const side = s.side;
   const en = other(side);
-  for (const sea of s.seaBattles) {
-    if (!total(stack(s, sea, en)) || !total(stack(s, sea, side))) continue;
-    const rep = seaBattle(s, D, sea, side, choices[sea] || {});
-    s.reports.push(rep);
-    for (const n of Object.keys(s.units[sea] || {})) {          // ships that fought can't move again
-      if (sideOf(s, n) === side) for (const u of Object.keys(s.units[sea][n])) lock(s, sea, n, u, s.units[sea][n][u]);
+  while (s.battleQueue && s.battleQueue.length) {
+    const { loc, sea } = s.battleQueue[0];
+    if (sea) {
+      if (!total(stack(s, loc, en)) || !total(stack(s, loc, side))) { s.battleQueue.shift(); continue; }
+      s.roll = rollRound(s, D, loc, side, {}, true);
+      return true;
     }
-  }
-  for (const [tid, b] of Object.entries(s.battles)) {
-    if (nground(s, tid, side) === 0) continue;
-    if (nland(s, tid, en) === 0) {
-      if (s.owner[tid] && sideOf(s, s.owner[tid]) === en) capture(s, D, tid, side);
+    const b = s.battles[loc] || {};
+    if (nground(s, loc, side) === 0) { s.battleQueue.shift(); continue; }
+    if (nland(s, loc, en) === 0) {
+      if (s.owner[loc] && sideOf(s, s.owner[loc]) === en) capture(s, D, loc, side);
+      s.battleQueue.shift();
       continue;
     }
     const extra = { gas: !!b.gas, storm: !!b.storm, landedArt: b.landedArt || 0 };
     if (b.landingSea) extra.bombard = ships(s, b.landingSea, side, 'dn');
-    s.reports.push(resolveLand(s, D, tid, side, extra, choices[tid] || {}));
+    s.roll = rollLand(s, D, loc, side, extra) || { loc, none: true };
+    return true;
   }
-  mutinies(s, D);
+  if (s.battleQueue) { s.battleQueue = null; mutinies(s, D); }
+  s.roll = null;
+  return false;
+}
+
+// Take the losses of the waiting roll: choices = { side: { unit: count } } (a side
+// left out takes cheapest first). Adds the battle report.
+export function takeLosses(s, D, choices = {}) {
+  const r = s.roll;
+  if (!r) throw new Error('No battle is waiting for its losses.');
+  const side = s.side;
+  let rep;
+  if (r.sea) {
+    rep = finishSea(s, D, r.loc, side, r, choices);
+    for (const n of Object.keys(s.units[r.loc] || {})) {          // ships that fought can't move again
+      if (sideOf(s, n) === side) for (const u of Object.keys(s.units[r.loc][n])) lock(s, r.loc, n, u, s.units[r.loc][n][u]);
+    }
+  } else {
+    rep = finishLand(s, D, r.loc, side, r.none ? null : r, choices);
+  }
+  s.reports.push(rep);
+  s.battleQueue.shift();
+  s.roll = null;
+  return rep;
 }
 
 // §6.4 a defender that withdrew every land piece from a contested battle loses the
@@ -127,9 +171,12 @@ export function endStep(s, D, decide, choices = {}) {
   if (s.step === 'events') throw new Error('Answer the telegram first.');
   const i = STEPS.indexOf(s.step);
   if (s.step === 'attack') {
-    s.step = 'battles';
     fightBattles(s, D, choices);
     return;
+  }
+  if (s.step === 'battles' && s.battleQueue) {     // battles left on the board: default losses
+    if (s.roll) takeLosses(s, D, choices[s.roll.loc] || {});
+    while (rollNext(s, D)) takeLosses(s, D, choices[s.roll.loc] || {});
   }
   if (s.step === 'place') { endSide(s, D, decide); return; }
   if (s.step === 'moves') settleBattles(s, D);

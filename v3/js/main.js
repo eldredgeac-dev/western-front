@@ -1,8 +1,8 @@
 // main.js — The Great War (V3): start-up, the New war screen, and the game screen's
 // controller. It keeps the game state, sends every order to the engine
 // (v3/js/engine/engine.js, which checks the rules) and redraws the map, the top bar
-// and the sheet. Milestone G3a: the map, the top bar, buying, moving and placing.
-// The battle board, saves and the end-of-war screen come in G3b.
+// and the sheet. G3a: the map, the top bar, buying, moving and placing. G3b: the
+// battle board, telegrams, research orders, saves and the end of the war.
 //
 // Address options: ?seed=N fixes the war's random seed; ?play=cp|entente|both and
 // ?level=recruit|regular|veteran|field-marshal start a war at once (for the tests).
@@ -11,6 +11,7 @@ import * as P from './play.js';
 import { createMap, FRONT_LABEL } from './ui/map.js';
 import * as S from './ui/sheets.js';
 import { V3_LABEL } from './version.js';
+import * as Save from './save.js';
 
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -27,6 +28,18 @@ let sheet = null;        // what the sheet shows: 'choice', 'step', 'place', 're
 let report = null;       // { title, lines } for the report sheet
 let seenLog = 0;         // log lines already shown to the player
 let busy = false;        // the computer is moving
+let orders = {};         // standing research orders: { nation: project | 'none' }
+let seenOpts = {};       // the research options when each order was given
+let researchSeen = -1;   // the half-turn whose research step was last looked at
+let board = null;        // the battle board: { stage, frame, pick, last }
+let pendingAttack = null; // an attack waiting for the player to see the odds
+let tall = false;        // the player has made the sheet bigger
+let savedRef = null;     // the state last saved
+
+// The browser's storage (it can be missing or blocked: then nothing is saved).
+function store() {
+  try { return window.localStorage; } catch (err) { return null; }
+}
 
 // ---------------------------------------------------------------- start-up
 
@@ -74,7 +87,10 @@ function showStart() {
       `<button data-play="${id}" aria-pressed="${startChoice.play === id}">${name}<small>${what}</small></button>`).join('')}</div></fieldset>
     <fieldset ${startChoice.play === 'both' ? 'hidden' : ''}><legend>The computer</legend><div class="pick">${levels.map((l) =>
       `<button data-level="${l.id}" aria-pressed="${startChoice.level === l.id}">${l.name}<small>${l.bonusPP === 0 ? 'No extra PP' : `${l.bonusPP > 0 ? '+' : '−'}${Math.abs(l.bonusPP)} PP a turn for each of its major nations`}</small></button>`).join('')}</div></fieldset>
-    <button class="primary" id="begin">New war</button>`;
+    <button class="primary" id="begin">New war</button>
+    ${Save.hasSave(store(), D) ? '<button class="secondary wide" id="continue">Continue the saved war</button>' : ''}
+    <button class="secondary wide" id="import">Import a saved war</button>
+    <p id="start-error" class="error" role="alert" hidden></p>`;
   $('start').hidden = false;
 }
 
@@ -84,6 +100,61 @@ function startTap(e) {
   if (b.dataset.play) { startChoice.play = b.dataset.play; showStart(); }
   else if (b.dataset.level) { startChoice.level = b.dataset.level; showStart(); }
   else if (b.id === 'begin') begin(startChoice.play, startChoice.level);
+  else if (b.id === 'continue') { const g = Save.loadGame(store(), D); if (g) resume(g); }
+  else if (b.id === 'import') $('import-file').click();
+}
+
+// Carry on a saved (or imported) war where it stopped.
+function resume(g) {
+  s = g.s;
+  const ui = g.ui || {};
+  seenLog = Math.min(ui.seenLog ?? s.log.length, s.log.length);
+  orders = ui.orders || {}; seenOpts = ui.seenOpts || {}; researchSeen = ui.researchSeen ?? -1;
+  $('start').hidden = true; $('cover').hidden = true;
+  clearStep(); board = null; pendingAttack = null; sheet = null;
+  map.setView('sea', false);
+  savedRef = s;
+  if (s.result) { showOver(); return; }
+  if (s.pendingChoice && s.control[P.choiceSide(s)] === 'human') { render(); openSheet('choice'); return; }
+  if (!P.humanTurn(s)) { computerTurn(); return; }
+  buyNation = P.sideNations(s, D)[0];
+  if (s.step === 'battles' && (s.roll || s.battleQueue)) { startBoard(); return; }
+  stepSheet();
+}
+
+function uiState() {
+  return { seenLog, orders, seenOpts, researchSeen };
+}
+
+// Keep the war in storage after every change (savedRef: don't save the same twice).
+function persist() {
+  if (!s || s === savedRef) return;
+  savedRef = s;
+  Save.saveGame(store(), s, uiState());
+}
+
+// Export: the save as a file (the real backup).
+function exportSave() {
+  const blob = new Blob([Save.saveText(s, uiState())], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `great-war-${P.turnName(s, D).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function importSave(file) {
+  let text;
+  try { text = await file.text(); } catch (err) { toast('That file could not be read.'); return; }
+  const r = Save.readSave(text, D);
+  if (!r.ok) {
+    if (!$('start').hidden) { const e = $('start-error'); e.textContent = r.error; e.hidden = false; } else toast(r.error, 5000);
+    return;
+  }
+  resume(r);
+  persist();
 }
 
 function begin(play, level) {
@@ -93,8 +164,10 @@ function begin(play, level) {
   };
   const levels = { cp: level, entente: level };
   s = E.startGame(D, { seed: newSeed(), control, levels });
+  Save.clearSave(store());
   $('start').hidden = true;
   undo = []; arrows = []; sel = null; placePick = null; seenLog = 0;
+  orders = {}; seenOpts = {}; researchSeen = -1; board = null; pendingAttack = null; savedRef = null;
   map.setView('sea', false);
   startSide(true);
 }
@@ -105,6 +178,7 @@ function begin(play, level) {
 // sides, pass the phone between people, and show what happened.
 function startSide(first = false) {
   clearStep();
+  hideToast();
   if (s.result) { showOver(); return; }
   if (s.pendingChoice) {
     // A telegram for a person (the computer answers its own inside the engine).
@@ -116,7 +190,7 @@ function startSide(first = false) {
     seenLog = s.log.length;
     buyNation = P.sideNations(s, D)[0];
     if (lines.length) { report = { title: `${P.turnName(s, D)} · ${P.sideName(D, s.side)}`, lines }; openSheet('report'); }
-    else openSheet('step');
+    else stepSheet();
   });
 }
 
@@ -159,22 +233,104 @@ function computerTurn() {
 }
 
 function clearStep() {
-  undo = []; arrows = []; sel = null; placePick = null;
+  undo = []; arrows = []; sel = null; placePick = null; pendingAttack = null;
+}
+
+// Show the sheet for the step the player is on. At the research step the standing
+// orders are checked first: if nothing has changed they are funded again and the
+// step is skipped (Undo, or "change ▸" on the buy sheet, goes back to it).
+function stepSheet() {
+  if (s.step === 'research' && P.humanTurn(s) && researchSeen !== s.phaseNo) {
+    researchSeen = s.phaseNo;
+    const plan = P.researchPlan(s, D, orders, seenOpts);
+    if (plan.skip) {
+      const ok = act((x) => {
+        for (const [n, pid] of plan.fund) x = E.fundResearch(x, D, n, pid);
+        return E.endStep(x, D);
+      });
+      if (ok) { openSheet('step'); return; }
+    }
+  }
+  if (s.step === 'battles' && s.roll) { startBoard(); return; }
+  openSheet('step');
+}
+
+// Leaving the research step: what each nation funded (or not) becomes its standing
+// order, until the player changes it or something new can be researched.
+function keepOrders() {
+  for (const n of P.sideNations(s, D).filter((x) => D.nat[x].major)) {
+    orders[n] = s.funded[n] || 'none';
+    seenOpts[n] = E.researchOptions(s, D, n).join(',');
+  }
+}
+
+// "change ▸" on the buy sheet: back to this turn's research step.
+function changeResearch() {
+  const i = undo.findIndex((u) => u.s.step === 'research' && u.s.phaseNo === s.phaseNo);
+  if (i < 0) { for (const n of P.sideNations(s, D)) delete orders[n]; toast('You can change research at the start of your next turn.'); return; }
+  s = undo[i].s; arrows = undo[i].arrows; undo = undo.slice(0, i);
+  openSheet('research');
 }
 
 // The main button: finish this step.
 function next() {
   if (busy || !s || s.result) return;
   if (s.step === 'events') { openSheet('choice'); return; }
+  hideToast();
   const side = s.side, t = s.t;
+  if (s.step === 'research') keepOrders();
   try {
-    s = E.endStep(s, D);
+    s = s.step === 'attack' ? E.beginBattles(s, D) : E.endStep(s, D);
   } catch (err) { toast(err.message); return; }
   clearStep();
+  board = null;
   if (s.result) { showOver(); return; }
   if (s.side !== side || s.t !== t) { startSide(); return; }
-  if (s.step === 'battles') seenLog = s.log.length;
-  openSheet('step');
+  if (s.step === 'battles') { startBoard(); return; }
+  stepSheet();
+}
+
+// ---------------------------------------------------------------- the battle board
+
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let rollTimer = null;
+
+// Show the next battle: the map goes to it and its dice roll (under a second).
+function startBoard() {
+  clearInterval(rollTimer);
+  if (!s.roll) { board = { stage: 'result', last: board?.last || null }; openSheet('battle'); return; }
+  const c = P.lossChoice(s, D);
+  board = { stage: 'rolling', frame: 0, pick: c ? { ...c.pick } : {}, last: null };
+  map.show(s.roll.loc);
+  openSheet('battle');
+  if (still()) { stopRoll(); return; }
+  rollTimer = setInterval(() => {
+    board.frame++;
+    if (board.frame >= 12) stopRoll(); else renderSheet();
+  }, 60);
+}
+
+function stopRoll() {
+  clearInterval(rollTimer);
+  if (board && board.stage === 'rolling') {
+    board.stage = 'losses';
+    renderSheet();
+    // Bring the losses (and Take losses) into view in a short sheet; the dice are
+    // above them.
+    const losses = $('sheet-body').querySelector('.losses');
+    if (losses) $('sheet').scrollTop = losses.offsetTop - 4;
+  }
+}
+
+function takeLosses() {
+  const r = s.roll;
+  if (!r) return;
+  const choices = r.sea ? {} : { [r.attacker]: board.pick };
+  try {
+    s = E.takeLosses(s, D, choices);
+  } catch (err) { toast(err.message); return; }
+  board = { stage: 'result', last: s.reports[s.reports.length - 1] };
+  refresh();
 }
 
 // ---------------------------------------------------------------- orders
@@ -226,9 +382,19 @@ function picksList() {
   });
 }
 
-function moveTo(to) {
+function moveTo(to, confirmed = false) {
   const from = sel.loc, mode = sel.mode, picks = picksList();
   const kind = mode === 'attack' || (mode.startsWith('land:') && s.step === 'attack') ? 'attack' : 'move';
+  // An attack on enemy pieces: show the odds first, and attack only on Confirm.
+  if (!confirmed && P.needsOdds(s, D, to, mode)) {
+    try {
+      const after = P.applyMove(s, D, from, to, picks, mode);
+      pendingAttack = { to, words: P.oddsWords(after, D, to) };
+      openSheet('odds');
+    } catch (err) { toast(err.message); }
+    return;
+  }
+  pendingAttack = null;
   if (act((x) => P.applyMove(x, D, from, to, picks, mode), { from, to, kind })) {
     sel = { loc: from, mode: P.modesFor(s, D, from).includes(mode) ? mode : P.modesFor(s, D, from)[0] || null, picks: {} };
     if (!P.movable(s, D, from).length && !P.modesFor(s, D, from).length) sel = null;
@@ -251,19 +417,26 @@ function placeAt(id) {
 
 // ---------------------------------------------------------------- the sheet
 
+// Sheets the player asked for open big; the others leave the map at least half the
+// screen on a folded phone (the ▴ button makes any of them bigger).
+const BIG = ['research', 'nations'];
 function openSheet(kind) {
+  if (kind !== sheet) tall = BIG.includes(kind);
   sheet = kind;
   refresh();
 }
 
 function closeSheet() {
   if (sheet === 'choice') return;                 // a telegram must be answered
+  if (sheet === 'odds') { pendingAttack = null; openSheet('place'); return; }
+  if (sheet === 'research') { openSheet('step'); return; }
+  if (sheet === 'battle' && s.roll) return;       // the battle's losses come first
   if (sheet === 'report') {
     const then = report?.then;
     report = null;
     if (then === 'choice') { openSheet('choice'); return; }
     if (!P.humanTurn(s)) { sheet = null; refresh(); return; }
-    openSheet('step');
+    stepSheet();
     return;
   }
   if (sheet === 'place') { sel = null; openSheet(['research', 'buy', 'battles', 'place'].includes(s.step) ? 'step' : null); return; }
@@ -276,12 +449,14 @@ function sheetHtml() {
   if (sheet === 'choice' && s.pendingChoice) return S.choiceSheet(s, D);
   if (sheet === 'report' && report) return S.reportSheet(report.title, report.lines);
   if (sheet === 'nations') return S.nationsSheet(s, D);
-  if (sheet === 'over' && s.result) return S.overSheet(s, D);
   if (sheet === 'place' && sel) return S.placeSheet(s, D, sel, P.specials(s, D, sel.loc), targets());
+  if (sheet === 'odds' && pendingAttack) return S.oddsSheet(P.placeName(D, pendingAttack.to), pendingAttack.words);
+  if (sheet === 'battle' && board) return S.battleBoard(s, D, board);
+  if (sheet === 'research' && s.step === 'research') return S.researchSheet(s, D, orders);
   if (sheet === 'step') {
-    if (s.step === 'research') return S.researchSheet(s, D);
-    if (s.step === 'buy') return S.buySheet(s, D, buyNation || P.sideNations(s, D)[0]);
-    if (s.step === 'battles') return S.battlesSheet(s, D);
+    if (s.step === 'research') return S.researchStrip(s, D, orders) + `<p class="muted">Tap the line to choose, or ${S.esc(P.NEXT_LABEL.research)} to carry on.</p>`;
+    if (s.step === 'buy') return S.buySheet(s, D, buyNation || P.sideNations(s, D)[0], orders);
+    if (s.step === 'battles') return board ? S.battleBoard(s, D, board) : S.battlesSheet(s, D);
     if (s.step === 'place') return S.placeStepSheet(s, D, placePick);
   }
   return null;
@@ -291,11 +466,13 @@ function sheetTap(e) {
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
   if (b.id === 'sheet-close') { closeSheet(); return; }
+  if (b.id === 'sheet-grow') { tall = !tall; refresh(); return; }
   const a = b.dataset.act;
   if (!a) return;
   const d = Number(b.dataset.d || 0);
   if (['mode', 'all', 'none', 'special'].includes(a) || a.startsWith('pick:')) { if (!sel) return; }
   if (a === 'placek' && !placePick) return;
+  if (['takelosses', 'skiproll', 'nextbattle'].includes(a) || a.startsWith('loss:')) { if (!board) return; }
   if (a === 'answer') {
     s = E.answerEvent(s, D, b.dataset.id);
     seenLog = Math.min(seenLog, s.log.length);
@@ -303,7 +480,17 @@ function sheetTap(e) {
     sheet = null;
     startSide();
   } else if (a === 'close') closeSheet();
-  else if (a === 'fund') act((x) => E.fundResearch(x, D, b.dataset.n, b.dataset.id));
+  else if (a === 'research') { openSheet('research'); return; }
+  else if (a === 'rechange') { changeResearch(); return; }
+  else if (a === 'fund') { if (act((x) => E.fundResearch(x, D, b.dataset.n, b.dataset.id))) { orders[b.dataset.n] = b.dataset.id; } }
+  else if (a === 'nofund') orders[b.dataset.n] = 'none';
+  else if (a === 'confirmattack') { if (pendingAttack && sel) { const to = pendingAttack.to; sheet = 'place'; moveTo(to, true); } return; }
+  else if (a === 'cancelattack') { pendingAttack = null; openSheet('place'); return; }
+  else if (a === 'skiproll') { if (board.stage === 'rolling') stopRoll(); return; }
+  else if (a.startsWith('loss:')) { const u = a.slice(5); board.pick[u] = Math.max(0, (board.pick[u] || 0) + d); }
+  else if (a === 'takelosses') { takeLosses(); return; }
+  else if (a === 'nextbattle') { startBoard(); return; }
+  else if (a === 'export') { exportSave(); return; }
   else if (a === 'nation') buyNation = b.dataset.n;
   else if (a.startsWith('buy:')) {
     const [, n, u] = a.split(':');
@@ -325,7 +512,7 @@ function sheetTap(e) {
   } else if (a === 'placek') {
     const w = P.waitingList(s).find((x) => x.nation === placePick.nation && x.unit === placePick.unit);
     placePick.count = Math.max(1, Math.min(w.count, placePick.count + d));
-  } else if (a === 'again') { $('app').classList.add('no-sheet'); $('sheet').hidden = true; showStart(); return; }
+  }
   refresh();
 }
 
@@ -356,36 +543,72 @@ function render() {
     b.querySelector('.dot').hidden = !war[b.dataset.view];
   }
   // The map
-  const glow = sel ? targets() : placeTargetsNow();
+  const glow = sheet === 'odds' ? [] : sel ? targets() : placeTargetsNow();
   const kind = sel && (sel.mode === 'attack' || (sel.mode?.startsWith('land:') && s.step === 'attack')) ? 'attack' : 'move';
-  map.render({ s, selected: sel?.loc || null, targets: glow, targetKind: kind, arrows });
+  const focus = sel?.loc || (sheet === 'battle' && s.roll ? s.roll.loc : null) || (sheet === 'odds' && pendingAttack ? pendingAttack.to : null);
+  map.render({ s, selected: focus, targets: glow, targetKind: kind, arrows });
   // Hint over the map
   if (!busy) {
     if (glow.length) hint(sel?.mode === 'withdraw' ? 'Tap a glowing territory to withdraw to' : 'Tap a glowing place');
     else if (P.humanTurn(s) && (s.step === 'attack' || s.step === 'moves') && !sel) hint(P.MAP_HINT[s.step]);
     else hint(null);
   }
-  // The sheet
-  const html = sheetHtml();
-  const show = html !== null && html !== '';
-  $('sheet').hidden = !show;
-  $('app').classList.toggle('no-sheet', !show);
-  $('sheet-close').hidden = sheet === 'choice';
-  if (!show) { $('sheet-body').replaceChildren(); $('sheet-body').dataset.kind = ''; }
-  if (show) {
-    const body = $('sheet-body');
-    const keep = body.dataset.kind === sheet ? $('sheet').scrollTop : 0;
-    body.innerHTML = html;
-    body.dataset.kind = sheet;
-    $('sheet').scrollTop = keep;
-  }
+  renderSheet();
+  persist();
   requestAnimationFrame(() => map.redraw());
 }
 
+// The sheet on its own (the dice redraw it many times a second).
+function renderSheet() {
+  const html = sheetHtml();
+  const show = html !== null && html !== '';
+  $('sheet').hidden = !show;
+  $('sheet').classList.toggle('tall', tall);
+  $('app').classList.toggle('no-sheet', !show);
+  $('sheet-close').hidden = sheet === 'choice' || (sheet === 'battle' && !!s.roll);
+  $('sheet-grow').setAttribute('aria-pressed', String(tall));
+  $('sheet-grow').textContent = tall ? '▾' : '▴';
+  if (!show) { $('sheet-body').replaceChildren(); $('sheet-body').dataset.kind = ''; }
+  if (show) {
+    const body = $('sheet-body');
+    const kind = sheet + ':' + s.step;
+    const keep = body.dataset.kind === kind ? $('sheet').scrollTop : 0;
+    body.innerHTML = html;
+    body.dataset.kind = kind;
+    $('sheet').scrollTop = keep;
+  }
+  // ▴ only when there is more to see (never on a telegram, which must be answered).
+  const more = show && ($('sheet').scrollHeight > $('sheet').clientHeight + 4 || tall);
+  $('sheet-grow').hidden = !more || sheet === 'choice';
+}
+
+// The end of the war: a card over the map. Play again opens the New war screen.
 function showOver() {
   hint(null);
+  hideToast();
+  sheet = null;
   render();
-  openSheet('over');
+  $('cover-body').innerHTML = S.overCard(s, D);
+  $('cover').hidden = false;
+  $('cover').classList.add('over');
+}
+
+function playAgain() {
+  Save.clearSave(store());
+  $('cover').hidden = true;
+  $('cover').classList.remove('over');
+  s = null; savedRef = null;
+  $('app').classList.add('no-sheet'); $('sheet').hidden = true;
+  showStart();
+}
+
+// The top of the screen (top bar, strip, fronts) as a CSS number, so a sheet that
+// opens by itself leaves the map at least half the screen.
+function measureChrome() {
+  const cs = getComputedStyle($('app'));
+  const h = ['top', 'strip', 'fronts'].reduce((a, id) => a + $(id).offsetHeight, 0) +
+    parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  document.documentElement.style.setProperty('--chrome', `${Math.round(h)}px`);
 }
 
 function buildFronts() {
@@ -401,6 +624,11 @@ function buildFronts() {
 
 function showFronts(v) {
   for (const b of document.querySelectorAll('#fronts button')) b.setAttribute('aria-pressed', String(b.dataset.view === v));
+}
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  $('toast').hidden = true;
 }
 
 let toastTimer = null;
@@ -423,6 +651,10 @@ function wireButtons() {
   $('undo').addEventListener('click', doUndo);
   $('sheet').addEventListener('click', sheetTap);
   $('start').addEventListener('click', startTap);
+  $('cover').addEventListener('click', (e) => { if (e.target.closest('[data-act=again]')) playAgain(); });
+  $('import-file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importSave(f); });
+  window.addEventListener('resize', measureChrome);
+  measureChrome();
   $('score').addEventListener('click', () => openSheet(sheet === 'nations' ? 'step' : 'nations'));
   $('income').addEventListener('click', () => openSheet(sheet === 'nations' ? 'step' : 'nations'));
   $('purse').addEventListener('click', () => {

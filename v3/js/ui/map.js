@@ -35,14 +35,33 @@ export function createMap({ host, D, picture, onTap, onView = () => {} }) {
   let animating = false;
 
   // ---------------------------------------------------------------- views
+  // Each view's box (map.json) is fitted to the full width of the map area. When the
+  // area is wider than the box (a folded phone with a sheet open), the top and bottom
+  // of the view are cut off instead of leaving empty sides, and a drag up or down
+  // moves the map (panY, in map units from the middle).
+  let base = null;
+  let panY = 0;
   function frontBox(id) { return fronts.find((f) => f.id === id).viewBox; }
   function setBox(b) { svg.setAttribute('viewBox', b.map((n) => n.toFixed(2)).join(' ')); }
 
-  function setView(v, animate = true) {
+  function fit(b) {
+    const r = host.getBoundingClientRect();
+    const [x, y, w, h] = b;
+    if (!r.width || !r.height || r.width / r.height <= w / h) { panY = 0; return b.slice(); }
+    const h2 = w * r.height / r.width;           // the height the full width allows
+    const room = (h - h2) / 2;
+    panY = Math.max(-room, Math.min(room, panY));
+    return [x, y + room + panY, w, h2];
+  }
+
+  function setView(v, animate = true, focus = null) {
     if (!fronts.some((f) => f.id === v)) v = 'sea';
     view = v;
     onView(v);
-    const to = frontBox(v);
+    base = frontBox(v);
+    const c = focus && centre(focus);
+    panY = c ? c[1] - (base[1] + base[3] / 2) : 0;
+    const to = fit(base);
     const from = (svg.getAttribute('viewBox') || to.join(' ')).split(/[ ,]+/).map(Number);
     marks.replaceChildren();
     const still = !animate || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -52,9 +71,20 @@ export function createMap({ host, D, picture, onTap, onView = () => {} }) {
     const step = (now) => {
       const t = Math.min(1, (now - t0) / ms), e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
       setBox(from.map((a, i) => a + (to[i] - a) * e));
-      if (t < 1) requestAnimationFrame(step); else { animating = false; draw(); }
+      if (t < 1) requestAnimationFrame(step); else { animating = false; setBox(fit(base)); draw(); }
     };
     requestAnimationFrame(step);
+  }
+
+  // Bring a place into the middle of the view (after a view change, e.g. a battle).
+  function show(id) {
+    const p = byId[id];
+    if (!p) return;
+    if (p.view !== view && !(view === 'sea' && p.view === 'sea')) { setView(p.view, true, id); return; }
+    const c = centre(id);
+    if (!c || !base) return;
+    panY = c[1] - (base[1] + base[3] / 2);
+    if (!animating) { setBox(fit(base)); draw(); }
   }
 
   // Screen px per map unit right now.
@@ -294,8 +324,29 @@ export function createMap({ host, D, picture, onTap, onView = () => {} }) {
     });
   }
 
-  // ---------------------------------------------------------------- tapping
+  // ---------------------------------------------------------------- tapping and dragging
+  // A drag of more than 8 px moves the map up or down; anything less is a tap.
+  let drag = null;
+  let dragged = false;
+  svg.addEventListener('pointerdown', (e) => {
+    if (animating || !base) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, pan: panY };
+    dragged = false;
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = e.clientY - drag.y;
+    if (!dragged && Math.abs(dy) < 8 && Math.abs(e.clientX - drag.x) < 8) return;
+    dragged = true;
+    panY = drag.pan - dy / zoom();
+    setBox(fit(base));
+  });
+  const endDrag = (e) => { if (drag && e.pointerId === drag.id) drag = null; };
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', (e) => { endDrag(e); dragged = false; });
+
   svg.addEventListener('click', (e) => {
+    if (dragged) { dragged = false; return; }        // the end of a drag, not a tap
     const sum = e.target.closest('.badge[data-view]');
     if (sum) { setView(sum.dataset.view, true); return; }
     const sh = e.target.closest('.territory, .sea');
@@ -308,10 +359,13 @@ export function createMap({ host, D, picture, onTap, onView = () => {} }) {
     if (!isTarget && p.view !== view && !(view === 'sea' && p.view === 'sea')) setView(p.view, true);
     onTap(id);
   });
-  window.addEventListener('resize', () => { if (!animating) draw(); });
+  // The map area changes size when the sheet opens or closes, or the phone unfolds.
+  const refit = () => { if (!animating && base) { setBox(fit(base)); draw(); } };
+  if (typeof ResizeObserver === 'function') new ResizeObserver(refit).observe(host);
+  else window.addEventListener('resize', refit);
 
   return {
-    svg, render, setView,
+    svg, render, setView, show,
     get view() { return view; },
     redraw: () => draw(),
   };

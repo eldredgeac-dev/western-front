@@ -1380,6 +1380,39 @@ I'll change it.
    Fixed, with the depth bonus; `js-par 200` 43 / 37 / 21 (was 34 / 56 / 11).
 
 ## Check on my phone
+- [ ] **V3 G3b: battles, saves and the end of the war** (.../v3/; hard-refresh first).
+      The start screen says "G3b preview". Check each, folded and unfolded:
+  - [ ] **Telegram:** New war as the Central Powers. The Schlieffen telegram slides up on
+        telegram paper, "TELEGRAM — URGENT", typed; the map still shows above it.
+  - [ ] **Research strip:** after the telegram, only a one-line strip shows ("■ choose ·
+        ■ choose · change ▸"). Tap it: the full research sheet. Fund Poison gas, tap
+        Buy ›. The Buy sheet starts with the strip ("Poison gas 1/2 …").
+  - [ ] **Research skipped:** next turn, if nothing new can be researched, you land
+        straight on Buy with gas funded again. Undo takes you back to Research.
+        "change ▸" on the strip does too.
+  - [ ] **The map fills the width, folded:** the overview and every front reach both
+        edges of the screen. Drag the map up and down; a short tap still selects.
+  - [ ] **Half the screen:** with any sheet that opened by itself (Buy, a battle, a
+        report), the map keeps at least half the screen, folded. ▴ makes the sheet
+        bigger, ▾ smaller.
+  - [ ] **Move note:** make an attack move ("10 infantry → Belgium"), then tap Fight ›:
+        the note is gone.
+  - [ ] **Odds:** attack Belgium from Rhineland: before anything moves, "Attack
+        Belgium?" shows what each side hits on, the expected hits and the chances this
+        turn and within 3 turns. Cancel leaves everything where it was; Attack moves them.
+  - [ ] **Battle board:** Fight ›. The map goes to the battle and the dice roll for
+        under a second (tap to stop them at once). Hits have red edges. "Take losses"
+        is at the top of your losses; + and − change which pieces you lose. Then the
+        result line, and "Next battle ▸" if there is another. With Reduce Motion on
+        (iPhone Settings → Accessibility → Motion), the dice show at once.
+  - [ ] **Continue:** close Safari in the middle of a turn, open the game again: the
+        start screen offers "Continue the saved war", and it comes back where you were.
+  - [ ] **Export / Import:** tap "Cities" in the strip, "Export the save": a .json file
+        (Save to Files). On the start screen, "Import a saved war" with that file
+        brings it back.
+  - [ ] **End of the war:** play to the end (or until a capital falls): the War Office
+        report card with VICTORY, DEFEAT, ARMISTICE or PEACE NEGOTIATED, why, and the
+        pieces each side lost. Play again opens New war, and Continue is gone.
 - [ ] **V3 G3a: The Great War at .../v3/** (the live game at the root is unchanged).
       Open `https://eldredgeac-dev.github.io/western-front/v3/`. Check each:
   - [ ] **New war:** choose Central Powers, Regular, New war. The Schlieffen telegram

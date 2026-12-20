@@ -88,7 +88,7 @@ export function applyHits(s, D, loc, side, hits, prof, sea, nations = null, choo
 }
 
 // How many attacking guns have the creeping barrage (§8: per nation).
-function barrageGuns(s, loc, side) {
+export function barrageGuns(s, loc, side) {
   let k = 0;
   for (const n in s.units[loc] || {}) {
     if (sideOf(s, n) === side && s.tech[n].includes('barrage')) k += s.units[loc][n].art || 0;
@@ -100,6 +100,13 @@ function barrageGuns(s, loc, side) {
 // extra: { gas, storm, landedArt, bombard } for this battle. sea: a sea battle.
 // Returns the battle report for the battle board.
 export function fightRound(s, D, loc, attSide, extra = {}, sea = false, choices = {}) {
+  return applyRound(s, D, rollRound(s, D, loc, attSide, extra, sea), choices);
+}
+
+// The first half of a round: every piece rolls. Nothing is lost yet, so the screen
+// can show the dice and let the player choose their losses. Returns the "roll"
+// (plain data, kept in the state as s.roll while it waits).
+export function rollRound(s, D, loc, attSide, extra = {}, sea = false) {
   const ds = other(attSide);
   let att, dfn, attNations = null;
   const ctx = { ...extra };
@@ -118,6 +125,14 @@ export function fightRound(s, D, loc, attSide, extra = {}, sea = false, choices 
   const { A, D: Dp } = profile(att, dfn, ctx, D);
   const ra = rollDice(s, A);
   const rd = rollDice(s, Dp);
+  return { loc, sea, attacker: attSide, ctx, A, Dp, attNations, attPieces: att, defPieces: dfn, ra, rd };
+}
+
+// The second half: each side takes the hits it was dealt (the player's own pick in
+// choices[side], otherwise cheapest first). Returns the battle report.
+export function applyRound(s, D, r, choices = {}) {
+  const { loc, sea, attacker: attSide, ctx, A, Dp, attNations, ra, rd } = r;
+  const ds = other(attSide);
   const before = {};
   for (const n in s.units[loc] || {}) if (sideOf(s, n) === attSide) before[n] = total(s.units[loc][n]);
   const lostA = applyHits(s, D, loc, attSide, rd.hits, A, sea, attNations, choices[attSide]);
@@ -151,9 +166,23 @@ function clearSide(s, loc, side, kinds = null) {
 // the attackers' gone → the battle ends; otherwise the territory is contested.
 // Returns the report (with .outcome).
 export function resolveLand(s, D, tid, attSide, extra = {}, choices = {}) {
+  const r = rollLand(s, D, tid, attSide, extra);
+  return finishLand(s, D, tid, attSide, r, choices);
+}
+
+// The roll of a land battle, or null when no round is fought (one side has no
+// pieces that fight).
+export function rollLand(s, D, tid, attSide, extra = {}) {
+  const ds = other(attSide);
+  if (nland(s, tid, ds) > 0 && nground(s, tid, attSide) > 0) return rollRound(s, D, tid, attSide, extra, false);
+  return null;
+}
+
+// Take the losses of a land battle's roll (if there was one) and settle what happens.
+export function finishLand(s, D, tid, attSide, r, choices = {}) {
   const ds = other(attSide);
   let report = { loc: tid, sea: false, attacker: attSide, turn: s.t, attackerHits: 0, defenderHits: 0, attackerLost: {}, defenderLost: {} };
-  if (nland(s, tid, ds) > 0 && nground(s, tid, attSide) > 0) report = fightRound(s, D, tid, attSide, extra, false, choices);
+  if (r) report = applyRound(s, D, r, choices);
   if (nground(s, tid, attSide) === 0) {
     delete s.contested[tid];
     clearSide(s, tid, attSide);          // stray attacking aircraft are lost (as tools/gwsim.py)
@@ -206,7 +235,11 @@ export function capture(s, D, tid, side) {
 
 // A sea battle: one round (§5).
 export function seaBattle(s, D, sea, side, choices = {}) {
-  const rep = fightRound(s, D, sea, side, {}, true, choices);
+  return finishSea(s, D, sea, side, rollRound(s, D, sea, side, {}, true), choices);
+}
+
+export function finishSea(s, D, sea, side, r, choices = {}) {
+  const rep = applyRound(s, D, r, choices);
   rep.outcome = stack(s, sea, other(side)) && Object.keys(stack(s, sea, other(side))).length ? 'goes on' : 'cleared';
   return rep;
 }

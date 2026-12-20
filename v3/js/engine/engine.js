@@ -12,7 +12,8 @@
 // The rules are in docs/RULES-V3.md; each module names the section it follows.
 import * as st from './state.js';
 import { loadData, indexData, T } from './data.js';
-import { beginSide, endStep as endStepRaw, answer } from './turn.js';
+import { beginSide, endStep as endStepRaw, answer, startBattles, rollNext, takeLosses as takeLossesRaw } from './turn.js';
+import { applyRound, barrageGuns } from './battle.js';
 import * as eco from './economy.js';
 import * as mv from './moves.js';
 import { chooseEvent, playSide } from './ai.js';
@@ -64,6 +65,31 @@ export const railMove = pure(mv.railMove);
 // Finish the step. Leaving the attack step fights every battle for one round; the
 // optional 'choices' are the player's own losses: { place: { side: { unit: count } } }.
 export const endStep = pure((s, D, choices = {}) => endStepRaw(s, D, chooseEvent, choices));
+
+// The battle board (G3b): the battles one at a time. beginBattles leaves the attack
+// step and rolls the first battle's dice (s.roll); takeLosses takes that battle's
+// losses — choices = { side: { unit: count } }, a side left out takes cheapest
+// first — and rolls the next one. When s.roll is null the battles are over and
+// endStep goes on to the moves. The dice come out exactly as endStep's would.
+export const beginBattles = pure((s, D) => {
+  if (s.result) throw new Error('The war is over.');
+  if (s.step !== 'attack') throw new Error('Battles start at the end of the attack step.');
+  startBattles(s);
+  rollNext(s, D);
+});
+export const takeLosses = pure((s, D, choices = {}) => {
+  takeLossesRaw(s, D, choices);
+  rollNext(s, D);
+});
+
+// What the waiting roll would cost each side with no choices made (cheapest first),
+// for the board's steppers: { attackerLost, defenderLost, attackerHits, defenderHits }.
+export function lossPreview(s, D) {
+  if (!s.roll || s.roll.none) return null;
+  const rep = applyRound(st.clone(s), D, s.roll, {});
+  return { attackerLost: rep.attackerLost, defenderLost: rep.defenderLost, attackerHits: rep.attackerHits, defenderHits: rep.defenderHits };
+}
+
 // The computer plays the side whose turn it is, to the end of its half-turn.
 export const playComputerSide = pure(playSide);
 
@@ -72,7 +98,7 @@ export const playComputerSide = pure(playSide);
 export function battleOdds(s, D, tid, attacking, extra = {}) {
   const side = s.side;
   const dfn = st.land(s, tid, st.other(side));
-  const ctx = { dug: st.dug(s, tid) && st.tside(s, tid) === st.other(side), ...extra };
+  const ctx = { dug: st.dug(s, tid) && st.tside(s, tid) === st.other(side), barrage: barrageGuns(s, tid, side), ...extra };
   const { A, D: Dp } = profile(attacking, dfn, ctx, D);
   const hits = (list) => list.reduce((a, e) => a + e.n * e.p, 0);
   return {

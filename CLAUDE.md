@@ -89,6 +89,7 @@ v3/js/engine/              the V3 engine (docs/RULES-V3.md): engine.js is the fr
                            victory, turn, ai (the computer, same play as tools/gwsim.py)
 v3/index.html  v3/css/game.css  v3/js/main.js   the V3 game's screen (.../v3/)
 v3/js/play.js              what the screen asks the engine (targets, words); no page access
+v3/js/save.js              V3 saves: autosave, Continue, Export/Import (testable with a fake store)
 v3/js/ui/                  map.js (the map of Europe), pieces.js (chips), sheets.js
 v3/js/version.js           the V3 version; raise it and v3/index.html's ?v= every release
 tools/ui_playthrough_v3.py whole wars through the V3 screen (ui_playthrough.py --all runs it)

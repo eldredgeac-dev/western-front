@@ -11,6 +11,7 @@ import { collectIncome, repair, baseIncome, raidLoss, blockadeLoss } from '../v3
 import { beginSide, endStep as endStepRaw } from '../v3/js/engine/turn.js';
 import { chooseEvent, playSide } from '../v3/js/engine/ai.js';
 import * as P from '../v3/js/play.js';
+import * as Save from '../v3/js/save.js';
 
 const tests = [];
 let D = null;
@@ -206,6 +207,56 @@ test('battles: one round a turn; survivors leave the territory contested (§6.4)
   eq(x.reports.length, 1, 'one battle fought');
   check(x.contested.lorraine === 'cp', 'contested');
   eq(x.owner.lorraine, 'fra', 'still the defender\'s');
+});
+
+// ── the battle board, one battle at a time (G3b) ──
+function twoBattles(seed = 3) {
+  const c = board({ side: 'cp', seed });
+  c.contested = {};
+  put(c, 'alsace', 'ger', 'inf', 6); put(c, 'alsace', 'ger', 'art', 2);
+  put(c, 'lorraine', 'fra', 'inf', 4); put(c, 'lorraine', 'fra', 'art', 1);
+  put(c, 'east-prussia', 'ger', 'inf', 5); put(c, 'poland', 'rus', 'inf', 3);
+  let x = E.attackMove(c, D, { from: 'alsace', to: 'lorraine', nation: 'ger', unit: 'inf', count: 6 });
+  x = E.attackMove(x, D, { from: 'alsace', to: 'lorraine', nation: 'ger', unit: 'art', count: 2 });
+  x = E.attackMove(x, D, { from: 'east-prussia', to: 'poland', nation: 'ger', unit: 'inf', count: 5 });
+  return x;
+}
+
+test('battle board: one battle at a time gives the same dice as all at once (§7)', () => {
+  const x = twoBattles();
+  const all = E.endStep(x, D);
+  let one = E.beginBattles(x, D);
+  eq(one.step, 'battles', 'battles step');
+  check(one.roll && one.roll.loc, 'the first battle is rolled');
+  let guard = 0;
+  while (one.roll) { one = E.takeLosses(one, D); if (++guard > 9) throw new Error('no end'); }
+  eq(one.reports, all.reports, 'the same battles');
+  eq(one.units, all.units, 'the same losses');
+  eq(one.rng, all.rng, 'the same dice');
+  eq(E.endStep(one, D).step, 'moves', 'then the moves');
+});
+
+test('battle board: the attacker\'s own pick of losses is taken (§7)', () => {
+  let x = E.beginBattles(twoBattles(), D);
+  let guard = 0;
+  while (x.roll && x.roll.rd.hits === 0) { x = E.takeLosses(x, D); if (++guard > 9) break; }
+  if (!x.roll) return;                                 // no hits on this seed: nothing to pick
+  const pv = E.lossPreview(x, D);
+  check(sum(pv.attackerLost) === Math.min(x.roll.rd.hits, 8), 'the preview counts every hit');
+  const loc = x.roll.loc;
+  const hasArt = (x.units[loc].ger.art || 0) > 0;
+  if (!hasArt) return;
+  const y = E.takeLosses(x, D, { cp: { art: 1 } });
+  eq(y.reports[y.reports.length - 1].attackerLost.art, 1, 'a gun lost, as picked');
+});
+
+test('battle board: Next settles battles left on the board (§7)', () => {
+  const x = twoBattles();
+  const all = E.endStep(E.endStep(x, D), D);
+  const one = E.endStep(E.beginBattles(x, D), D);
+  eq(one.step, 'moves', 'moves');
+  eq(one.units, all.units, 'same losses as the default');
+  throwsWith(() => E.beginBattles(one, D), 'attack step');
 });
 
 test('battles: contested land gives no income and can\'t be moved or railed through (§6.4)', () => {
@@ -773,6 +824,102 @@ test('screen: the other side\'s battles are kept for the turn report', () => {
   eq(s.side, 'entente', 'the Entente to play');
   check(Array.isArray(s.lastReports), 'the Central Powers\' battles are kept');
   check(s.lastReports.every((r) => r.attacker === 'cp'), 'theirs');
+});
+
+// ── G3b: the screen's battle board, research orders, saves and the end ──
+test('screen: an attack on enemy pieces shows the odds first; an empty one doesn\'t', () => {
+  const c = twoBattles();
+  check(P.needsOdds(c, D, 'lorraine', 'attack'), 'enemy pieces: odds');
+  const e = board({ side: 'cp' });
+  e.contested = {};
+  check(!P.needsOdds(e, D, 'lorraine', 'attack'), 'nobody there: taken at once');
+  check(!P.needsOdds(c, D, 'lorraine', 'move'), 'not an attack');
+  const w = P.oddsWords(c, D, 'lorraine');
+  check(/6 infantry|2 infantry hit on 2/.test(w.you), 'your dice: ' + w.you);
+  check(/within 3 turns: \d+%/.test(w.chance), 'chances');
+});
+
+test('screen: the battle board\'s losses default to cheapest first (§7)', () => {
+  const x = E.beginBattles(twoBattles(), D);
+  const c = P.lossChoice(x, D);
+  eq(c.need, x.roll.rd.hits, 'one loss per hit');
+  eq(sum(c.pick), c.need, 'all chosen');
+  check(!c.pick.art || c.pick.inf === c.pieces.inf, 'infantry before guns');
+  check(P.rollingFace(3, 2) >= 1 && P.rollingFace(3, 2) <= 6 && P.rollingFace(3, 2) === P.rollingFace(3, 2), 'rolling faces are fixed');
+});
+
+test('screen: research orders carry on; the step is skipped when nothing changed', () => {
+  const s = E.newGame(D, { seed: 1, control: { cp: 'human', entente: 'computer' } });
+  s.step = 'research';
+  const majors = P.sideNations(s, D).filter((n) => D.nat[n].major);
+  const plan0 = P.researchPlan(s, D, {}, {});
+  check(!plan0.skip && plan0.changed.length === majors.length, 'no orders yet: ask');
+  const pid = E.researchOptions(s, D, majors[0])[0];
+  const orders = {}, seen = {};
+  for (const n of majors) { orders[n] = 'none'; seen[n] = E.researchOptions(s, D, n).join(','); }
+  orders[majors[0]] = pid;
+  const plan = P.researchPlan(s, D, orders, seen);
+  check(plan.skip, 'nothing changed: skip');
+  eq(plan.fund, [[majors[0], pid]], 'fund the standing order');
+  const poor = clone(s); poor.treasury[majors[0]] = 0;
+  check(!P.researchPlan(poor, D, orders, seen).skip, 'can\'t afford it: ask');
+  const done = clone(s); done.tech[majors[0]] = [pid];
+  check(!P.researchPlan(done, D, orders, seen).skip || !E.researchOptions(done, D, majors[0]).includes(pid), 'finished: ask');
+  eq(P.researchLine(s, D, majors[0], pid), `${D.proj[pid].name} 0/${D.proj[pid].turns}`, 'progress words');
+});
+
+test('screen: the end of the war in words, with the report card\'s stamp', () => {
+  const s = E.newGame(D, { seed: 1, control: { cp: 'human', entente: 'computer' } });
+  s.result = { winner: 'entente', how: 'armistice', cities: 4, turn: 13 };
+  let w = P.resultWords(s, D);
+  eq(w.title, 'Entente win', 'title');
+  eq(w.stamp, 'DEFEAT', 'the player\'s side lost');
+  s.control = { cp: 'computer', entente: 'human' };
+  eq(P.resultWords(s, D).stamp, 'ARMISTICE', 'the player\'s side won at the armistice');
+  s.control = { cp: 'human', entente: 'computer' };
+  check(w.why.includes('4 victory cities'), 'why');
+  s.result = { winner: 'entente', how: 'berlin', turn: 9 };
+  w = P.resultWords(s, D);
+  eq(w.stamp, 'DEFEAT', 'the player lost');
+  check(w.why.includes('Berlin'), 'Berlin');
+  s.result = { winner: 'draw', how: 'armistice', cities: 6, turn: 13 };
+  eq(P.resultWords(s, D).stamp, 'PEACE NEGOTIATED', 'a draw');
+});
+
+// A pretend localStorage for the save tests.
+function fakeStore() {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+}
+
+test('saves: the war and the screen\'s notes come back exactly; Play again clears them', () => {
+  const st = fakeStore();
+  let s = E.newGame(D, { seed: 9, control: { cp: 'human', entente: 'computer' } });
+  s.step = 'research';
+  s = E.endStep(s, D);
+  check(!Save.hasSave(st, D), 'nothing saved yet');
+  check(Save.saveGame(st, s, { seenLog: 3, orders: { ger: 'gas' } }), 'saved');
+  const g = Save.loadGame(st, D);
+  eq(g.s, s, 'the same state');
+  eq(g.ui.orders, { ger: 'gas' }, 'the research orders');
+  Save.clearSave(st);
+  check(!Save.hasSave(st, D), 'cleared');
+});
+
+test('saves: a bad file, another version or a broken store is refused kindly', () => {
+  check(!Save.readSave('not json', D).ok, 'not JSON');
+  check(/isn’t a Great War save/.test(Save.readSave('{"app":"x"}', D).error), 'another app');
+  const s = E.newGame(D, { seed: 2 });
+  const old = JSON.parse(Save.saveText(s));
+  old.version = 0; old.state.version = 0;
+  check(/another version/.test(Save.readSave(JSON.stringify(old), D).error), 'old version');
+  const bad = JSON.parse(Save.saveText(s));
+  bad.state.side = 'nobody';
+  check(/damaged/.test(Save.readSave(JSON.stringify(bad), D).error), 'damaged');
+  const broken = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('full'); }, removeItem() { throw new Error('no'); } };
+  check(!Save.saveGame(broken, s), 'a full store: false, no crash');
+  check(Save.loadGame(broken, D) === null, 'a blocked store: nothing');
+  Save.clearSave(broken);
 });
 
 export async function runV3(loadJson) {
