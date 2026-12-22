@@ -1,7 +1,6 @@
 # CLAUDE.md — Western Front 1914–18
 
-Read this file at the start of every session. It tells you what this project is, the
-rules for how it's built, and how to work with me.
+The project, the rules for how it's built, and how to work with me.
 
 ## What this is
 A single-player, turn-based strategy game about the WWI Western Front, played on my
@@ -10,8 +9,9 @@ iPhone (foldable — works folded and unfolded) in Safari and added to the home 
 Entente; the computer plays the other side.
 
 It's a hobby project. I'm **not an experienced programmer** — I'm learning by building
-this with you. Version 1 is the Western Front only. Later versions add an economy, the
-Eastern Front, more nations and the naval blockade, so build it to grow.
+this with you. There are two games here: the finished Western Front game (the root folder,
+Version 12) and its replacement, **V3**, an Axis & Allies-style war across all of Europe in
+`v3/` (rules in `docs/RULES-V3.md`, plan in `docs/V3-DESIGN.md`). New work goes in V3 unless I say otherwise.
 
 ## Source-of-truth documents (read before changing rules or data)
 - `docs/RULES.md` — the game rules in plain English. **The code must match this file.**
@@ -23,6 +23,7 @@ Eastern Front, more nations and the naval blockade, so build it to grow.
 - `docs/STYLE.md` — the art direction: palette, fonts, map look, motion, sound, tone.
 - `docs/PERFORMANCE.md` — speed measurements on a phone-sized, 4× slowed browser, and
   how the map stays fast. Re-measure with `node tools/perf.mjs` after changing the map.
+- `docs/PLAYTEST.md` — what I said after playing, and what was done about it.
 - `docs/BALANCE.md` — results of the balance testing. Numbers tagged [balanced] in
   RULES.md came from `tools/wfsim.py` (a Python simulator of the rules). If a rule
   change touches balance, update the simulator to match and re-run it
@@ -107,34 +108,51 @@ docs/RULES.md  HISTORY.md  MILESTONES.md  DATA.md  STYLE.md
 - V3: after a rule change, `node tools/gw-par.mjs 4000` (engine against `tools/gwsim.py`;
   every number within 5 points).
 
-## Pull-request checklist
-- All tests pass (`node tests/run.mjs`).
-- Before every pull request, run `python3 tools/ui_playthrough.py --all` against a local
-  server; all runs must pass. A run passes when the war reaches the report card (an early
-  defeat counts), Play again opens New Campaign, and there are no console, page or HTTP
-  errors; the number of papers and who won are only printed. `--all` uses fixed seeds,
-  so it repeats exactly; `--seed N` fixes the seed for a single run (the game reads it
-  as `?seed=N` in its address). (Serve the game with `python3 -m http.server 8765` first.
-  It needs Python Playwright: `pip install playwright --break-system-packages`. If
-  Playwright's own browser is missing, the script uses `$WF_BROWSER` or
-  `/opt/pw-browsers/chromium`, or run `python3 -m playwright install chromium`.)
-- The PERFORMANCE.md targets still hold (`node tools/perf.mjs`) when the map or start-up changed.
-- Any phone checks are added to DECISIONS.md ("Check on my phone").
+## How much to test
+The slow check here is the full playthrough: about 5 minutes for all 7 wars. Match the check to the change.
+
+| What changed | Run, once, before the pull request |
+|---|---|
+| Only docs or comments | nothing |
+| Wording, colour or layout on one screen | `node tests/run.mjs` (15 s) and look at that screen |
+| Screens, taps or flow | tests, then one war in the game you changed (see below) |
+| Engine, rules, data or saves | tests, then `python3 tools/ui_playthrough.py --all` |
+| V3 rules or `data/v3/` | the row above, plus `node tools/gw-par.mjs 4000` |
+| The map or start-up | the screens row, plus `node tools/perf.mjs` (PERFORMANCE.md targets) |
+
+- While working, run only `node tests/run.mjs`. Don't re-run passing checks, benchmark, or compare old
+  and new unless I ask.
+- For a bug that's hard to reproduce, or a change to saves, check as much as you need to.
+- One war: `python3 tools/ui_playthrough_v3.py --play cp --seed 1914 --shots shots` for V3, or
+  `python3 tools/ui_playthrough.py --seed 1914` for the classic game. The V3 one saves a screenshot
+  of each turn. Both need `python3 -m http.server 8765` running first, and Python Playwright
+  (`pip install playwright --break-system-packages`). If its browser is missing, set `WF_BROWSER` or
+  run `python3 -m playwright install chromium`.
+- A playthrough passes when the war reaches the report card (an early defeat counts), Play again works,
+  and there are no console, page or HTTP errors. `--all` uses fixed seeds, so it repeats exactly.
+- **Never give me a list of things to check on my phone.** Check them yourself at 390 and 760 px. Only
+  ask me whether it's fun.
+
+## Anything I or a player will see
+1. Look at screenshots of what you changed at 390 and 760 px, against STYLE.md's "Is it cheesy?" list.
+2. For a new or reworked screen, give the `fresh-critic` agent the screenshot paths and what the screen is
+   for. Don't tell it what you changed or what you think is weak.
+3. Fix its "must fix" items if they're right. Judge them yourself: don't just obey another agent.
+4. Two rounds at most. A wording or colour fix needs step 1 only.
 
 ## How to work with me
-Read docs/STYLE.md before building anything the player sees, and check every screen
-against its 'Is it cheesy?' checklist before saying a milestone is done.
+I give you the whole problem; you own the steps. I'm usually on my phone.
 
-1. Work on **one milestone at a time** from `docs/MILESTONES.md`. Show me a short plan
-   first and wait for my OK before writing code.
-2. Keep functions small. Add comments a beginner can follow.
-3. When you finish, **explain what you changed in plain English** and list the files you
-   touched. Tell me exactly what to tap on my phone to check it works.
-4. Run the tests before saying something is done.
-5. Commit with a clear message (e.g. "Milestone 3: units and selection") and push, so
-   GitHub Pages updates. Remind me it can take about a minute, and that iPhone may need
-   a hard refresh.
-6. If a rule in RULES.md is unclear or seems broken in play, **ask me** — don't invent a
-   new rule quietly. Suggest a fix and the reason.
-7. Don't add features that aren't in the current milestone. Put ideas in a
-   "Later ideas" list at the bottom of MILESTONES.md instead.
+1. **Start fresh.** `git fetch`, branch from the latest `origin/main`, and look for unmerged branches
+   with commits from the last few hours in the same files. If there are any, tell me first: two sessions
+   have collided before. If my message has an unfilled placeholder like "[paste the list]", ask for it.
+2. **One milestone at a time** from `docs/MILESTONES.md`. Say your plan in a few lines, then build. Wait
+   for my OK only when a choice changes the rules or what the game is.
+3. If a rule in RULES.md is unclear or seems broken in play, **ask me**, with a suggested fix. Don't
+   invent a new rule quietly.
+4. Do what I asked. Put other ideas under "Later ideas" in MILESTONES.md and leave them alone.
+5. Keep functions small, with comments a beginner can follow.
+6. My reactions after playing go in `docs/PLAYTEST.md`, in my words, before you act on them.
+7. **Finish** by rebasing on `origin/main`, opening the pull request, and replying with: what changed in
+   plain English, what's still weak or unchecked, choices I might want to reverse, and **Next:** one line I
+   can paste into a new session. I merge; the site updates about a minute later.
