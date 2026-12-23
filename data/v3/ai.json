@@ -339,9 +339,22 @@
    "side": "entente",
    "opening": "periphery",
    "othersFrom": "1916-spring",
-   "need": 0.3,
-   "needOthers": 0.5,
+   "need": 0.25,
+   "needOthers": 0.4,
    "threeTurnShare": 0.7
+  },
+  "generals": {
+   "_about": "How the computer uses its generals (RULES-V3 §13). It appoints the historical man, except 'instead'. 'startChance' is the chance it needs to start an attack for the order's sake (otherwise 'chance'). An order is given when it lifts the chance of taking the territory this turn by 'gain', or saves 'saves' PP of losses, with at least 'chance', and the nation has at least 'morale'. 'failMorale': a nation whose general pays morale for a failed attack stops attacking there at this morale or lower, unless the chance is 'failChance'. 'giveUpAt': it gives up a city without a fight (Grand Duke Nicholas) when the enemy's chance of taking it is this high.",
+   "orders": {
+    "conrad": {"chance": 0.5, "gain": 0.1, "saves": 99, "morale": 4},
+    "nivelle": {"chance": 0.4, "gain": 0.1, "saves": 99, "morale": 0},
+    "haig": {"chance": 0.5, "gain": 0.15, "saves": 99, "morale": 5},
+    "brusilov": {"chance": 0, "startChance": 0.25, "gain": 0.05, "saves": 1.5, "morale": 0}
+   },
+   "failMorale": 3,
+   "failChance": 0.6,
+   "giveUpAt": 0.7,
+   "instead": {"offer-france-1917": {"moraleAtMost": 3, "choose": "petain"}}
   },
   "researchReserve": 6
  }

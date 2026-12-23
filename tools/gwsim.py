@@ -15,6 +15,7 @@ How it is organised (top to bottom):
   2. Dice: what each piece hits on (the same function rolls dice and estimates odds)
   3. The game state and its small helpers
   4. Battles
+  4b. The generals (§13)
   5. Events
   6. The computer's play: research, buying, attacks, other moves, the fleets
   7. One side's turn, one war
@@ -39,6 +40,9 @@ class Data:
         self.research = load('research.json'); self.events = load('events.json')
         self.rules = load('rules.json'); self.nations = load('nations.json')
         self.scenario = load('scenario-1914.json'); self.ai = load('ai.json')
+        self.generals = load('generals.json')
+        self.gen = {x['id']: x for x in self.generals['generals']}
+        self.force = {}      # offer → answer, to try each choice both ways (--generals)
         self.terr = {t['id']: t for t in self.map['territories']}
         self.seas = {s['id']: s for s in self.map['seas']}
         self.utype = {u['id']: u for u in self.units['units']}
@@ -86,22 +90,24 @@ def profile(att, dfn, ctx):
     g = att.get
     inf, art, cav, tank, air = g('inf', 0), g('art', 0), g('cav', 0), g('tank', 0), g('air', 0)
     dair = dfn.get('air', 0)
-    dug = ctx.get('dug') and tank < 0.01 and not ctx.get('gas')   # §6.3 tanks and gas ignore it
+    dug = ctx.get('dug') and tank < 0.01 and not ctx.get('gas') and not ctx.get('no_trenches')   # §6.3 tanks and gas ignore it
     a_air = 1 if air > dair + 1e-9 else 0      # spotting: more aircraft than the enemy
     d_air = 1 if dair > air + 1e-9 else 0
     A = []
+    guns = art
     if ctx.get('landing'):      # §5 coming ashore: the guns can't support or cut wire yet
-        if inf: A.append(('inf', inf, 1 / 6))
-        inf = 0; art_cancel = 0
+        guns = art_cancel = 0
     else:
-        art_cancel = art
+        art_cancel = art + min(art, ctx.get('extra_cancel', 0))   # §13 Cadorna
+    if ctx.get('deep'): art_cancel = 0                            # §13 Pétain
     if ctx.get('bombard'):      # §5 dreadnoughts offshore fire once, on 3
-        A.append(('dn', ctx['bombard'], 3 / 6))
+        A.append(('dn', ctx['bombard'], ctx.get('bombard_on', 3) / 6))
     if inf:
-        if ctx.get('storm'):
+        if ctx.get('storm') or ctx.get('all_inf_on2'):
             A.append(('inf', inf, 2 / 6))
         else:
-            sup = min(inf, art)
+            two = min(inf, ctx.get('inf_on2', 0))                 # §13 on 2 without a gun
+            sup = two + min(inf - two, guns)
             if sup: A.append(('inf', sup, 2 / 6))
             if inf - sup > 1e-9: A.append(('inf', inf - sup, 1 / 6))
     if art:   # §8 the creeping barrage: 'barrage' is how many of the guns have it (per nation)
@@ -116,7 +122,8 @@ def profile(att, dfn, ctx):
     D = []
     dinf = dfn.get('inf', 0)
     if dinf:
-        dug_inf = max(0.0, dinf - art_cancel) if dug else 0.0    # each attacking gun cancels one
+        steady = min(dinf, ctx.get('steady', 0))                  # §13 Sir John French
+        dug_inf = steady + (max(0.0, dinf - steady - art_cancel) if dug else 0.0)    # each attacking gun cancels one
         if dug_inf: D.append(('inf', dug_inf, 3 / 6))
         if dinf - dug_inf > 1e-9: D.append(('inf', dinf - dug_inf, 2 / 6))
     if dfn.get('art'): D.append(('art', dfn['art'], min(4, 2 + d_air) / 6))
@@ -145,9 +152,12 @@ def estimate(att, dfn, ctx, cost, rounds=3, digs=True):
     d0 = sum(d.values())
     if d0 <= 0: return 1.0, 0.0, 0.0
     mean = var = 0.0; aloss = dloss = 0.0
-    for r in range(rounds):
+    first = 2 if ctx.get('second_round') else 1        # §13 Haig: two rounds this turn
+    for r in range(rounds + first - 1):
         if sum(a.values()) < 0.3: break
-        if r == 1 and digs: ctx = dict(ctx, dug=True)   # next turn they will be dug in
+        if r == 1: ctx = dict(ctx, bombard=0)           # warships fire once
+        if r == first:                                  # next turn they will be dug in
+            ctx = dict(ctx, dug=digs or ctx.get('dug'), gas=False, landing=False, no_trenches=False, all_inf_on2=False)
         A, D = profile(a, d, ctx)
         ha = sum(c * p for _, c, p in A); hd = sum(c * p for _, c, p in D)
         mean += ha; var += sum(c * p * (1 - p) for _, c, p in A)
@@ -202,6 +212,8 @@ class Game:
         self.front_pts = defaultdict(Counter)          # side → front → points (§12 deciding front)
         self.capture_front = {}; self.last_src = {}
         self.result = None
+        self.general = {x['nation']: x['id'] for x in D.generals['generals'] if x.get('from') == 'start'}
+        self.gen_used = {}; self.new_attacks = defaultdict(set)
         # Openings (one per side, at random unless given) and difficulty levels.
         self.opening = {}
         for side in ('cp', 'entente'):
@@ -318,6 +330,7 @@ def fight_round(g, loc, att_side, extra=None, sea=False):
     ctx = dict(extra or {})
     if not sea:
         ctx['dug'] = g.dug(loc) and g.tside(loc) == ds
+        ctx.update(battle_effects(g, loc, by_nation(g, loc, att_side), by_nation(g, loc, ds), extra))
         ctx['barrage'] = sum(k for (n, u), k in g.units[loc].items()
                              if u == 'art' and k > 0 and g.sideof(n) == att_side and 'barrage' in g.tech[n])
     A, D = profile(att, dfn, ctx)
@@ -368,7 +381,7 @@ def resolve_land(g, tid, att_side, extra=None):
     return False
 
 
-def capture(g, tid, side):
+def capture(g, tid, side, given_up=False):
     """§6.4/§10: a territory changes hands. Liberated land goes back to its first owner."""
     D = g.D
     prev = g.owner[tid]; orig = g.orig[tid]
@@ -390,7 +403,8 @@ def capture(g, tid, side):
     # §11.1: −3 when a nation loses its own capital, −2 when it loses a victory city it
     # held, +1 for the nation that takes a victory city.
     mr = D.rules['morale']
-    if prev in g.morale:
+    if given_up and t['vc'] and with_effect(g, prev, 'no-morale-if-given-up'): pass   # §13
+    elif prev in g.morale:
         if D.nat[prev].get('capital') == tid: g.morale[prev] += mr['lostCapital']
         elif t['vc']: g.morale[prev] += mr['lostVc']
     if new in g.morale and t['vc']:
@@ -433,6 +447,133 @@ def remove_nation(g, n, cede=None):
                     dest = [x for x in D.terr[tid]['neighbours'] if g.tside(x) == s and x not in g.contested]
                     g.units[tid][(m, u)] = 0
                     if dest: g.add(dest[0], m, u, k)
+
+
+# ─────────────────────────────── 4b. The generals (§13) ───────────────────────────────
+def working(g, n):
+    """The nation's general, if his effect works now (as generals.js)."""
+    c = g.D.gen.get(g.general.get(n))
+    if not c or not g.active(n) or ('until' in c and g.t > g.D.T(c['until'])): return None
+    return c
+
+
+def with_effect(g, n, kind):
+    c = working(g, n)
+    return c if c and c['effect']['kind'] == kind else None
+
+
+def appoint(g, cid):
+    c = g.D.gen[cid]; n = c['nation']
+    g.general[n] = cid; g.log(f"{n}: {cid} takes command")
+    if c['effect']['kind'] == 'morale-now' and n in g.morale:
+        g.morale[n] = min(g.D.rules['morale']['max'], g.morale[n] + c['effect']['morale'])
+
+
+def stamp(g, limit):
+    return ('t', g.t) if limit == 'turn' else g.D.turns[g.t][:4] if limit == 'year' else 'once'
+
+
+def used_up(g, c): return g.gen_used.get(c['id']) == stamp(g, c['effect']['limit'])
+
+
+def by_nation(g, loc, side):
+    out = {}
+    for (n, u), k in g.units[loc].items():
+        if k > 0 and u in LAND and g.sideof(n) == side and g.active(n): out.setdefault(n, Counter())[u] += k
+    return out
+
+
+def applies_at(c, tid): return tid in c['effect'].get('at', [tid])
+
+
+def battle_effects(g, tid, att, dfn, battle=None):
+    """What the generals change in a land battle (generals.js battleEffects)."""
+    out = {}
+    for n in att:
+        c = working(g, n)
+        if not c or not applies_at(c, tid): continue
+        e = c['effect']
+        if e['kind'] == 'infantry' and att[n]['inf'] and \
+                ('with' not in e or sum(att.get(e['with']['nation'], {}).values()) >= e['with']['pieces']):
+            out['inf_on2'] = out.get('inf_on2', 0) + att[n]['inf']
+        if e['kind'] == 'gun-cancels': out['extra_cancel'] = att[n]['art'] * e['extra']
+    for cid in ((battle or {}).get('orders') or {}).values():
+        e = g.D.gen[cid]['effect']
+        if e.get('infantry'): out['all_inf_on2'] = True
+        if e.get('trenches'): out['no_trenches'] = True
+        if e.get('secondRound'): out['second_round'] = True
+    for n in dfn:
+        if with_effect(g, n, 'steady'): out['steady'] = out.get('steady', 0) + dfn[n]['inf']
+    o = g.owner[tid]
+    if g.orig[tid] == o and with_effect(g, o, 'deep-trenches'): out['deep'] = True
+    if (battle or {}).get('landing') and with_effect(g, o, 'bombard'): out['bombard_on'] = g.D.gen[g.general[o]]['effect']['on']
+    return out
+
+
+def second_round(g, tid, extra):
+    """Haig: is a second round fought now? Pays its morale."""
+    for n, cid in (extra.get('orders') or {}).items():
+        sr = g.D.gen[cid]['effect'].get('secondRound')
+        if sr and any(k > 0 for (m, u), k in g.units[tid].items() if m == n):
+            g.morale[n] += sr['morale']; return True
+    return False
+
+
+def attack_failed(g, tid, side, who, extra):
+    """The attack didn't take the territory this turn: what its generals pay."""
+    cards = [g.D.gen[c] for c in (extra.get('orders') or {}).values()]
+    for n in who:
+        c = working(g, n)
+        if c and c['effect']['kind'] != 'order' and 'fail' in c['effect'] and applies_at(c, tid): cards.append(c)
+    for c in cards:
+        f = c['effect'].get('fail', {}); n = c['nation']
+        if 'morale' in f: g.morale[n] += f['morale']
+        if 'mutiny' in f: start_mutiny(g)
+        if 'infantry' in f and g.units[tid][(n, 'inf')] > 0:
+            g.units[tid][(n, 'inf')] -= 1; g.lost[n] += 1; g.lost_total[n] += 1; g.lost_attacking[n] += 1
+    if tid in g.contested and sum(k for u, k in g.land(tid, side).items() if u != 'air') == 0:
+        g.contested.pop(tid, None)
+        for (n, u), k in list(g.units[tid].items()):
+            if g.sideof(n) == side and k: g.units[tid][(n, u)] = 0
+
+
+def start_mutiny(g):
+    if g.mutiny_turn == g.t + 1: return
+    g.mutiny_turn = g.t + 1; g.fired.setdefault('mutinies', g.t); g.mutinies = getattr(g, 'mutinies', 0) + 1
+
+
+def may_attack(g, n, tid):
+    """Pétain: only so many new attacks a turn."""
+    c = with_effect(g, n, 'deep-trenches')
+    if not c or tid in g.contested: return True
+    return tid in g.new_attacks[n] or len(g.new_attacks[n]) < c['effect']['newAttacks']
+
+
+def bleed(g):
+    """Falkenhayn: checked with the turn's losses, before they are cleared."""
+    for n in g.D.nat:
+        c = with_effect(g, n, 'bleed')
+        if not c or used_up(g, c): continue
+        e = c['effect']
+        if g.lost[e['target']] >= e['pieces'] and g.active(e['target']):
+            g.gen_used[c['id']] = stamp(g, e['limit']); g.morale[e['target']] += e['morale']
+            g.fired.setdefault('bleed', g.t)
+
+
+def general_events(g):
+    """First generals take over by themselves; then the telegrams (the computer's answers)."""
+    D = g.D
+    for c in D.generals['generals']:
+        if c.get('from', 'start') != 'start' and g.t >= D.T(c['from']) and g.active(c['nation']) \
+                and c['nation'] not in g.general: appoint(g, c['id'])
+    for o in D.generals['offers']:
+        n = o['nation']
+        if g.t != D.T(o['from']) or not g.active(n): continue
+        if all(x == g.general.get(n) for x in o['options']): continue
+        ins = D.ai['plan']['generals']['instead'].get(o['id'])
+        ans = ins['choose'] if ins and g.morale[n] <= ins['moraleAtMost'] else o['historical']
+        ans = D.force.get(o['id'], ans)
+        if ans != 'keep': appoint(g, ans)
 
 
 # ───────────────────────────────── 5. Events (§9) ─────────────────────────────────
@@ -502,6 +643,7 @@ def start_of_turn_events(g):
     e = E['kaisers-battle']
     if in_window(g, e) and 'rus' in g.out and g.active('ger'):
         g.treasury['ger'] += e['pp']; g.kaiser = True; g.fired['kaisers-battle'] = now
+    general_events(g)
     # §11 war-weariness from Autumn 1917.
     mr = D.rules['morale']
     if now >= D.T(mr['wearinessFrom']):
@@ -761,7 +903,7 @@ def sources_for(g, target, side, avail):
     return out
 
 
-def board_odds(g, tid, side, dfn, take):
+def board_odds(g, tid, side, dfn, take, orders=None, turns=3):
     """The odds the battle board would show (§7): dug in, the guns with the creeping
     barrage, and no further ahead than the armistice. 'take' is a list of (source,
     (nation, unit)) on top of the pieces already there. Returns (p, aloss, dloss, size)."""
@@ -772,7 +914,73 @@ def board_odds(g, tid, side, dfn, take):
         force[u] += 1
         if u == 'art' and 'barrage' in g.tech[n]: barrage += 1
     ctx = {'dug': g.dug(tid) and g.tside(tid) == g.other(side), 'barrage': barrage}
-    return estimate(force, dfn, ctx, g.cost, min(3, turns_left(g))) + (sum(force.values()),)
+    att = by_nation(g, tid, side)
+    for _, (n, u) in take: att.setdefault(n, Counter())[u] += 1
+    ctx.update(battle_effects(g, tid, att, by_nation(g, tid, g.other(side)), {'orders': orders}))
+    return estimate(force, dfn, ctx, g.cost, min(turns, turns_left(g))) + (sum(force.values()),)
+
+
+def chance_now(g, tid, side):
+    """The chance of taking a battle this turn as it stands."""
+    return board_odds(g, tid, side, g.land(tid, g.other(side)), (), {}, 1)[0]
+
+
+def order_worth(g, tid, side, n, take=(), starting=False):
+    """What n's general's unused order is worth in this battle this turn (ai.js orderWorth)."""
+    c = with_effect(g, n, 'order')
+    if not c or used_up(g, c): return 0
+    want = g.D.ai['plan']['generals']['orders'][c['id']]
+    if g.morale[n] < want['morale']: return 0
+    dfn = g.land(tid, g.other(side))
+    p0, al0, _, _ = board_odds(g, tid, side, dfn, take, {}, 1)
+    p, al, _, _ = board_odds(g, tid, side, dfn, take, {n: c['id']}, 1)
+    need = want.get('startChance', want['chance']) if starting else want['chance']
+    if p < need or (p - p0 < want['gain'] and al0 - al < want['saves']): return 0
+    return p - p0 + (al0 - al) / 20
+
+
+def order_worth_it(g, tid, side, take):
+    return any(order_worth(g, tid, side, n, take, True) > 0 for n in {p[0] for _, p in take})
+
+
+def cant_afford(g, n, tid):
+    """Low on morale, and its general pays morale for a failed attack here (§13)."""
+    c = working(g, n)
+    e = c['effect'] if c else {}
+    return bool(e.get('kind') != 'order' and 'morale' in e.get('fail', {}) and tid in e['at']
+                and g.morale[n] <= g.D.ai['plan']['generals']['failMorale'])
+
+
+def ai_orders(g, side, battles):
+    """§13 each general's order goes to the battle where it raises the chance most."""
+    for n in g.D.majors:
+        if g.sideof(n) != side: continue
+        c = with_effect(g, n, 'order')
+        if not c or used_up(g, c): continue
+        best = None
+        for t in battles:
+            mine = by_nation(g, t, side).get(n)
+            if not mine or (c['effect'].get('infantry') and not mine['inf']) or not g.nland(t, g.other(side)): continue
+            v = order_worth(g, t, side, n)
+            if v > 0 and (best is None or v > best[0]): best = (v, t)
+        if best:
+            battles[best[1]].setdefault('orders', {})[n] = c['id']
+            g.gen_used[c['id']] = stamp(g, c['effect']['limit'])
+            g.fired.setdefault('order-' + c['id'], g.t)
+
+
+def ai_give_up(g, side):
+    """§13 give up a city that is about to fall, when its general makes that free."""
+    for t in list(g.contested):
+        if g.tside(t) != side or not g.D.terr[t]['vc'] or not with_effect(g, g.owner[t], 'no-morale-if-given-up'): continue
+        back = [m for m in g.D.terr[t]['neighbours'] if g.tside(m) == side and m not in g.contested]
+        if not back or not g.nland(t, side) or chance_now(g, t, g.other(side)) < g.D.ai['plan']['generals']['giveUpAt']: continue
+        if any(g.locked[(t, n, u)] for (n, u) in g.units[t]): continue
+        back.sort(key=lambda m: g.nland(m, side) - garrison(g, m, side))
+        for (n, u), k in list(g.units[t].items()):
+            if g.sideof(n) == side and k and u in LAND:
+                g.units[t][(n, u)] = 0; g.add(back[0], n, u, k); g.locked[(back[0], n, u)] += k
+        g.log(f"{side} gives up {t}")
 
 
 def ai_attacks(g, side):
@@ -785,7 +993,9 @@ def ai_attacks(g, side):
     for tid, s in list(g.contested.items()):
         if s != side: continue
         p, al, dl, _ = board_odds(g, tid, side, g.land(tid, en), [])
-        if p < 0.12 and dl < al * 0.9 and not last_move(g, side):
+        tired = any(cant_afford(g, n, tid) for n in by_nation(g, tid, side)) \
+            and chance_now(g, tid, side) < D.ai['plan']['generals']['failChance']
+        if ((p < 0.12 and dl < al * 0.9) or tired) and not last_move(g, side):
             back = [m for m in D.terr[tid]['neighbours'] if g.tside(m) == side and m not in g.contested]
             if back:       # to the neighbour that needs the men most
                 back.sort(key=lambda m: g.nland(m, side) - garrison(g, m, side))
@@ -816,6 +1026,7 @@ def ai_attacks(g, side):
             if not cand: continue
             s, p = min(cand, key=lambda sp: cost[sp[1][1]])   # walk in with one piece
             commit(g, tid, side, [(s, p)], used); battles.setdefault(tid, {}); continue
+        cand = [(s, p) for s, p in cand if may_attack(g, p[0], tid) and (not cant_afford(g, p[0], tid) or last_move(g, side))]
         # add guns first, then tanks, infantry and cavalry, until the odds are good
         order = {'art': 0, 'tank': 1, 'inf': 2, 'air': 3, 'cav': 4}
         cand.sort(key=lambda sp: order[sp[1][1]])
@@ -831,7 +1042,7 @@ def ai_attacks(g, side):
         grind = dl > al * 1.1 and w >= 1.5 and size >= sum(dfn.values())
         need_p = lvl['minChance'] + (0.25 if w < 1 else 0)
         last_chance = last_move(g, side) and p >= A['lastMoveAtLeast']
-        if p >= need_p or last_chance or grind or (tid in battles and p >= 0.08):
+        if p >= need_p or last_chance or grind or (tid in battles and p >= 0.08) or order_worth_it(g, tid, side, take):
             commit(g, tid, side, take, used); battles.setdefault(tid, {})
     # 3. Amphibious landings (§4 transports; Gallipoli from Spring 1915).
     if side == 'entente': landings(g, battles)
@@ -842,8 +1053,12 @@ def ai_attacks(g, side):
     for tid, extra in battles.items():
         if g.nland(tid, side) == 0: continue
         if g.nland(tid, en) == 0 and not g.stack(tid, en)['air']:
-            capture(g, tid, side); continue
-        resolve_land(g, tid, side, extra)
+            capture(g, tid, side, given_up=True); continue
+        who = list(by_nation(g, tid, side))
+        took = resolve_land(g, tid, side, extra)
+        if not took and tid in g.contested and second_round(g, tid, extra):
+            took = resolve_land(g, tid, side, dict(extra, bombard=0))
+        if not took: attack_failed(g, tid, side, who, extra)
     return battles
 
 
@@ -852,6 +1067,7 @@ def commit(g, tid, side, take, used):
         used[(s, (n, u))] += 1
         g.last_src[tid] = s
         if g.units[s][(n, u)] > 0:
+            if g.nland(tid, g.other(side)) and tid not in g.contested: g.new_attacks[n].add(tid)
             g.units[s][(n, u)] -= 1; g.add(tid, n, u)
             g.locked[(tid, n, u)] += 1
 
@@ -859,6 +1075,7 @@ def commit(g, tid, side, take, used):
 def assign_specials(g, side, battles):
     D = g.D; en = g.other(side)
     if not battles: return
+    ai_orders(g, side, battles)
     def size(tid, n):
         return sum(k for (m, u), k in g.units[tid].items() if m == n and u == 'inf')
     if side == 'cp' and ('stormtroopers' in g.tech['ger'] or g.kaiser):
@@ -893,16 +1110,17 @@ def landings(g, battles):
         best = None
         for tid in tgts:
             pieces = []
-            for pt in ports: pieces += [(pt, p) for p in surplus(g, pt, 'entente')]
+            for pt in ports: pieces += [(pt, p) for p in surplus(g, pt, 'entente') if may_attack(g, p[0], tid)]
             pieces = pieces[:cap]
             if not pieces: continue
             force = Counter(p[1] for _, p in pieces)
             bomb = g.stack(sea, 'entente', ('dn',))['dn']
-            p, al, dl = estimate(force, g.land(tid, 'cp'), {'dug': g.dug(tid), 'landing': True, 'bombard': bomb}, g.cost, rounds=1)
+            lim = with_effect(g, g.owner[tid], 'bombard'); on = lim['effect']['on'] if lim else 3   # §13
+            p, al, dl = estimate(force, g.land(tid, 'cp'), {'dug': g.dug(tid), 'landing': True, 'bombard': bomb, 'bombard_on': on}, g.cost, rounds=1)
             p3, _, _ = estimate(force, g.land(tid, 'cp'), {'dug': g.dug(tid)}, g.cost)
             p = max(p, 0.7 * p3)
             sc = p * value(g, tid, 'entente')
-            need = 0.3 if g.opening['entente']['id'] == 'periphery' else 0.5
+            L = g.D.ai['plan']['landings']; need = L['need'] if g.opening['entente']['id'] == 'periphery' else L['needOthers']
             if p >= need and (best is None or sc > best[0]): best = (sc, tid, pieces)
         if best:
             _, tid, pieces = best
@@ -914,28 +1132,32 @@ def landings(g, battles):
 def ai_moves(g, side):
     """§6.2 other moves: rail up to 4 pieces a nation, then step pieces toward the front."""
     D = g.D
+    ai_give_up(g, side)
     own = [t for t in D.terr if g.tside(t) == side and t not in g.contested]
     need = {}
     for t in own:
         f = D.terr[t]['front']; w = weight(g, side, f if f != 'home' else 'west')
         need[t] = garrison(g, t, side) + (int(2 * w) if g.frontier(t, side) else 0)
     for t, s in g.contested.items():   # hold the battles we defend
-        if g.tside(t) == side: need[t] = g.nland(t, g.other(side)) + 1
+        if g.tside(t) == side and g.nland(t, side): need[t] = g.nland(t, g.other(side)) + 1
     def movable(t):
         return [(n, u) for (n, u), k in g.units[t].items() if u in LAND and k > 0 and g.sideof(n) == side
                 and g.active(n) for _ in range(k - g.locked[(t, n, u)])]
     have = {t: g.nland(t, side) for t in need}
     # Rail (§6.2): within own connected land, any distance, 4 pieces per nation.
-    rail_left = Counter({n: D.rules['rail']['unitsPerNation'] for n in D.nat})
-    deficits = sorted([t for t in need if have[t] < need[t] and t not in g.contested],
+    rail_left = Counter({n: (with_effect(g, n, 'rail') or {'effect': {'units': D.rules['rail']['unitsPerNation']}})['effect']['units'] for n in D.nat})
+    def into_battle(t):   # §13 Joffre: French pieces by rail into a battle France defends
+        return bool(with_effect(g, g.owner[t], 'rail-into-battle'))
+    deficits = sorted([t for t in need if have[t] < need[t] and (t not in g.contested or into_battle(t))],
                       key=lambda t: need[t] - have[t], reverse=True)
     for dst in deficits:
-        reach = connected(g, dst, side)
+        only = g.owner[dst] if dst in g.contested else None
+        reach = [t for t in connected(g, dst, side) if t not in g.contested]
         donors = sorted([t for t in sorted(reach) if t in need and have[t] > need[t]], key=lambda t: have[t] - need[t], reverse=True)
         for src in donors:
             for (n, u) in movable(src):
                 if have[dst] >= need[dst] or have[src] <= need[src]: break
-                if rail_left[n] <= 0: continue
+                if rail_left[n] <= 0 or (only and n != only): continue
                 g.units[src][(n, u)] -= 1; g.add(dst, n, u); g.locked[(dst, n, u)] += 1
                 rail_left[n] -= 1; have[src] -= 1; have[dst] += 1
     # Steps: pieces with nothing to do walk one territory toward the nearest need.
@@ -1059,7 +1281,7 @@ def collect_income(g, side):
 
 def side_turn(g, side):
     g.phase = 2 * g.t + (0 if side == 'cp' else 1)
-    g.locked = Counter(); g.sea_battles = []
+    g.locked = Counter(); g.sea_battles = []; g.new_attacks = defaultdict(set)
     if side == 'cp': start_of_turn_events(g)
     if g.result: return
     ai_research(g, side)
@@ -1069,8 +1291,11 @@ def side_turn(g, side):
     ai_attacks(g, side)
     if side == 'entente' and g.t >= g.D.T(g.D.ev['mutinies']['from']):
         if g.lost_attacking['fra'] - fra_before >= g.D.ev['mutinies']['unitsLostAttacking']:
-            g.mutiny_turn = g.t + 1; g.fired.setdefault('mutinies', g.t); g.mutinies = getattr(g, 'mutinies', 0) + 1
+            start_mutiny(g)
     ai_moves(g, side)
+    # §6.4 a city given up falls to the attackers still there
+    for tid, att in list(g.contested.items()):
+        if att != side and g.nland(tid, side) == 0 and g.nland(tid, att) > 0: capture(g, tid, att, given_up=True)
     place(g, side, buys)
     repair(g, side)
     collect_income(g, side)
@@ -1105,6 +1330,7 @@ def end_of_turn(g):
     for n, k in g.lost.items():
         if n in g.morale and k >= mr['heavyLosses']['units'] and g.active(n):
             g.morale[n] += mr['heavyLosses']['change']
+    bleed(g)
     g.lost = Counter()
     check_morale(g)
     for tid, t in D.terr.items():
@@ -1307,6 +1533,7 @@ PAR_METRICS = [
     ('Russia leaves the war', lambda g, D: 'revolution-october' in g.fired or 'collapse-rus' in g.fired),
     ("The Kaiser's battle", lambda g, D: 'kaisers-battle' in g.fired),
     ('French mutinies', lambda g, D: 'mutinies' in g.fired),
+    ('Italy collapses', lambda g, D: 'collapse-ita' in g.fired),
     ('High Seas Fleet sorties', lambda g, D: 'jutland' in g.fired),
     ('Austria-Hungary collapses', lambda g, D: 'collapse-aut' in g.fired),
     ('Ottoman Empire collapses', lambda g, D: 'collapse-ott' in g.fired),

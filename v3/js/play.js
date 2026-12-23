@@ -131,7 +131,7 @@ export function modesFor(s, D, loc) {
     if (E.friendly(s, loc, side) && !(loc in s.contested)) out.push('attack');
   } else {
     if (E.friendly(s, loc, side)) out.push('move');
-    if (E.railTargets(s, D, loc).length && sideNations(s, D).some((n) => E.railLeft(s, D, n) > 0)) out.push('rail');
+    if (sideNations(s, D).some((n) => E.railLeft(s, D, n) > 0 && E.railTargets(s, D, loc, n).length)) out.push('rail');
   }
   const t = D.terr[loc];
   if (t.port && E.tside(s, loc) === side && !(loc in s.contested)) {
@@ -164,7 +164,7 @@ export function targetsFor(s, D, from, picks, mode) {
   const meet = (lists) => lists.reduce((a, b) => a.filter((x) => b.includes(x)));
   if (mode === 'attack') cands = meet(ps.map((p) => E.attackTargets(s, D, from, p.unit)));
   else if (mode === 'move') cands = meet(ps.map((p) => E.moveTargets(s, D, from, p.unit)));
-  else if (mode === 'rail') cands = E.railTargets(s, D, from);
+  else if (mode === 'rail') cands = meet(ps.map((p) => E.railTargets(s, D, from, p.nation)));
   else if (mode === 'sea') cands = meet(ps.map((p) => E.seaTargets(s, D, from, p.unit)));
   else if (mode.startsWith('land:')) cands = D.terrIds.filter((t) => t !== from && D.terr[t].seas.includes(mode.slice(5)));
   else if (mode === 'withdraw') cands = D.terr[from].neighbours;
@@ -197,8 +197,8 @@ export function pickLimit(s, D, mode, piece) {
   return piece.free;
 }
 
-// The other things a player can do at a place in the attack step: gas, stormtroopers
-// and attacking ships. Each is { id, label, apply(s) } and only listed when it's legal.
+// The other things a player can do at a place in the attack step: gas, stormtroopers,
+// a general's order and attacking ships. Each is { id, label, detail, apply(s) } and only listed when it's legal.
 export function specials(s, D, loc) {
   if (s.step !== 'attack') return [];
   const out = [];
@@ -208,12 +208,60 @@ export function specials(s, D, loc) {
     for (const n of sideNations(s, D)) {
       out.push({ id: 'gas:' + n, label: `Use ${D.nat[n].adjective} gas here`, apply: (x) => E.useGas(x, D, loc, n) });
       out.push({ id: 'storm:' + n, label: `${D.nat[n].adjective} stormtroopers here`, apply: (x) => E.useStorm(x, D, loc, n) });
+      const g = E.working(s, D, n);
+      if (g && g.effect.kind === 'order') out.push({ id: 'order:' + n, label: `Give ${g.name}'s order here`, detail: g.battle, apply: (x) => E.giveOrder(x, D, loc, n) });
     }
   }
   return out.filter((o) => {
     if (o.id === 'seabattle' && s.seaBattles.includes(loc)) return false;
-    try { o.apply(s); return true; } catch { return false; }
+    try {
+      const after = o.apply(s);
+      if (!isSea(D, loc)) o.odds = oddsChange(s, after, D, loc);
+      return true;
+    } catch { return false; }
   });
+}
+
+// What an order, gas or stormtroopers would do to a battle this turn: the chance of
+// taking it, and the hits the enemy is expected to score (only what changes).
+function oddsChange(before, after, D, loc) {
+  const at = (x) => E.battleOdds(x, D, loc, E.land(x, loc, x.side), battleExtras(x, loc));
+  const [a, b] = [at(before), at(after)];
+  const pct = (o) => `${Math.round(100 * o.thisTurn)}%`;
+  const three = (o) => `${Math.round(100 * o.withinThree)}%`;
+  const hits = (o) => o.expectedHitsAgainst.toFixed(1);
+  const out = [];
+  if (pct(a) !== pct(b)) out.push(`Chance of taking it this turn: ${pct(a)} → ${pct(b)}.`);
+  if (three(a) !== three(b)) out.push(`Within 3 turns: ${three(a)} → ${three(b)}.`);
+  if (hits(a) !== hits(b)) out.push(`Hits they score on you: ${hits(a)} → ${hits(b)}.`);
+  return out.join(' ') || 'It would change nothing here this turn.';
+}
+
+// A battle the player has set up in the attack step: its odds in words, or null.
+export function battleNow(s, D, loc) {
+  if (s.step !== 'attack' || !s.battles[loc] || !E.nland(s, loc, E.other(s.side)) || !E.nland(s, loc, s.side)) return null;
+  return { ...oddsWords(s, D, loc), ordered: Object.values(s.battles[loc].orders || {}).map((id) => D.gen[id].name) };
+}
+
+// ---------------------------------------------------------------- the generals (§13)
+
+// The answers on a telegram as { id, name, effect }. A telegram offering a general says
+// what each man does, the one in command too.
+export function choiceOptions(s, D, e) {
+  if (e.kind !== 'general-offer') return e.options;
+  const now = E.generalOf(s, D, e.nation);
+  return e.options.filter((o) => !now || o.id !== now.id).map((o) => {
+    if (o.id !== 'keep') return { id: o.id, name: `Appoint ${D.gen[o.id].name}`, effect: generalText(s, D, D.gen[o.id]) };
+    return { id: 'keep', name: `Keep ${now.name}`, effect: generalText(s, D, now) };
+  });
+}
+
+// "One more push. Once a turn, …", or what is left of him once his effect is over.
+export function generalText(s, D, g) {
+  const mine = E.generalOf(s, D, g.nation) === g;
+  const over = mine && (!E.working(s, D, g.nation) || g.effect.kind === 'morale-now' || (g.effect.limit === 'once' && E.usedUp(s, D, g)));
+  if (over && g.spent) return `${g.card}. ${g.spent}`;
+  return `${g.card}. ${g.text}${mine && g.spent && g.effect.limit && E.usedUp(s, D, g) ? ' ' + g.spent : ''}`;
 }
 
 // ---------------------------------------------------------------- placing
@@ -293,14 +341,31 @@ export function reportText(rep, D) {
     captured: ` ${name} falls.`, repulsed: ' The attack fails.', contested: ' The battle goes on.',
     cleared: ' The enemy ships are gone.', 'goes on': ' The fleets fight on.',
   }[rep.outcome];
-  return t + (how || '');
+  const g = rep.again && D.gen[rep.again];
+  if (g) return `${t} ${g.name} orders a second round. ${D.nat[g.nation].name} loses ${-g.effect.secondRound.morale} morale.`;
+  if (rep.twoRounds) t += ` That was two rounds, on ${D.gen[rep.twoRounds].name}'s order.`;
+  return t + (how || '') + (rep.notes || []).map((x) => ' ' + x).join('');
+}
+
+// Two rounds of one battle in a turn (Haig, §13) told as one: the losses added up, and
+// how the second one ended.
+export function mergeRounds(reps) {
+  const out = [];
+  const add = (a, b) => { const c = { ...a }; for (const [u, k] of Object.entries(b)) c[u] = (c[u] || 0) + k; return c; };
+  for (const r of reps) {
+    const first = r.round === 2 ? out.findIndex((x) => x.loc === r.loc && x.again) : -1;
+    if (first < 0) { out.push(r); continue; }
+    const a = out[first];
+    out[first] = { ...r, twoRounds: a.again, attackerLost: add(a.attackerLost, r.attackerLost), defenderLost: add(a.defenderLost, r.defenderLost) };
+  }
+  return out;
 }
 
 // The report after the computer's turn, for the player it was up against: a headline
 // that adds it up, then what happened without saying anything twice (a territory taken
 // in a battle is told by its battle line). Returns { summary, lines }. lines: the log since the player last looked.
 export function turnReport(s, D, lines) {
-  const reps = s.lastReports || [];
+  const reps = mergeRounds(s.lastReports || []);
   const land = reps.filter((r) => D.terr[r.loc]);
   const sum = (o) => Object.entries(o).reduce((a, [u, k]) => a + (u === 'dn-damaged' ? 0 : k), 0);
   let summary = '';
@@ -366,6 +431,16 @@ export function battleExtras(s, to) {
 
 // The odds of an attack, after the move 'after' (the state with the pieces moved in):
 // lines in words for the preview sheet.
+// How many of the dug-in infantry still defend on 3 once your guns have fired.
+function trenchWords(o) {
+  const inf = o.defender.filter((e) => e.u === 'inf');
+  const all = Math.round(inf.reduce((a, e) => a + e.n, 0));
+  const on3 = Math.round(inf.filter((e) => e.on === 3).reduce((a, e) => a + e.n, 0));
+  if (on3 === all) return 'Dug in: their infantry defend on 3.';
+  if (!on3) return 'Dug in, but your guns cancel their trenches.';
+  return `Dug in: ${on3} of their ${all} infantry defend on 3. Your guns cancel it for the rest.`;
+}
+
 export function oddsWords(after, D, to) {
   const side = after.side;
   const attacking = E.land(after, to, side);
@@ -377,9 +452,10 @@ export function oddsWords(after, D, to) {
     const ex = battleExtras(after, to);
     if ((attacking.tank || 0) > 0) notes.push('Your tanks ignore the trenches.');
     else if (ex.gas) notes.push('Gas: the trenches don\'t count.');
-    else notes.push('Dug in: their infantry defend on 3, less one for each of your guns.');
+    else if (!o.noTrenches) notes.push(trenchWords(o));
   }
   if (battleExtras(after, to).storm) notes.push('Stormtroopers: your infantry hit on 2.');
+  for (const id of o.generals) notes.push(D.gen[id].battle);
   return {
     you: list(o.attacker), them: list(o.defender),
     hits: `${o.expectedHits.toFixed(1)} hits expected · they score ${o.expectedHitsAgainst.toFixed(1)}`,

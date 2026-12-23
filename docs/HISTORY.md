@@ -133,6 +133,15 @@ disagree, the range is given. Game values derived from them are tagged [balanced
   - Insisted that the Americans fight as an independent army rather than being fed into
     Allied units.
   - The words "Lafayette, we are here" were his aide Colonel Stanton's, on 4 July 1917.
+- **The rest of Europe's generals** (V3; sources in G5-PLAN.md):
+  - **Conrad** ran Austria-Hungary's army until **Arz** replaced him on 1 March 1917.
+  - **Enver Pasha** led the attack at Sarıkamış, winter 1914–15, and lost most of his army.
+  - **Liman von Sanders** was given the Fifth Army at Gallipoli in March 1915.
+  - **Grand Duke Nicholas** commanded Russia's armies through the Great Retreat of 1915.
+  - **Brusilov** took over the Southwestern Front in March 1916 and attacked in June with
+    short, surprise bombardments on a wide front.
+  - **Cadorna** fought the battles of the Isonzo; **Diaz** replaced him on 9 November
+    1917, after Caporetto.
 
 ## Why defending was stronger
 - **Trenches:**

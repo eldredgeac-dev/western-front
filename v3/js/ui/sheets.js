@@ -30,7 +30,7 @@ export function choiceSheet(s, D) {
     <div class="subject">${esc(e.title.toUpperCase())}</div>
     <p>${esc(e.text)}</p>
     <p class="to">${esc(D.nat[e.chooser].name.toUpperCase())} MUST CHOOSE. STOP.</p></div>
-    <div class="choice">${e.options.map((o) => `<button data-act="answer" data-id="${o.id}"><b>${esc(o.name)}</b><small>${esc(o.effect)}</small></button>`).join('')}</div>`;
+    <div class="choice">${P.choiceOptions(s, D, e).map((o) => `<button data-act="answer" data-id="${o.id}"><b>${esc(o.name)}</b><small>${esc(o.effect)}</small></button>`).join('')}</div>`;
 }
 
 // ---------------------------------------------------------------- research
@@ -101,6 +101,14 @@ export function buySheet(s, D, nation, orders = {}) {
 
 // ---------------------------------------------------------------- a place and its pieces
 // sel: { loc, mode, picks: { 'nation:unit': count } }
+// Gas, stormtroopers, a general's order or attacking ships, each with its price and odds.
+function specialButtons(specials) {
+  return specials.map((sp) => {
+    const more = [sp.detail, sp.odds].filter(Boolean).map((t) => `<small>${esc(t)}</small>`).join('');
+    return `<div class="choice"><button data-act="special" data-id="${sp.id}"><b>${esc(sp.label)}</b>${more}</button></div>`;
+  }).join('');
+}
+
 export function placeSheet(s, D, sel, specials, targets) {
   const loc = sel.loc;
   const sea = P.isSea(D, loc);
@@ -112,6 +120,13 @@ export function placeSheet(s, D, sel, specials, targets) {
     const flags = [t.capital && 'capital', t.vc && 'victory city', t.port && 'port'].filter(Boolean);
     const status = loc in s.contested ? ' · <b>battle goes on</b>' : E.dug(s, loc) ? ' · dug in' : '';
     h += `<p class="muted">${esc(D.nat[owner].name)}${E.active(s, owner) ? '' : ' (not in the war)'} · ${t.pp} PP${flags.length ? ' · ' + flags.join(', ') : ''}${status}</p>`;
+  }
+  // An attack set up here comes first: its odds, and what could still be added to it.
+  const now = P.battleNow(s, D, loc);
+  if (now) {
+    for (const g of now.ordered) h += `<p class="ordered">Order given: ${esc(g)}. Undo takes it back.</p>`;
+    h += `<p class="odds">${esc(now.chance)}</p>${specialButtons(specials)}`;
+    h += now.notes.map((t) => `<p class="muted">${esc(t)}</p>`).join('');
   }
   // Every piece here, both sides.
   const all = P.stacksAt(s, loc);
@@ -140,7 +155,7 @@ export function placeSheet(s, D, sel, specials, targets) {
     h += `<div class="modes"><button data-act="mode" data-id="withdraw" aria-pressed="${sel.mode === 'withdraw'}">Withdraw from this battle</button></div>`;
     if (sel.mode === 'withdraw') h += `<p class="muted">${targets.length ? 'Tap a glowing territory to withdraw to.' : 'There is nowhere to withdraw to.'}</p>`;
   }
-  for (const sp of specials) h += `<div class="modes"><button data-act="special" data-id="${sp.id}">${esc(sp.label)}</button></div>`;
+  if (!now) h += specialButtons(specials);
   const lockedHere = all.filter(([n, u, k]) => P.sideNations(s, D).includes(n) && !mine.some((m) => m.nation === n && m.unit === u));
   const listed = [...others.filter((x) => !lockedHere.includes(x))];
   if (lockedHere.length) h += `<p class="muted">Moved already: ${esc(lockedHere.map(([n, u, k]) => `${k} ${D.nat[n].adjective} ${P.TYPE_NAME[u]}`).join(', '))}.</p>`;
@@ -167,12 +182,13 @@ export function battleBoard(s, D, b) {
   if (b.stage === 'result' || !s.roll) return battleResult(s, D, b);
   const r = s.roll;
   const name = P.placeName(D, r.loc);
-  const done = s.reports.length;
+  const done = s.reports.filter((x) => !x.again).length;
   const all = done + (s.battleQueue ? s.battleQueue.length : 0);
   const rolling = b.stage === 'rolling';
   let h = `<div class="board ${rolling ? 'rolling' : ''}" data-act="skiproll">`;
   h += `<h2>${r.sea ? 'Sea battle' : 'Battle'}: ${esc(name)}</h2>`;
-  h += `<p class="muted">Battle ${done + 1} of ${all} · ${esc(P.sideName(D, r.attacker))} attacking${r.ctx.dug ? ' · dug in' : ''}${r.ctx.gas ? ' · gas' : ''}${r.ctx.storm ? ' · stormtroopers' : ''}</p>`;
+  h += `<p class="muted">Battle ${done + 1} of ${all} · ${esc(P.sideName(D, r.attacker))} attacking${r.round === 2 ? ' · <b>second round</b>' : ''}${r.ctx.dug ? ' · dug in' : ''}${r.ctx.gas ? ' · gas' : ''}${r.ctx.storm ? ' · stormtroopers' : ''}</p>`;
+  for (const id of r.ctx.generals || []) h += `<p class="muted">${esc(D.gen[id].battle)}</p>`;
   h += diceSide(D, P.sideName(D, r.attacker), r.A, r.ra, rolling, b.frame, 0, flagNation(s, r, r.attacker));
   h += diceSide(D, P.sideName(D, E.other(r.attacker)), r.Dp, r.rd, rolling, b.frame, 50, flagNation(s, r, E.other(r.attacker)));
   h += '</div>';
@@ -200,7 +216,7 @@ export function battleBoard(s, D, b) {
     }
     h += '</div>';
   } else {
-    h += `<div class="row spread"><p>No losses for you. ${esc(lossWords(pv.defenderLost, P.sideName(D, E.other(r.attacker))))}</p>
+    h += `<div class="row spread"><p>${r.ra.hits ? 'No losses for you. ' + esc(lossWords(pv.defenderLost, P.sideName(D, E.other(r.attacker)))) : 'No losses on either side.'}</p>
       <button class="primary" data-act="takelosses">Carry on</button></div>`;
   }
   return h + '</div>';
@@ -210,14 +226,14 @@ function battleResult(s, D, b) {
   let h = '<h2>Battles</h2>';
   if (s.roll) {
     if (b.last) h += `<p class="result">${esc(P.reportText(b.last, D))}</p>`;
-    return h + '<div class="row end"><button class="primary" data-act="nextbattle">Next battle ▸</button></div>';
+    return h + `<div class="row end"><button class="primary" data-act="nextbattle">${b.last?.again ? 'Second round' : 'Next battle'} ▸</button></div>`;
   }
   return h + battleList(s, D);
 }
 
 function battleList(s, D) {
   if (!s.reports.length) return '<p class="muted">No battles this turn.</p>';
-  return `<ul class="lines">${s.reports.map((r) => `<li>${esc(P.reportText(r, D))}</li>`).join('')}</ul>
+  return `<ul class="lines">${P.mergeRounds(s.reports).map((r) => `<li>${esc(P.reportText(r, D))}</li>`).join('')}</ul>
     <p class="muted">All battles fought. Tap ${esc(P.NEXT_LABEL.battles)} to move.</p>`;
 }
 
@@ -280,6 +296,12 @@ export function reportSheet(title, lines, summary = '') {
     <div class="row end stay"><button class="primary" data-act="close">Carry on</button></div>`;
 }
 
+// The general in command and what he does.
+function generalLine(s, D, n) {
+  const g = E.generalOf(s, D, n);
+  return g ? `<br><span class="general"><b>${esc(g.name)}.</b> ${esc(P.generalText(s, D, g))}</span>` : '';
+}
+
 export function nationsSheet(s, D) {
   let h = `<h2>The war</h2><p>${esc(E.scoreLine(s, D))}</p>`;
   for (const side of ['cp', 'entente']) {
@@ -289,7 +311,7 @@ export function nationsSheet(s, D) {
       if (s.out[n]) { h += `<li>${esc(D.nat[n].name)}: out of the war.</li>`; continue; }
       const m = s.morale[n];
       const bar = m === undefined ? '' : `<br><span class="gauge">morale <span class="bar"><i style="width:${m * 10}%"></i></span>${m} of 10</span>`;
-      h += `<li><b>${esc(D.nat[n].name)}</b>: ${s.treasury[n]} PP · income ${esc(P.incomeText(s, D, n))}${bar}</li>`;
+      h += `<li><b>${esc(D.nat[n].name)}</b>: ${s.treasury[n]} PP · income ${esc(P.incomeText(s, D, n))}${bar}${generalLine(s, D, n)}</li>`;
     }
     h += '</ul>';
   }

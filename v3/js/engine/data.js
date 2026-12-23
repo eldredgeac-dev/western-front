@@ -2,13 +2,13 @@
 // every engine function takes). D never changes during a game, so it is kept out of
 // the saved state: the state holds only what changes.
 //
-//   const D = indexData({ map, units, research, events, rules, nations, scenario, ai });
+//   const D = indexData({ map, units, research, events, rules, nations, scenario, generals, ai });
 
 // The data files the V3 engine needs, by the name indexData expects.
 export const DATA_FILES = {
   map: 'data/v3/map.json', units: 'data/v3/units.json', research: 'data/v3/research.json',
   events: 'data/v3/events.json', rules: 'data/v3/rules.json', nations: 'data/v3/nations.json',
-  scenario: 'data/v3/scenario-1914.json', ai: 'data/v3/ai.json',
+  scenario: 'data/v3/scenario-1914.json', generals: 'data/v3/generals.json', ai: 'data/v3/ai.json',
 };
 
 // Build a lookup { id: item } from a list of items that have an 'id'.
@@ -25,6 +25,16 @@ export async function loadData(loadJson) {
   return indexData(raw);
 }
 
+// The generals' arrivals and telegrams (§13) as events, checked after the others: first
+// the men who take over by themselves, then the offers.
+function generalEvents({ generals, offers }) {
+  const first = generals.filter((g) => g.from && g.from !== 'start')
+    .map((g) => ({ id: 'first-' + g.id, kind: 'first-general', from: g.from, nation: g.nation, general: g.id }));
+  const asked = offers.map((o) => ({ ...o, kind: 'general-offer', to: o.from, chooser: o.nation,
+    options: [...o.options, 'keep'].map((id) => ({ id })) }));
+  return [...first, ...asked];
+}
+
 export function indexData(raw) {
   const D = {
     raw,
@@ -35,12 +45,16 @@ export function indexData(raw) {
     nat: byId(raw.nations.nations),           // nations
     proj: byId(raw.research.projects),        // research projects
     ev: byId(raw.events.events),              // events
-    events: raw.events.events,                // events, in the order they are checked
+    events: [...raw.events.events, ...generalEvents(raw.generals)],   // in the order they are checked
+    generals: raw.generals.generals,          // the generals' cards (§13)
+    gen: byId(raw.generals.generals),
+    offers: raw.generals.offers,              // the telegrams that offer them
     fronts: raw.map.fronts.map((f) => f.id),
     turns: raw.rules.calendar.map((c) => c.id),
     cities: raw.rules.victory.cities,         // the victory cities (§11.3)
     straits: raw.map.straits || [],
   };
+  for (const e of D.events) D.ev[e.id] = e;
   D.terrIds = Object.keys(D.terr);
   D.seaIds = Object.keys(D.seas);
   D.natIds = Object.keys(D.nat);

@@ -1,18 +1,22 @@
 # G5-PLAN.md: the story layer (V3)
 
-**Status: Alex approved the generals on 23 December 2026, chosen by telegram, with three
-changes. Nothing here is built yet.** They move into RULES-V3.md §13 with the numbers the
-simulator settles on.
+**Status: G5a (the generals) is built (23 December 2026). G5b and G5c are not.** Alex
+approved the cards, chosen by telegram, with three changes. The rules as built are in
+RULES-V3.md §13; the tables below are the approved first ideas.
+
+**Two numbers changed when the simulator ran** (BALANCE-V3.md):
+- **Falkenhayn:** France must lose 8 pieces in a turn, not 3. At 3 it happened every year,
+  France collapsed in two thirds of wars and the Central Powers won about 70%.
+- **Liman:** warships hit on 2, not 3, instead of not firing at all. With no fire the
+  computer almost never landed at Gallipoli (2% of wars instead of 65%).
 
 **Alex's three changes** (already in the cards below):
 1. Enver: a failed attack in the Caucasus also loses 1 extra infantry (Sarikamish).
 2. Cadorna: a failed attack on Tyrol/Trieste costs Italy 1 morale.
 3. Sir John French: his bonus only works 1914-1915.
 
-**Still open: what "failed" means in 1 and 2.** In the engine an attack is "repulsed" only
-when every attacking ground piece is gone, so Enver would have no infantry left there to
-lose. Suggested: an attack has failed if it doesn't take the territory that turn (the same
-test as Conrad's and Nivelle's cards), including each turn a contested battle goes on.
+**What "failed" means** (Alex, 23 December 2026): an attack fails if it doesn't take the
+territory that turn.
 
 ## The plan: three pull requests, then Gate D
 | Part | What you get | Changes the rules? |
@@ -102,5 +106,7 @@ HISTORY.md, "Commanders".
 - The Grand Duke and the Great Retreat: https://en.wikipedia.org/wiki/Stavka_of_the_Supreme_Commander
 - Brusilov's methods: https://en.wikipedia.org/wiki/Brusilov_offensive
 - Haig, Nivelle and Pétain, dates: https://ww1.nam.ac.uk/timeline/robert-nivelle-appointed-french-commander-chief/
-- **Still to check in G5a:** the rifle fire at Mons and the rail moves before the Marne are
-  from general knowledge, not a source I looked up.
+- Rifle fire at Mons: https://en.wikipedia.org/wiki/Battle_of_Mons
+- Joffre's rail moves before the Marne: https://the-past.com/feature/miracle-on-the-marne/
+- The taxis carried few of the men (the card's name is a legend, its effect is the
+  trains): https://www.smithsonianmag.com/history/fleet-taxis-did-not-really-save-paris-germans-during-world-war-i-180952140/

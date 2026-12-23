@@ -43,6 +43,7 @@ export const METRICS = [
   ['Russia leaves the war', (s) => 'revolution-october' in s.fired || 'collapse-rus' in s.fired],
   ["The Kaiser's battle", (s) => 'kaisers-battle' in s.fired],
   ['French mutinies', (s) => 'mutinies' in s.fired],
+  ['Italy collapses', (s) => 'collapse-ita' in s.fired],
   ['High Seas Fleet sorties', (s) => 'jutland' in s.fired],
   ['Austria-Hungary collapses', (s) => 'collapse-aut' in s.fired],
   ['Ottoman Empire collapses', (s) => 'collapse-ott' in s.fired],

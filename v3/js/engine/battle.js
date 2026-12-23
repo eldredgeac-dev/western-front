@@ -4,6 +4,7 @@
 import { rollD6 } from '../../../js/engine/rng.js';
 import { LAND, sideOf, other, active, stack, nland, nground, land, dug, tside, inc, note, total, canAttack } from './state.js';
 import { profile, lossOrder } from './dice.js';
+import { byNation, battleEffects, attackFailed, withEffect } from './generals.js';
 
 // Roll one die for every piece. Returns { hits, dice: [{ u, on, rolls }] }.
 export function rollDice(s, prof) {
@@ -121,6 +122,7 @@ export function rollRound(s, D, loc, attSide, extra = {}, sea = false) {
     dfn = land(s, loc, ds);
     ctx.dug = dug(s, loc) && tside(s, loc) === ds;
     ctx.barrage = barrageGuns(s, loc, attSide);
+    Object.assign(ctx, battleEffects(s, D, loc, byNation(s, loc, attSide), byNation(s, loc, ds), s.battles[loc]));
   }
   const { A, D: Dp } = profile(att, dfn, ctx, D);
   const ra = rollDice(s, A);
@@ -143,7 +145,7 @@ export function applyRound(s, D, r, choices = {}) {
   }
   return {
     loc, sea, attacker: attSide, turn: s.t,
-    ctx: { dug: !!ctx.dug, gas: !!ctx.gas, storm: !!ctx.storm, landing: !!ctx.landedArt || !!ctx.bombard },
+    ctx: { dug: !!ctx.dug, gas: !!ctx.gas, storm: !!ctx.storm, landing: !!ctx.landedArt || !!ctx.bombard, generals: ctx.generals || [] },
     attackerDice: ra.dice, defenderDice: rd.dice,
     attackerHits: ra.hits, defenderHits: rd.hits,
     attackerLost: lostA, defenderLost: lostD,
@@ -203,8 +205,8 @@ export function finishLand(s, D, tid, attSide, r, choices = {}) {
 
 // §6.4 a territory changes hands. Land that first belonged to a nation of the
 // capturing side goes back to it; otherwise to the nation with the most land pieces
-// in the attack. Morale changes (§11.1).
-export function capture(s, D, tid, side) {
+// in the attack. Morale changes (§11.1). 'givenUp': nobody fought for it (§13).
+export function capture(s, D, tid, side, givenUp = false) {
   const prev = s.owner[tid];
   const orig = s.orig[tid];
   let nu;
@@ -225,12 +227,33 @@ export function capture(s, D, tid, side) {
   if (!s.captured.includes(tid)) s.captured.push(tid);
   const t = D.terr[tid];
   const mr = D.rules.morale;
-  if (prev in s.morale) {
+  if (givenUp && t.vc && prev in s.morale && withEffect(s, D, prev, 'no-morale-if-given-up')) {
+    note(s, D, `${D.nat[prev].name} gives up ${t.vcName || t.name} in good order: no morale lost.`);
+  } else if (prev in s.morale) {
     if (D.nat[prev].capital === tid) s.morale[prev] += mr.lostCapital;
     else if (t.vc) s.morale[prev] += mr.lostVc;
   }
   if (nu in s.morale && t.vc) s.morale[nu] = Math.min(mr.max, s.morale[nu] + mr.tookVc);
   note(s, D, `${D.nat[nu].name} takes ${t.name}.`);
+}
+
+// §13 the turn's fighting at tid is over and the attackers didn't take it: their
+// generals pay. An extra infantry lost can end the battle. Returns the nation that
+// mutinies, or null. 'who' is the nations that attacked.
+export function payForFailure(s, D, tid, side, who, rep) {
+  if (rep.outcome === 'captured') return null;
+  const r = attackFailed(s, D, tid, who, (n) => {
+    const k = removeType(s, tid, side, 'inf', 1, [n]);
+    if (k) { inc(s.lostAttacking, n, k); inc(rep.attackerLost, 'inf', k); }
+    return k;
+  });
+  rep.notes = r.notes;
+  if (rep.outcome === 'contested' && nground(s, tid, side) === 0) {
+    delete s.contested[tid];
+    clearSide(s, tid, side);
+    rep.outcome = 'repulsed';
+  }
+  return r.mutiny;
 }
 
 // A sea battle: one round (§5).

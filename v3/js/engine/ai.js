@@ -13,7 +13,8 @@ import { estimate } from './dice.js';
 import { barrageGuns } from './battle.js';
 import { fundResearch, buy, unlocked, buyOptions, placeSpots, shipSpots, placeUnit } from './economy.js';
 import { attackMove, withdraw, landing, seaMove, declareSeaBattle, useGas, useStorm, otherMove, railMove,
-  transportRoom } from './moves.js';
+  transportRoom, railLeft, giveOrder } from './moves.js';
+import { byNation, battleEffects, orderProblem, mayAttack, railIntoBattle, withEffect, working, usedUp } from './generals.js';
 import { endStep, answer } from './turn.js';
 
 const P = (D) => D.ai.plan;
@@ -76,6 +77,10 @@ export function chooseEvent(s, D, e) {
     const behind = vcs(s, D, side) <= u.behindAtMostVc;
     const p = u.base + u.perUboat * Math.min(subs, u.uboatsAtMost) + (behind ? u.behind : 0);
     return rand(s) < p ? e.options[0].id : e.options[1].id;
+  }
+  if (e.kind === 'general-offer') {
+    const ins = P(D).generals.instead[e.id];
+    return ins && s.morale[e.nation] <= ins.moraleAtMost ? ins.choose : e.historical;
   }
   return e.options[0].id;
 }
@@ -309,15 +314,52 @@ function sourcesFor(s, D, target, side, avail) {
 // The odds the battle board would show (§7): dug in, and the guns with the creeping
 // barrage. 'extra' is a list of [source, [nation, unit]] on top of the pieces already
 // there. Looks no further ahead than the armistice.
-function boardOdds(s, D, tid, side, dfn, extra) {
+function boardOdds(s, D, tid, side, dfn, extra, orders = {}, turns = 3) {
   const force = land(s, tid, side);
   let barrage = barrageGuns(s, tid, side);
   for (const [, [n, u]] of extra) {
     force[u] = (force[u] || 0) + 1;
     if (u === 'art' && s.tech[n]?.includes('barrage')) barrage++;
   }
-  const ctx = { dug: dug(s, tid) && tside(s, tid) === other(side), barrage };
-  return { ...estimate(force, dfn, ctx, D, Math.min(3, turnsLeft(s, D))), size: total(force) };
+  const att = byNation(s, tid, side);
+  for (const [, [n, u]] of extra) (att[n] = att[n] || {})[u] = (att[n][u] || 0) + 1;
+  const ctx = { dug: dug(s, tid) && tside(s, tid) === other(side), barrage,
+    ...battleEffects(s, D, tid, att, byNation(s, tid, other(side)), { orders }) };
+  return { ...estimate(force, dfn, ctx, D, Math.min(turns, turnsLeft(s, D))), size: total(force) };
+}
+
+// The chance of taking a battle this turn as it stands.
+function chanceNow(s, D, tid, side) {
+  return boardOdds(s, D, tid, side, land(s, tid, other(side)), [], {}, 1).p;
+}
+
+// A nation in this attack whose general's unused order would make it a good gamble
+// this turn (§13): then the attack goes in even though the plain odds are poor.
+function orderWorthIt(s, D, tid, side, take) {
+  return [...new Set(take.map(([, [m]]) => m))].some((n) => orderWorth(s, D, tid, side, n, take, true) > 0);
+}
+
+// What a nation's general's unused order is worth in this battle, this turn: a better
+// chance, or fewer PP lost. 0 when it isn't worth giving (ai.json plan.generals).
+function orderWorth(s, D, tid, side, n, take = [], starting = false) {
+  const g = withEffect(s, D, n, 'order');
+  const want = g && P(D).generals.orders[g.id];
+  if (!want || usedUp(s, D, g) || s.morale[n] < want.morale) return 0;
+  const dfn = land(s, tid, other(side));
+  const plain = boardOdds(s, D, tid, side, dfn, take, {}, 1);
+  const ordered = boardOdds(s, D, tid, side, dfn, take, { [n]: g.id }, 1);
+  const gain = ordered.p - plain.p;
+  const saves = plain.aLoss - ordered.aLoss;
+  const need = (starting && want.startChance) || want.chance;
+  if (ordered.p < need || (gain < want.gain && saves < want.saves)) return 0;
+  return gain + saves / 20;
+}
+
+// A nation low on morale whose general pays morale for a failed attack on tid (§13).
+function cantAffordToFail(s, D, n, tid) {
+  const g = working(s, D, n);
+  const e = g && g.effect;
+  return !!(e && e.kind !== 'order' && e.fail && e.fail.morale && e.at.includes(tid) && s.morale[n] <= P(D).generals.failMorale);
 }
 
 // The best neighbour to withdraw to: the one that needs the men most.
@@ -349,7 +391,9 @@ export function aiAttacks(s, D, side) {
   // 1. Battles already going on: keep going, or withdraw (§6.4).
   for (const tid of Object.keys(s.battles)) {
     const r = boardOdds(s, D, tid, side, land(s, tid, en), []);
-    if (r.p < A.withdrawBelow && r.dLoss < r.aLoss * A.withdrawLossRatio && !lastMove(s, D, side)) {
+    const tired = Object.keys(byNation(s, tid, side)).some((n) => cantAffordToFail(s, D, n, tid)) &&
+      chanceNow(s, D, tid, side) < P(D).generals.failChance;
+    if (((r.p < A.withdrawBelow && r.dLoss < r.aLoss * A.withdrawLossRatio) || tired) && !lastMove(s, D, side)) {
       const back = retreatTo(s, D, tid, side);
       if (back) withdraw(s, D, tid, back);
     }
@@ -375,6 +419,7 @@ export function aiAttacks(s, D, side) {
     let cand = sourcesFor(s, D, tid, side, avail).filter(([src, [n, u]]) =>
       (used[`${src}|${n}|${u}`] || 0) < avail[src].filter((p) => p[0] === n && p[1] === u).length);
     const dfn = land(s, tid, en);
+    if (total(dfn)) cand = cand.filter(([, [n]]) => mayAttack(s, D, n, tid) && (!cantAffordToFail(s, D, n, tid) || lastMove(s, D, side)));
     if (!total(dfn) && !stack(s, tid, en, ['air']).air) {
       if (!cand.length) continue;
       let best = cand[0];
@@ -397,7 +442,8 @@ export function aiAttacks(s, D, side) {
     const grind = r.dLoss > r.aLoss * A.grindRatio && w >= A.grindWeight && r.size >= total(dfn);
     const needP = lvl.minChance + (w < 1 ? A.weakFrontExtra : 0);
     const lastChance = lastMove(s, D, side) && r.p >= A.lastMoveAtLeast;
-    if (r.p >= needP || lastChance || grind || (inBattle && r.p >= A.keepGoingAtLeast)) commit(s, D, tid, take, used);
+    if (r.p >= needP || lastChance || grind || (inBattle && r.p >= A.keepGoingAtLeast) ||
+      orderWorthIt(s, D, tid, side, take)) commit(s, D, tid, take, used);
   }
   // 3. Landings from transports.
   if (side === P(D).landings.side) aiLandings(s, D, side);
@@ -419,14 +465,15 @@ function aiLandings(s, D, side) {
     let best = null;
     for (const tid of tgts) {
       let pieces = [];
-      for (const pt of ports) for (const p of surplus(s, D, pt, side)) pieces.push([pt, p]);
+      for (const pt of ports) for (const p of surplus(s, D, pt, side)) if (mayAttack(s, D, p[0], tid)) pieces.push([pt, p]);
       pieces = pieces.slice(0, cap);
       if (!pieces.length) continue;
       const force = {};
       for (const [, p] of pieces) force[p[1]] = (force[p[1]] || 0) + 1;
       const bomb = ships(s, sea, side, 'dn');
+      const guns = withEffect(s, D, s.owner[tid], 'bombard');         // §13 the warships hit less
       const dfn = land(s, tid, en);
-      const p1 = estimate(force, dfn, { dug: dug(s, tid), landedArt: force.art || 0, bombard: bomb }, D, 1).p;
+      const p1 = estimate(force, dfn, { dug: dug(s, tid), landedArt: force.art || 0, bombard: bomb, bombardOn: guns ? guns.effect.on : undefined }, D, 1).p;
       const p3 = estimate(force, dfn, { dug: dug(s, tid) }, D).p;
       const p = Math.max(p1, L.threeTurnShare * p3);
       const sc = p * value(s, D, tid, side);
@@ -454,6 +501,7 @@ function aiSpecials(s, D, side) {
   const en = other(side);
   const battles = Object.keys(s.battles);
   if (!battles.length) return;
+  aiOrders(s, D, side, battles);
   const inf = (tid, n) => count(s, tid, n, 'inf');
   const kb = D.events.find((e) => e.kind === 'kaisers-battle');
   for (const n of D.majors) {
@@ -477,6 +525,32 @@ function aiSpecials(s, D, side) {
     let best = cands[0];
     for (const t of cands) if (nland(s, t, en) > nland(s, best, en)) best = t;
     useGas(s, D, best, n);
+  }
+}
+
+// The generals' orders (§13): each goes to the battle where it is worth most.
+function aiOrders(s, D, side, battles) {
+  for (const n of D.majors) {
+    if (sideOf(s, n) !== side) continue;
+    let best = null;
+    for (const t of battles) {
+      if (orderProblem(s, D, t, n) || !nland(s, t, other(side))) continue;
+      const v = orderWorth(s, D, t, side, n);
+      if (v > 0 && (!best || v > best.v)) best = { v, t };
+    }
+    if (best) giveOrder(s, D, best.t, n);
+  }
+}
+
+// Give up a city that is about to fall, when the nation's general makes that free (§13).
+function aiGiveUp(s, D, side) {
+  for (const t of Object.keys(s.contested)) {
+    if (tside(s, t) !== side || !D.terr[t].vc || !withEffect(s, D, s.owner[t], 'no-morale-if-given-up')) continue;
+    const mine = movable(s, t, side);
+    if (!mine.length || mine.length < nland(s, t, side)) continue;
+    const to = retreatTo(s, D, t, side);
+    if (!to || chanceNow(s, D, t, other(side)) < P(D).generals.giveUpAt) continue;
+    for (const [n, u] of mine) otherMove(s, D, { from: t, to, nation: n, unit: u, count: 1 });
   }
 }
 
@@ -504,26 +578,29 @@ function movable(s, t, side) {
 
 export function aiMoves(s, D, side) {
   const en = other(side);
+  aiGiveUp(s, D, side);
   const need = {};
   for (const t of D.terrIds) {
     if (tside(s, t) !== side || t in s.contested) continue;
     const w = weight(s, D, side, frontOf(D, t));
     need[t] = garrison(s, D, t, side) + (frontier(s, D, t, side).length ? Math.trunc(2 * w) : 0);
   }
-  for (const t of Object.keys(s.contested)) if (tside(s, t) === side) need[t] = nland(s, t, en) + 1;
+  // hold the battles we defend (but not a city just given up)
+  for (const t of Object.keys(s.contested)) if (tside(s, t) === side && nland(s, t, side)) need[t] = nland(s, t, en) + 1;
   const have = {};
   for (const t in need) have[t] = nland(s, t, side);
   // Rail
-  const deficits = Object.keys(need).filter((t) => have[t] < need[t] && !(t in s.contested))
+  const deficits = Object.keys(need).filter((t) => have[t] < need[t] && (!(t in s.contested) || railIntoBattle(s, D, s.owner[t], t)))
     .map((t, i) => [t, i]).sort((a, b) => ((need[b[0]] - have[b[0]]) - (need[a[0]] - have[a[0]])) || (a[1] - b[1])).map((x) => x[0]);
   for (const dst of deficits) {
-    const reach = [...connected(s, D, dst, side)].sort();
+    const only = dst in s.contested ? s.owner[dst] : null;    // §13 a battle only its general's own pieces reach
+    const reach = [...connected(s, D, dst, side)].filter((t) => !(t in s.contested)).sort();
     const donors = reach.filter((t) => t in need && have[t] > need[t]).map((t, i) => [t, i])
       .sort((a, b) => ((have[b[0]] - need[b[0]]) - (have[a[0]] - need[a[0]])) || (a[1] - b[1])).map((x) => x[0]);
     for (const src of donors) {
       for (const [n, u] of movable(s, src, side)) {
         if (have[dst] >= need[dst] || have[src] <= need[src]) break;
-        if (D.rules.rail.unitsPerNation - (s.railUsed[n] || 0) <= 0) continue;
+        if (railLeft(s, D, n) <= 0 || (only && n !== only)) continue;
         railMove(s, D, { from: src, to: dst, nation: n, unit: u, count: 1 });
         have[src]--; have[dst]++;
       }

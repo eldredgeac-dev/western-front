@@ -293,8 +293,11 @@ one milestone at a time (V3-DESIGN.md §12) and stop at every gate.
   (PP unchanged). At Regular the new computer beats the old one from both sides
   (BALANCE-V3.md, "G4"). After its turn the map shows its attacks as red arrows and the
   report leads with the worst news. The start screen says how each level plays.
-- [ ] **G5 Story layer (Gate D)** — the plan and the proposed generals are in
-  `docs/G5-PLAN.md`. Alex approved the generals, with three changes, on 23 December 2026.
+- [ ] **G5 Story layer (Gate D)** — the plan is in `docs/G5-PLAN.md`:
+  - [x] **G5a Generals:** 15 cards, appointed by telegram, with orders on the attack screen;
+        engine, simulator and computer all use them (RULES-V3.md §13).
+  - [ ] G5b Newspapers and the report card
+  - [ ] G5c Sound and field notes
 - [ ] G6 Polish and balance (Gate E) ·
   G7 Switch over (Gate F)
   - *For G6 (balance), after G4:* the Entente still win a little under 35%, "Straight at
@@ -448,6 +451,9 @@ milestone in brackets, confirm the fix, then update RULES.md and the code togeth
       DECISIONS.md 121.)*
 
 ## Later ideas
+- **V3, G6:** the computer rarely uses Brusilov's order (6% of wars) or Nivelle's (1%): by
+  then its Russia and France seldom have the spare men for a big attack.
+- **V3, G6:** *Straight at France* wins 66–67% of the wars it is used in (BALANCE-V3.md).
 - **V3, G6:** Italy and the Balkans decide 0% of wars in the simulator (BALANCE-V3.md).
   Look at that in the polish and balance milestone, not before.
 - **V3 map:** Bulgaria's Aegean coast (Thrace, 1913–19) touches the Mediterranean, but

@@ -379,6 +379,11 @@ Rule-based, like Version 12.5's. Its settings are in `data/v3/ai.json`.
   Trentino if the Russians are on its soil (otherwise about a third of the time).
   Germany chooses unrestricted U-boat war each turn with a chance that grows with its
   U-boats and when it is losing.
+- **Generals** *(G5a)*: it appoints the man history appointed, but takes Pétain over
+  Nivelle if France's morale is 3 or less. It gives an order when that clearly raises the
+  chance of taking the territory this turn (or, for Brusilov, saves men) and its morale can
+  pay the price. Its odds count both sides' generals. It lands at a slightly lower chance
+  than before (25%, or 40% if Gallipoli isn't its opening), because Liman is waiting.
 - **Difficulty:**
 
 | Level | Computer's bonus PP a turn, per major nation | Attacks when its chance is at least | Caution (times the garrisons) *(G4)* |
@@ -388,14 +393,46 @@ Rule-based, like Version 12.5's. Its settings are in `data/v3/ai.json`.
 | Veteran | +2 | 40% | 1.6 |
 | Field Marshal | +4 | 35% | 1.4 |
 
-## 13. Generals (G5, not in the simulator yet)
-*(The proposed cards are in `docs/G5-PLAN.md`, approved by Alex on 23 December 2026; not built yet.)*
-Each major nation has 2–3 commander cards with one clear effect, appointed by telegram at
-historical moments (keep the current one, or choose). Examples from the design:
-Hindenburg and Ludendorff (+1 rail move in the East), Pétain (French infantry defend on 3
-everywhere in France), Haig (British attacks may fight an extra round, which costs
-morale), Brusilov (one Russian attack a year ignores "dug in"). Their numbers will be
-set, and the simulator re-run, in milestone G5.
+## 13. Generals (G5a)
+*(Alex approved the cards on 23 December 2026. The data is `data/v3/generals.json`; the
+reasons and sources are in `docs/G5-PLAN.md`.)*
+
+Seven nations have generals. **One is in command at a time, with one effect.** On the
+historical date a telegram offers the new man: appoint him, or keep the one you have. Each
+offer comes once. The War sheet shows who commands and what he does. The United States
+has none, and Germany has none in August 1914.
+
+### Central Powers
+| General | Takes over | Effect |
+|---|---|---|
+| **Falkenhayn** (Germany) | Autumn 1914, no choice | **Bleed them white.** Once a year, if France loses **8 or more** pieces in one turn, France loses 1 morale, on top of any other loss. [tuned: approved as 3] |
+| **Hindenburg and Ludendorff** (Germany) | Offered Autumn 1916 | **Masters of the railways.** Germany moves 6 pieces by rail a turn, not 4. |
+| **Conrad** (Austria-Hungary) | From the start | **Grand designs.** Order, once a year: all Austrian infantry in one attack hit on 2. If it fails, Austria-Hungary loses 1 morale. |
+| **Arz** (Austria-Hungary) | Offered Spring 1917 | **Shoulder to shoulder.** In an attack with 2 or more German ground pieces, Austrian infantry hit on 2. |
+| **Enver Pasha** (Ottomans) | When the Ottomans join, no choice | **March on the Caucasus.** Ottoman infantry attacking the Caucasus hit on 2. If the attack fails, 1 extra Ottoman infantry is lost. |
+| **Liman von Sanders** (Ottomans) | Offered Spring 1915 | **Ready on the beaches.** When troops land on Ottoman soil, enemy warships hit on **2**, not 3. [tuned: approved as "don't fire"] |
+
+### Entente
+| General | Takes over | Effect |
+|---|---|---|
+| **Joffre** (France) | From the start | **The taxis of the Marne.** French pieces may go by rail into a battle France's side is defending. Nobody else can. |
+| **Nivelle** (France) | Offered Spring 1917 | **The formula.** Order, once in the war: one French attack ignores trenches and all its infantry hit on 2. If it fails, the mutinies start: France can't attack next turn. |
+| **Pétain** (France) | Offered Spring 1917, and again in Summer 1917 if he isn't in command | **They shall not pass.** In France, enemy guns can't cancel French trenches (tanks and gas still do). France may start only 1 new attack a turn. |
+| **Sir John French** (Britain) | From the start | **Fifteen rounds rapid.** British infantry defend on 3 even when they aren't dug in. **1914 and 1915 only.** |
+| **Haig** (Britain) | Offered Spring 1916 | **One more push.** Order, once a turn: if the battle is still going after its first round, it fights a second round at once, and Britain loses 1 morale. No second round, no price. |
+| **Grand Duke Nicholas** (Russia) | From the start | **Trading space for time.** Russia loses no morale for a city it gives up by withdrawing. |
+| **Brusilov** (Russia) | Offered Summer 1916 | **Surprise on a wide front.** Order, once a year: one Russian attack ignores trenches. |
+| **Cadorna** (Italy) | When Italy joins, no choice | **The Isonzo.** Attacking Tyrol and Trieste, each Italian gun cancels trenches for 2 infantry, not 1. If the attack fails, Italy loses 1 morale. |
+| **Diaz** (Italy) | Offered Spring 1918 | **The Piave.** Italy gains 2 morale at once. |
+
+### Details
+- **An attack fails if it doesn't take the territory that turn** (Alex, 23 December 2026).
+  A battle that goes on counts as a failure in each turn it is fought.
+- **An order** is given in the attack step, to a battle that nation is attacking in. The
+  screen shows the price and the odds before and after. A battle with an order can't be
+  withdrawn from that turn. It takes effect in that turn only.
+- **"Within 3 turns" odds** count orders, gas and the warships at a landing in the first turn only.
+- **A war saved before the generals** gets the men history had in command at its date.
 
 ## 14. Details the engine had to decide (G2) — closed
 The engine (`v3/js/engine/`, milestone G2) follows this file. Where the rules were

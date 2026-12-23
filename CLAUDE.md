@@ -87,14 +87,15 @@ data/scenarios/1914-west.json
 tests/tests.html  tests/tests.js  tests/run.mjs  tests/v3-tests.js
 v3/js/engine/              the V3 engine (docs/RULES-V3.md): engine.js is the front door;
                            state, data, dice, battle, moves, economy, income, events,
-                           victory, turn, ai (the computer, same play as tools/gwsim.py)
+                           victory, turn, generals (§13), ai (the computer, same play as tools/gwsim.py)
 v3/index.html  v3/css/game.css  v3/js/main.js   the V3 game's screen (.../v3/)
 v3/js/play.js              what the screen asks the engine (targets, words); no page access
 v3/js/save.js              V3 saves: autosave, Continue, Export/Import (testable with a fake store)
 v3/js/ui/                  map.js (the map of Europe), pieces.js (chips), sheets.js
 v3/js/version.js           the V3 version; raise it and v3/index.html's ?v= every release
 tools/ui_playthrough_v3.py whole wars through the V3 screen (ui_playthrough.py --all runs it)
-tools/gwsim.py             the V3 simulator; tools/gw-par.mjs checks engine against it
+tools/gwsim.py             the V3 simulator; tools/gw-par.mjs checks engine against it;
+                           tools/gw-generals.mjs shows what each general is worth
 img/map-west.svg           the campaign map, made by tools/build-map.mjs (+ map-extra.json)
 fonts/                     OFL fonts (fonts/CREDITS.md)
 docs/RULES.md  HISTORY.md  MILESTONES.md  DATA.md  STYLE.md

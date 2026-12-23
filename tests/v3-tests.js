@@ -35,6 +35,7 @@ function board({ turn = '1915-summer', side = 'cp', step = 'attack', seed = 1 } 
   s.phaseNo = 2 * s.t + (side === 'cp' ? 0 : 1);
   s.step = step;
   for (const t of D.terrIds) s.held[t] = D.terr[t].fortress ? -2 : 0;   // everything dug in
+  s.general = {};                                  // no generals, unless a test appoints one
   return s;
 }
 const put = (s, loc, n, u, k = 1) => addUnits(s, loc, n, u, k);
@@ -983,6 +984,342 @@ test('saves: a bad file, another version or a broken store is refused kindly', (
   check(!Save.saveGame(broken, s), 'a full store: false, no crash');
   check(Save.loadGame(broken, D) === null, 'a blocked store: nothing');
   Save.clearSave(broken);
+});
+
+// ── §13 the generals ──
+// A board at a date with one general in command, and both sides' pieces at a place.
+function withGeneral(id, turn, side, step = 'attack') {
+  const s = board({ turn, side, step });
+  const n = D.gen[id].nation;
+  s.atWar[n] = true;
+  s.general = { [n]: id };
+  return s;
+}
+const oddsAt = (s, loc) => E.battleOdds(s, D, loc, E.land(s, loc, s.side));
+const attack = (s, from, to, nation, unit, count) => E.attackMove(s, D, { from, to, nation, unit, count });
+// Fight this turn's battles; the seed is searched so the attack fails (or not).
+function fightUntil(make, want) {
+  for (let seed = 1; seed < 400; seed++) {
+    const s = make();
+    s.rng = seed;
+    const x = E.endStep(s, D);
+    if (want(x)) return x;
+  }
+  throw new Error('no seed gives that result');
+}
+
+test('generals: every card and telegram is complete, and each nation starts with its first man (§13)', () => {
+  eq(D.generals.length, 15, 'cards');
+  for (const g of D.generals) check(D.nat[g.nation] && g.text && g.card && g.history, g.id);
+  for (const o of D.offers) {
+    check(o.title && o.text && E.T(D, o.from) > 0 && o.options.includes(o.historical), o.id);
+    for (const x of o.options) eq(D.gen[x].nation, o.nation, x);
+  }
+  eq(E.newGame(D, { seed: 1 }).general, { aut: 'conrad', fra: 'joffre', gbr: 'french', rus: 'nicholas' }, 'August 1914');
+});
+
+test('generals: Falkenhayn in Autumn 1914, Enver when the Ottomans join, without a telegram (§13)', () => {
+  const s = board({ turn: '1914-autumn', step: 'events' });
+  s.fired.schlieffen = 0; s.italyTurn = 99;
+  check(runEvents(s, D, chooseEvent), 'nobody is asked');
+  eq([s.general.ger, s.general.ott], ['falkenhayn', 'enver'], 'in command');
+  check(!s.general.ita, 'no Cadorna before Italy joins');
+});
+
+test('generals: a telegram offers Haig: appoint him or keep Sir John French; it comes once (§13)', () => {
+  let s = E.startGame(D, { seed: 1, control: { cp: 'computer', entente: 'human' } });
+  s.t = E.T(D, '1916-spring'); s.side = 'cp'; s.italyTurn = 99; s.fired['ottoman-joins'] = 1;
+  beginSide(s, D, chooseEvent);
+  eq(s.pendingChoice.event, 'offer-haig', 'the offer');
+  const names = P.choiceOptions(s, D, D.ev['offer-haig']);
+  eq(names.map((o) => o.name), ['Appoint Haig', 'Keep Sir John French'], 'answers');
+  check(/loses 1 morale/.test(names[0].effect), 'the price is on the telegram');
+  check(/adds nothing now/.test(names[1].effect), 'and that his bonus is over');
+  eq(E.answerEvent(s, D, 'haig').general.gbr, 'haig', 'appointed');
+  const kept = E.answerEvent(s, D, 'keep');
+  eq(kept.general.gbr, 'french', 'kept');
+  kept.eventCursor = 0; kept.step = 'events';
+  check(runEvents(kept, D, chooseEvent), 'not offered twice');
+});
+
+test('generals: France chooses between Nivelle, Pétain and Joffre; Pétain is offered again unless he is in command (§13)', () => {
+  const s = board({ turn: '1917-spring', side: 'cp', step: 'events' });
+  s.general = { fra: 'joffre' }; s.italyTurn = 99; s.unrestricted = 1; s.fired.schlieffen = 0;
+  s.eventCursor = D.events.findIndex((e) => e.id === 'offer-france-1917');
+  check(!runEvents(s, D, chooseEvent), 'asked');
+  eq(s.pendingChoice.options, ['nivelle', 'petain', 'keep'], 'three answers');
+  for (const [first, asked] of [['nivelle', true], ['keep', true], ['petain', false]]) {
+    const x = E.answerEvent(s, D, first);
+    x.t++; x.step = 'events'; x.pendingChoice = null;
+    x.eventCursor = D.events.findIndex((e) => e.id === 'offer-petain');
+    eq(!runEvents(x, D, chooseEvent) && x.pendingChoice.event === 'offer-petain', asked, 'after ' + first);
+  }
+});
+
+test('generals: Falkenhayn: France loses 1 morale once a year after losing 8 pieces in a turn (§13)', () => {
+  const s = withGeneral('falkenhayn', '1915-spring', 'entente');
+  const lose = (k) => { s.lost = { fra: k }; const m = s.morale.fra; heavyLosses(s, D); return m - s.morale.fra; };
+  eq(lose(7), 1, '7 pieces: only the heavy losses');
+  eq(lose(8), 2, '8 pieces: 1 for heavy losses, 1 for Falkenhayn');
+  eq(lose(8), 1, 'only once a year');
+  s.t = E.T(D, '1916-spring');
+  eq(lose(8), 2, 'again next year');
+});
+
+test('generals: Hindenburg and Ludendorff: 6 rail moves for Germany only (§13)', () => {
+  const s = withGeneral('hindenburg', '1916-autumn', 'cp', 'moves');
+  eq([E.railLeft(s, D, 'ger'), E.railLeft(s, D, 'aut')], [6, 4], 'rail moves');
+});
+
+test('generals: Conrad: once a year an attack\'s infantry hit on 2; failing costs 1 morale (§13)', () => {
+  const make = () => {
+    let s = withGeneral('conrad', '1915-spring', 'cp');
+    put(s, 'galicia', 'aut', 'inf', 4); put(s, 'poland', 'rus', 'inf', 6);
+    s = attack(s, 'galicia', 'poland', 'aut', 'inf', 4);
+    const before = oddsAt(s, 'poland').thisTurn;
+    s = E.giveOrder(s, D, 'poland', 'aut');
+    check(oddsAt(s, 'poland').thisTurn > before, 'the odds show it');
+    eq(hitOn(oddsAt(s, 'poland').attacker, 'inf'), [[4, 2]], 'all on 2');
+    throwsWith(() => E.giveOrder(s, D, 'poland', 'aut'), 'this year');
+    return s;
+  };
+  const x = fightUntil(make, (r) => r.reports[0].outcome !== 'captured');
+  eq(x.morale.aut, 5, 'one morale lost');
+  check(/Conrad/.test(x.reports[0].notes[0]) && /Conrad/.test(P.reportText(x.reports[0], D)), 'the report says why');
+});
+
+test('generals: an attack that takes the territory costs nothing (§13)', () => {
+  let s = withGeneral('conrad', '1915-spring', 'cp');
+  put(s, 'galicia', 'aut', 'inf', 12); put(s, 'poland', 'rus', 'inf', 1);
+  s = E.giveOrder(attack(s, 'galicia', 'poland', 'aut', 'inf', 12), D, 'poland', 'aut');
+  const x = E.endStep(s, D);
+  eq([x.reports[0].outcome, x.morale.aut], ['captured', 7], 'taken: only the +1 for a victory city');
+});
+
+test('generals: a battle with an order can\'t be withdrawn from (§13)', () => {
+  const s = withGeneral('conrad', '1915-spring', 'cp');
+  put(s, 'poland', 'aut', 'inf', 4); put(s, 'poland', 'rus', 'inf', 6); put(s, 'galicia', 'aut', 'inf', 1);
+  s.contested.poland = 'cp'; s.battles.poland = {};
+  throwsWith(() => E.withdraw(E.giveOrder(s, D, 'poland', 'aut'), D, 'poland', 'galicia'), 'order');
+});
+
+test('generals: Arz: Austrian infantry hit on 2 beside 2 or more German pieces (§13)', () => {
+  const s = withGeneral('arz', '1917-spring', 'cp');
+  put(s, 'poland', 'aut', 'inf', 3); put(s, 'poland', 'ger', 'inf', 1); put(s, 'poland', 'rus', 'inf', 3);
+  s.contested.poland = 'cp'; s.battles.poland = {};
+  eq(hitOn(oddsAt(s, 'poland').attacker, 'inf'), [[4, 1]], 'one German is not enough');
+  put(s, 'poland', 'ger', 'art', 1);
+  eq(hitOn(oddsAt(s, 'poland').attacker, 'inf'), [[4, 2]], 'three by Arz, one by the gun');
+});
+
+test('generals: Enver: on 2 against the Caucasus; a failed attack loses 1 extra infantry (§13)', () => {
+  const make = (g = 'enver') => {
+    const s = withGeneral(g, '1914-autumn', 'cp');
+    put(s, 'anatolia', 'ott', 'inf', 5); put(s, 'caucasus', 'rus', 'inf', 6);
+    return attack(s, 'anatolia', 'caucasus', 'ott', 'inf', 5);
+  };
+  eq(hitOn(oddsAt(make(), 'caucasus').attacker, 'inf'), [[5, 2]], 'on 2');
+  const x = fightUntil(make, (r) => r.reports[0].outcome === 'contested');
+  eq(5 - count(x, 'caucasus', 'ott', 'inf'), x.reports[0].defenderHits + 1, 'one more than the Russians hit');
+  eq(x.reports[0].attackerLost.inf, x.reports[0].defenderHits + 1, 'and the report counts him');
+  const last = fightUntil(make, (r) => r.reports[0].defenderHits === 4 && r.reports[0].outcome !== 'captured');
+  eq([last.reports[0].outcome, last.contested.caucasus], ['repulsed', undefined], 'the last man lost ends the battle');
+});
+
+test('generals: Liman: warships hit on 2, not 3, when troops land on Ottoman soil (§13)', () => {
+  const make = (g) => {
+    const s = withGeneral('liman', '1915-spring', 'entente');
+    if (!g) s.general = {};
+    put(s, 'med', 'gbr', 'tpt', 2); put(s, 'med', 'gbr', 'dn', 2); put(s, 'egypt', 'gbr', 'inf', 4);
+    put(s, 'constantinople', 'ott', 'inf', 3);
+    return E.landing(s, D, { sea: 'med', from: 'egypt', to: 'constantinople', pieces: [{ nation: 'gbr', unit: 'inf', count: 4 }] });
+  };
+  eq(hitOn(oddsAt(make(true), 'constantinople').attacker, 'dn'), [[2, 2]], 'with Liman');
+  eq(hitOn(oddsAt(make(false), 'constantinople').attacker, 'dn'), [[2, 3]], 'without (the odds count the warships)');
+  const r = E.beginBattles(make(true), D);
+  eq(hitOn(r.roll.A, 'dn'), [[2, 2]], 'and the real dice agree');
+});
+
+test('generals: Joffre: French pieces go by rail into a battle France defends; the British can\'t (§13)', () => {
+  const s = withGeneral('joffre', '1914-autumn', 'entente', 'moves');
+  put(s, 'burgundy', 'fra', 'inf', 2); put(s, 'burgundy', 'gbr', 'inf', 1);
+  put(s, 'picardy', 'fra', 'inf', 1); put(s, 'picardy', 'ger', 'inf', 3);
+  s.contested.picardy = 'cp';
+  const go = (x, nation) => E.railMove(x, D, { from: 'burgundy', to: 'picardy', nation, unit: 'inf', count: 1 });
+  eq(count(go(s, 'fra'), 'picardy', 'fra', 'inf'), 2, 'arrived');
+  throwsWith(() => go(s, 'gbr'), 'railways');
+  check(P.targetsFor(s, D, 'burgundy', [{ nation: 'fra', unit: 'inf', count: 1 }], 'rail').includes('picardy'), 'it glows');
+  s.general = {};
+  throwsWith(() => go(s, 'fra'), 'railways');
+});
+
+test('generals: Nivelle: once, no trenches and all infantry on 2; failing starts the mutinies (§13)', () => {
+  const make = () => {
+    const s = withGeneral('nivelle', '1917-spring', 'entente');
+    put(s, 'paris', 'fra', 'inf', 5); put(s, 'alsace', 'ger', 'inf', 8);
+    const from = D.terr.alsace.neighbours.find((t) => D.terr[t].owner === 'fra');
+    s.units[from] = s.units.paris; if (from !== 'paris') delete s.units.paris;
+    const x = E.giveOrder(attack(s, from, 'alsace', 'fra', 'inf', 5), D, 'alsace', 'fra');
+    eq(hitOn(oddsAt(x, 'alsace').attacker, 'inf'), [[5, 2]], 'on 2');
+    eq(hitOn(oddsAt(x, 'alsace').defender, 'inf'), [[8, 2]], 'trenches ignored');
+    return x;
+  };
+  const x = fightUntil(make, (r) => r.reports[0].outcome === 'contested' && (r.lostAttacking.fra || 0) < 4);
+  x.t++;
+  check(!E.canAttack(x, D, 'fra'), 'France can\'t attack next turn');
+  x.t += 3;
+  put(x, 'alsace', 'fra', 'inf', 1); x.step = 'attack'; x.battles.alsace = {};
+  throwsWith(() => E.giveOrder(x, D, 'alsace', 'fra'), 'used his formula');
+});
+
+test('generals: Pétain: guns can\'t cancel trenches in France, tanks can; one new French attack a turn (§13)', () => {
+  const s = withGeneral('petain', '1917-summer', 'cp');
+  put(s, 'paris', 'ger', 'inf', 2); put(s, 'paris', 'ger', 'art', 2); put(s, 'paris', 'fra', 'inf', 3);
+  s.contested.paris = 'cp'; s.battles.paris = {};
+  eq(hitOn(oddsAt(s, 'paris').defender, 'inf'), [[3, 3]], 'all still on 3');
+  put(s, 'paris', 'ger', 'tank', 1);
+  eq(hitOn(oddsAt(s, 'paris').defender, 'inf'), [[3, 2]], 'a tank ignores them');
+  const f = withGeneral('petain', '1917-summer', 'entente');
+  const pairs = [];
+  for (const a of D.terrIds) for (const b of D.terr[a].neighbours) if (D.terr[a].owner === 'fra' && D.terr[b].owner === 'ger') pairs.push([a, b]);
+  const [a, b] = pairs[0];
+  const c = D.terr[a].neighbours.find((t) => t !== b);
+  f.owner[c] = 'ger';
+  put(f, a, 'fra', 'inf', 4); put(f, a, 'gbr', 'inf', 1); put(f, b, 'ger', 'inf', 1); put(f, c, 'ger', 'inf', 1);
+  let x = attack(f, a, b, 'fra', 'inf', 1);
+  x = attack(x, a, b, 'fra', 'inf', 1);                       // more men for the same attack
+  throwsWith(() => attack(x, a, c, 'fra', 'inf', 1), 'only one new attack');
+  check(attack(x, a, c, 'gbr', 'inf', 1), 'the British may');
+});
+
+test('generals: Sir John French: British infantry defend on 3 in the open, in 1914 and 1915 only (§13)', () => {
+  const make = (turn) => {
+    const s = withGeneral('french', turn, 'cp');
+    put(s, 'picardy', 'ger', 'inf', 4); put(s, 'picardy', 'gbr', 'inf', 2); put(s, 'picardy', 'fra', 'inf', 2);
+    s.contested.picardy = 'cp'; s.battles.picardy = {}; s.held.picardy = s.phaseNo;
+    return s;
+  };
+  eq(hitOn(oddsAt(make('1915-autumn'), 'picardy').defender, 'inf'), [[2, 3], [2, 2]], '1915');
+  eq(hitOn(oddsAt(make('1916-spring'), 'picardy').defender, 'inf'), [[4, 2]], '1916');
+});
+
+test('generals: Haig: a second round if the first doesn\'t settle it, for 1 morale; once a turn (§13)', () => {
+  const make = () => {
+    const s = withGeneral('haig', '1916-summer', 'entente');
+    const [a, b] = ['picardy', D.terr.picardy.neighbours.find((t) => D.terr[t].owner === 'bel')];
+    s.atWar.bel = true; s.owner[b] = 'ger';
+    put(s, a, 'gbr', 'inf', 8); put(s, b, 'ger', 'inf', 5);
+    let x = attack(s, a, b, 'gbr', 'inf', 8);
+    const before = oddsAt(x, b).thisTurn;
+    x = E.giveOrder(x, D, b, 'gbr');
+    check(oddsAt(x, b).thisTurn > before + 0.05, 'the odds count both rounds');
+    return x;
+  };
+  const x = fightUntil(make, (r) => r.reports.length === 2);
+  eq([x.reports[0].again, x.reports[1].round], ['haig', 2], 'two rounds');
+  eq(x.morale.gbr - (x.reports[1].outcome === 'captured' ? 1 : 0), 8, 'one morale');
+  const one = P.mergeRounds(x.reports);
+  eq([one.length, one[0].outcome], [1, x.reports[1].outcome], 'told as one battle');
+  eq(sum(one[0].defenderLost), sum(x.reports[0].defenderLost) + sum(x.reports[1].defenderLost), 'with all its losses');
+  check(/Haig orders a second round. Britain loses 1 morale/.test(P.reportText(x.reports[0], D)), 'the first report');
+  check(/two rounds, on Haig's order/.test(P.reportText(one[0], D)), 'the summary');
+  const quick = fightUntil(make, (r) => r.reports.length === 1);
+  check(quick.morale.gbr >= 9, 'no second round, no price');
+});
+
+test('generals: Grand Duke Nicholas: no morale lost for a city given up without a fight (§13)', () => {
+  const make = (g) => {
+    const s = withGeneral('nicholas', '1915-summer', 'entente', 'moves');
+    if (!g) s.general = {};
+    put(s, 'poland', 'rus', 'inf', 2); put(s, 'poland', 'ger', 'inf', 5);
+    s.contested.poland = 'cp';
+    const to = D.terr.poland.neighbours.find((t) => D.terr[t].owner === 'rus');
+    return E.endStep(E.otherMove(s, D, { from: 'poland', to, nation: 'rus', unit: 'inf', count: 2 }), D);
+  };
+  const x = make(true);
+  eq([x.owner.poland, x.morale.rus], ['ger', 6], 'Warsaw given up for nothing');
+  eq(make(false).morale.rus, 4, 'without him, 2 morale');
+});
+
+test('generals: Brusilov: once a year, an attack ignores trenches, at no price (§13)', () => {
+  let s = withGeneral('brusilov', '1916-summer', 'entente');
+  put(s, 'ukraine', 'rus', 'inf', 6); put(s, 'galicia', 'aut', 'inf', 4);
+  s = attack(s, 'ukraine', 'galicia', 'rus', 'inf', 6);
+  eq(hitOn(oddsAt(s, 'galicia').defender, 'inf'), [[4, 3]], 'dug in');
+  s = E.giveOrder(s, D, 'galicia', 'rus');
+  eq(hitOn(oddsAt(s, 'galicia').defender, 'inf'), [[4, 2]], 'not any more');
+  const o = P.specials(E.newGame(D, { seed: 1 }), D, 'galicia');
+  eq(o, [], 'only in the attack step');
+  eq(E.endStep(s, D).morale.rus, 6, 'no price');
+});
+
+test('generals: Cadorna: guns cancel double at Tyrol; every turn it doesn\'t fall costs 1 morale; Diaz ends that (§13)', () => {
+  const make = (g = 'cadorna') => {
+    const s = withGeneral(g, '1915-summer', 'entente');
+    s.units.tyrol = { ita: { inf: 5, art: 2 }, aut: { inf: 7 } };
+    s.contested.tyrol = 'entente'; s.battles.tyrol = {};
+    return s;
+  };
+  eq(hitOn(oddsAt(make(), 'tyrol').defender, 'inf'), [[3, 3], [4, 2]], 'two guns cancel four');
+  eq(hitOn(oddsAt(make('diaz'), 'tyrol').defender, 'inf'), [[5, 3], [2, 2]], 'with Diaz, two');
+  const x = fightUntil(() => make(), (r) => r.reports[0].outcome === 'contested');
+  eq(x.morale.ita, 4, 'the battle goes on: 1 morale');
+  eq(fightUntil(() => make('diaz'), (r) => r.reports[0].outcome === 'contested').morale.ita, 5, 'not with Diaz');
+});
+
+test('generals: Diaz: 2 morale when he is appointed (§13)', () => {
+  const s = withGeneral('cadorna', '1918-spring', 'cp', 'events');
+  s.morale.ita = 3; s.italyTurn = 0;
+  s.eventCursor = D.events.findIndex((e) => e.id === 'offer-diaz');
+  runEvents(s, D, chooseEvent);
+  const x = E.answerEvent(s, D, 'diaz');
+  eq([x.general.ita, x.morale.ita], ['diaz', 5 + D.rules.morale.wearinessPerTurn], '3 + 2, less this turn\'s war-weariness');
+});
+
+test('generals: "within 3 turns" doesn\'t count this turn\'s order again next turn (§13)', () => {
+  const ctx = { dug: true, allInfOn2: true };
+  const once = estimate({ inf: 6 }, { inf: 5 }, ctx, D, 3).p;
+  const always = estimate({ inf: 6 }, { inf: 5 }, { dug: true, storm: true }, D, 3).p;
+  check(once < always, `${once} < ${always}`);
+});
+
+test('generals: a war saved before them gets the men history had in command (§13)', () => {
+  const s = board({ turn: '1916-summer', side: 'entente' });
+  s.atWar.ott = true; s.atWar.ita = true;
+  const file = JSON.parse(Save.saveText(s));
+  delete file.state.general; delete file.state.genUsed; delete file.state.newAttacks;
+  const r = Save.readSave(JSON.stringify(file), D);
+  check(r.ok, r.error);
+  eq(r.s.general, { ger: 'falkenhayn', aut: 'conrad', ott: 'liman', fra: 'joffre', gbr: 'haig', rus: 'nicholas', ita: 'cadorna' }, 'in command');
+});
+
+test('computer: appoints the historical general, or Pétain when France is worn out (§12, §13)', () => {
+  const s = board({ turn: '1917-spring' });
+  eq(chooseEvent(s, D, D.ev['offer-france-1917']), 'nivelle', 'history');
+  s.morale.fra = 2;
+  eq(chooseEvent(s, D, D.ev['offer-france-1917']), 'petain', 'worn out');
+});
+
+test('computer: gives an order when it makes a good chance, and starts the attack for it (§12, §13)', () => {
+  const make = (g) => {
+    const s = withGeneral('brusilov', '1916-summer', 'entente');
+    if (!g) s.general = {};
+    put(s, 'ukraine', 'rus', 'inf', 20); put(s, 'galicia', 'aut', 'inf', 4);
+    aiAttacks(s, D, 'entente');
+    return s;
+  };
+  eq((make(true).battles.galicia || {}).orders, { rus: 'brusilov' }, 'the order');
+});
+
+test('screen: a general\'s order is offered with its price and what it does to the odds (§13)', () => {
+  let s = withGeneral('conrad', '1915-spring', 'cp');
+  put(s, 'galicia', 'aut', 'inf', 6); put(s, 'poland', 'rus', 'inf', 4);
+  s = attack(s, 'galicia', 'poland', 'aut', 'inf', 6);
+  const o = P.specials(s, D, 'poland').find((x) => x.id === 'order:aut');
+  check(/loses 1 morale/.test(o.detail), o.detail);
+  const [a, b] = o.odds.match(/\d+/g).map(Number);
+  check(b > a, o.odds);
+  check(P.battleNow(o.apply(s), D, 'poland').notes.some((t) => /Conrad/.test(t)), 'and shown once given');
 });
 
 export async function runV3(loadJson) {
