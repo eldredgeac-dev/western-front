@@ -355,33 +355,41 @@ Rule-based, like Version 12.5's. Its settings are in `data/v3/ai.json`.
   Balkans)). The opening says how much each front matters until a set turn; then every
   front counts the same. Once Russia is out, the Central Powers turn west; once the
   Ottomans are out, the Entente stop caring about the Middle East.
-- **Buy:** a fixed mix per nation (ai.json), placed where the gap between the threat and
+- **Buy:** a usual mix per nation (ai.json). While its own land is short of the garrisons
+  it needs, it leans towards infantry (up to 85%), the more so the bigger the gap *(G4)*.
+  Pieces are placed where the gap between the threat and
   the defenders is biggest (capitals count double), then on the front that matters most.
   Britain buys a dreadnought if Germany's fleet is as big as the Grand Fleet; Germany buys
   U-boats from 1916 (more after unrestricted U-boat war).
 - **Defence:** it keeps a garrison in each territory next to the enemy: a share of the
-  biggest enemy stack next door (or half of all of them): 80% in a capital (and never
-  fewer than 2), 50% in a victory city, 35% elsewhere. Enemy transports on the
+  biggest enemy stack next door (or half of all of them): 50% in a capital (and never
+  fewer than 2), 30% in a victory city, 20% elsewhere, **times the level's caution**
+  (below) *(G4)*. Nothing moves after the Entente's half of Autumn 1918, so there it keeps
+  nobody back. Enemy transports on the
   territory's sea count as 2 pieces each.
 - **Attack:** for each target, best value first, it adds pieces (guns first) until the
-  chance of taking it within 3 turns is 85%, then attacks if the chance is at least the
+  chance of taking it within 3 turns is 95% *(G4; it was 85%)*, then attacks if the chance is at least the
   level's minimum, or if the trade of losses is good on its main front (a battle of
-  attrition). It uses the same odds as the battle board. It withdraws from a contested
-  battle when the chance falls below 12% and it is losing more than it kills.
+  attrition). It uses the same odds as the battle board, creeping barrage included, and looks no
+  further ahead than the armistice. On the war's last move it attacks at any chance of 3%
+  or more. It withdraws from a contested
+  battle when the chance falls below 12% and it is losing more than it kills, to
+  the neighbour that needs the men most.
 - **Events:** Germany picks the Schlieffen option its opening names. Austria offers the
   Trentino if the Russians are on its soil (otherwise about a third of the time).
   Germany chooses unrestricted U-boat war each turn with a chance that grows with its
   U-boats and when it is losing.
 - **Difficulty:**
 
-| Level | Computer's bonus PP a turn, per major nation | Attacks when its chance is at least |
-|---|---|---|
-| Recruit | −2 | 55% |
-| Regular | 0 | 45% |
-| Veteran | +2 | 40% |
-| Field Marshal | +4 | 35% |
+| Level | Computer's bonus PP a turn, per major nation | Attacks when its chance is at least | Caution (times the garrisons) *(G4)* |
+|---|---|---|---|
+| Recruit | −2 | 55% | 2.0 |
+| Regular | 0 | 45% | 1.75 |
+| Veteran | +2 | 40% | 1.6 |
+| Field Marshal | +4 | 35% | 1.4 |
 
 ## 13. Generals (G5, not in the simulator yet)
+*(The proposed cards are in `docs/G5-PLAN.md`, waiting for Alex's OK.)*
 Each major nation has 2–3 commander cards with one clear effect, appointed by telegram at
 historical moments (keep the current one, or choose). Examples from the design:
 Hindenburg and Ludendorff (+1 rail move in the East), Pétain (French infantry defend on 3

@@ -2,7 +2,7 @@
 // plays computer against computer, the simulator (tools/gwsim.py) does the same, and
 // every number below must agree within 5 points.
 //
-//   node tools/gw-par.mjs [games=4000] [seed=1] [cores=4]   (about 2½ minutes)
+//   node tools/gw-par.mjs [games=4000] [seed=1] [cores=4]   (about 1½ minutes)
 //
 // The engine's wars run on several processor cores at once. Exits with 1 if any
 // number is more than 5 points apart (so it can be used as a test).
@@ -86,7 +86,7 @@ async function main() {
   const tEngine = (Date.now() - t0) / 1000;
   const js = { turns: wars.reduce((a, w) => a + w.turns, 0) / games, metrics: {} };
   METRICS.forEach(([name], i) => { js.metrics[name] = wars.reduce((a, w) => a + w.hits[i], 0) / games; });
-  const py = JSON.parse(execFileSync('python3', [join(root, 'tools', 'gwsim.py'), '--json', '--games', String(games), '--seed', String(seed)],
+  const py = JSON.parse(execFileSync('python3', [join(root, 'tools', 'gwsim.py'), '--json', '--games', String(games), '--seed', String(seed), '--jobs', String(cores)],
     { cwd: root, encoding: 'utf8', maxBuffer: 1 << 24 }));
   const tAll = (Date.now() - t0) / 1000;
   const pct = (x) => `${(100 * x).toFixed(0)}%`;

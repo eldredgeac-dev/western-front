@@ -1,15 +1,72 @@
-# BALANCE-V3.md — balance of "The Great War" (V3, milestones G0–G3a)
+# BALANCE-V3.md — balance of "The Great War" (V3, milestones G0–G4)
 
 Results from `tools/gwsim.py`, the simulator of docs/RULES-V3.md. It reads
 `data/v3/` and plays the computer against the computer at Regular, each side picking one
 of its three openings at random. Same seed, same wars.
 
     python3 tools/gwsim.py --games 1000 --seed 1     # the tables below
-    python3 tools/gwsim.py --levels --games 300      # difficulty levels
+    python3 tools/gwsim.py --levels --games 300 --jobs 4   # difficulty levels
     python3 tools/gwsim.py --trenches                # the dice table in RULES-V3.md §6.3
     python3 tools/gwsim.py --one 5                   # the story of one war
 
-## The healthy ranges (docs/V3-DESIGN.md §11), two seeds of 1,000 wars
+**Newest first: the G4 numbers are here; the tables after them are from G3a and earlier.**
+
+## G4: a stronger computer (23 December 2026)
+No rule, piece, price or starting force changed, and no level's bonus PP changed. Only the
+computer's play did (RULES-V3.md §12).
+
+**What was wrong with it**, found by playing the new computer against the old one:
+1. **It kept too many men at home.** Smaller garrisons were the biggest single gain.
+2. **It stopped adding pieces to an attack at an 85% chance.** At 95% it loses fewer men.
+3. **It ignored the creeping barrage** when working out its odds, and Germany researched
+   it late. The battle board showed the player better odds than the computer saw.
+4. **It kept garrisons on the war's very last move,** when nobody can attack afterwards.
+5. **It bought the same mix** whether it was safe or being overrun.
+
+**New against old, both at Regular** (1,000 wars each, `v3/js/engine`):
+| Who plays | Central Powers win | Entente win | Draws |
+|---|---|---|---|
+| Old against old | 46% | 37% | 17% |
+| **New** Central Powers, old Entente | **58%** | 27% | 16% |
+| Old Central Powers, **new** Entente | 32% | **46%** | 23% |
+
+Regular keeps nearly the old garrisons on purpose: with the smallest ones the Central
+Powers won 64% of wars and only 6% were draws. The boldness is saved for the higher levels
+('caution' in ai.json).
+
+**Healthy ranges, new against new** (`gwsim.py`, 1,000 wars a seed):
+| Check | Range | Seed 1 | Seed 2 |
+|---|---|---|---|
+| Central Powers win | 35–55% | 46% | 50% |
+| Entente win | 35–55% | **31%** | **29%** |
+| Draws | 10–25% | 23% | 21% |
+| Best opening's win rate | ≤ 60% | **61%** (Straight at France) | **61%** (Schlieffen) |
+| Fronts deciding ≥ 10% of wars | ≥ 3 | 3 | 3 |
+| Russian revolution | 40–80% | 62% | 63% |
+| US enters before 1918 | 40–80% | 48% | 52% |
+
+**Two checks fail:** the Entente win a few points too few (they were 35% and 32% before
+G4), and the best opening is a point over the line. Not retuned: Alex decided on 20
+December 2026 to leave the balance for G6.
+
+**Difficulty levels** (300 wars each, `gwsim.py --levels`; the other side at Regular):
+| Computer plays | Level | Computer wins | Draws | Computer loses |
+|---|---|---|---|---|
+| Central Powers | Recruit | 18% | 19% | 63% |
+| Central Powers | Regular | 49% | 23% | 28% |
+| Central Powers | Veteran | 84% | 9% | 8% |
+| Central Powers | Field Marshal | 95% | 2% | 3% |
+| Entente | Recruit | 13% | 14% | 73% |
+| Entente | Regular | 28% | 23% | 49% |
+| Entente | Veteran | 70% | 14% | 16% |
+| Entente | Field Marshal | 88% | 3% | 9% |
+
+Veteran as the Central Powers is a big step up from Regular. Real play will tell (G6).
+
+**Engine against simulator:** `node tools/gw-par.mjs 4000 1` passes, largest gap 3.2
+points (Entente wins).
+
+## Before G4 (G3a): the healthy ranges (docs/V3-DESIGN.md §11), two seeds of 1,000 wars
 | Check | Range | Seed 1 | Seed 2 |
 |---|---|---|---|
 | Central Powers win | 35–55% | 44% | 49% |
@@ -110,7 +167,7 @@ Fronts deciding at least 10% of wars: **3** (healthy: 3 or more).
 | Belgrade | 95% |
 | Constantinople | 57% |
 
-## Difficulty levels (300 wars each; the other side at Regular)
+## Difficulty levels before G4 (300 wars each; the other side at Regular)
 | Computer plays | Level | Computer wins | Draws | Computer loses |
 |---|---|---|---|---|
 | Central Powers | Recruit | 14% | 9% | 77% |

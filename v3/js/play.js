@@ -296,6 +296,52 @@ export function reportText(rep, D) {
   return t + (how || '');
 }
 
+// The report after the computer's turn, for the player it was up against: a headline
+// that adds it up, then what happened without saying anything twice (a territory taken
+// in a battle is told by its battle line). Returns { summary, lines }. lines: the log since the player last looked.
+export function turnReport(s, D, lines) {
+  const reps = s.lastReports || [];
+  const land = reps.filter((r) => D.terr[r.loc]);
+  const sum = (o) => Object.entries(o).reduce((a, [u, k]) => a + (u === 'dn-damaged' ? 0 : k), 0);
+  let summary = '';
+  if (land.length) {
+    const taken = land.filter((r) => r.outcome === 'captured').length;
+    const yours = reps.reduce((a, r) => a + sum(r.defenderLost), 0);
+    const theirs = reps.reduce((a, r) => a + sum(r.attackerLost), 0);
+    summary = `They fought ${land.length} land battle${land.length === 1 ? '' : 's'} and won ${taken}. You lost ${yours} piece${yours === 1 ? '' : 's'} in all; they lost ${theirs}.`;
+  }
+  const told = new Set();
+  for (const r of land) {
+    const name = placeName(D, r.loc);
+    if (r.outcome === 'captured') told.add(`${D.nat[s.owner[r.loc]].name} takes ${name}.`);
+    if (r.outcome === 'repulsed') told.add(`The attack on ${name} fails.`);
+  }
+  // The worst news first: land lost (capitals, cities, then income), then battles still
+  // going on (the costliest first), then the rest.
+  const worth = (loc) => { const t = D.terr[loc]; return t ? (t.capital ? 40 : 0) + (t.vc ? 20 : 0) + t.pp : 0; };
+  const rank = (r) => (r.outcome === 'captured' ? 1000 : 0) + worth(r.loc) + sum(r.defenderLost);
+  const news = lines.filter((t) => !told.has(t));
+  const walkedIn = news.filter((t) => / takes /.test(t));
+  const fights = [...reps].sort((a, b) => rank(b) - rank(a));
+  const say = (list) => list.map((r) => reportToYou(r, s, D));
+  return { summary, lines: [...say(fights.filter((r) => r.outcome === 'captured')), ...walkedIn,
+    ...say(fights.filter((r) => r.outcome !== 'captured')), ...news.filter((t) => !walkedIn.includes(t))] };
+}
+
+// One battle from the defending player's side, the result first: "France takes
+// Alsace-Lorraine. You lost 3 infantry; they lost 2 infantry."
+function reportToYou(r, s, D) {
+  const lost = (o) => piecesText(Object.fromEntries(Object.entries(o).filter(([u]) => u !== 'dn-damaged')));
+  const name = placeName(D, r.loc);
+  const t = D.terr[r.loc];
+  const flag = t && t.capital ? ' (a capital)' : t && t.vc ? ' (a victory city)' : '';
+  const head = {
+    captured: `${t ? D.nat[s.owner[r.loc]].name : 'The enemy'} takes ${name}${flag}.`, repulsed: `${name} holds: their attack fails.`,
+    contested: `${name}: the battle goes on.`, cleared: `${name}: your ships there are gone.`, 'goes on': `${name}: the fleets fight on.`,
+  }[r.outcome] || `${name}.`;
+  return `${head} You lost ${lost(r.defenderLost)}; they lost ${lost(r.attackerLost)}.`;
+}
+
 // The log lines since a point (for the turn report): [{ turn, side, text }]
 export function logSince(s, from) {
   return s.log.slice(from);

@@ -233,3 +233,6 @@ button:active { transform: translateY(1px); }
   #sheet h2 { margin-right: 44px; }
   .strip-line { width: calc(100% - 44px); }
 }
+
+/* The report's Carry on stays in reach however long the report is. */
+.row.stay { position: sticky; bottom: -10px; margin: 0 -12px -10px; padding: 6px 12px 10px; background: var(--leather-light); }
