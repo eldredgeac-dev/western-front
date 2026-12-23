@@ -389,7 +389,7 @@ Rule-based, like Version 12.5's. Its settings are in `data/v3/ai.json`.
 | Field Marshal | +4 | 35% | 1.4 |
 
 ## 13. Generals (G5, not in the simulator yet)
-*(The proposed cards are in `docs/G5-PLAN.md`, waiting for Alex's OK.)*
+*(The proposed cards are in `docs/G5-PLAN.md`, approved by Alex on 23 December 2026; not built yet.)*
 Each major nation has 2–3 commander cards with one clear effect, appointed by telegram at
 historical moments (keep the current one, or choose). Examples from the design:
 Hindenburg and Ludendorff (+1 rail move in the East), Pétain (French infantry defend on 3

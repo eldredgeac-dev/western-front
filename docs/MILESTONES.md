@@ -294,7 +294,7 @@ one milestone at a time (V3-DESIGN.md §12) and stop at every gate.
   (BALANCE-V3.md, "G4"). After its turn the map shows its attacks as red arrows and the
   report leads with the worst news. The start screen says how each level plays.
 - [ ] **G5 Story layer (Gate D)** — the plan and the proposed generals are in
-  `docs/G5-PLAN.md`. **Waiting for Alex's OK on the generals.**
+  `docs/G5-PLAN.md`. Alex approved the generals, with three changes, on 23 December 2026.
 - [ ] G6 Polish and balance (Gate E) ·
   G7 Switch over (Gate F)
   - *For G6 (balance), after G4:* the Entente still win a little under 35%, "Straight at
