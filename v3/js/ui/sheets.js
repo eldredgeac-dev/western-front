@@ -275,9 +275,9 @@ export function placeStepSheet(s, D, pick) {
 }
 
 // ---------------------------------------------------------------- reports and nations
-export function reportSheet(title, lines) {
-  return `<h2>${esc(title)}</h2>${lines.length ? `<ul class="lines">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p class="muted">Nothing new.</p>'}
-    <div class="row end"><button class="primary" data-act="close">Carry on</button></div>`;
+export function reportSheet(title, lines, summary = '') {
+  return `<h2>${esc(title)}</h2>${summary ? `<p><b>${esc(summary)}</b></p>` : ''}${lines.length ? `<ul class="lines">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p class="muted">Nothing new.</p>'}
+    <div class="row end stay"><button class="primary" data-act="close">Carry on</button></div>`;
 }
 
 export function nationsSheet(s, D) {

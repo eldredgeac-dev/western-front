@@ -24,6 +24,8 @@ export function beginSide(s, D, decide) {
   s.lostAttacking = {};
   s.lastReports = s.reports || [];        // the other side's battles, for the screen
   s.reports = [];
+  s.lastAttacks = s.attacksMade || [];    // and where its attacks came from
+  s.attacksMade = [];
   s.battleQueue = null;
   s.roll = null;
   s.bought = {};

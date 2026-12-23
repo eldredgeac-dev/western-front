@@ -9,7 +9,7 @@ import { removeNation, heavyLosses, suddenDeath, armistice, checkMorale } from '
 import { runEvents } from '../v3/js/engine/events.js';
 import { collectIncome, repair, baseIncome, raidLoss, blockadeLoss } from '../v3/js/engine/income.js';
 import { beginSide, endStep as endStepRaw } from '../v3/js/engine/turn.js';
-import { chooseEvent, playSide } from '../v3/js/engine/ai.js';
+import { chooseEvent, playSide, garrison, buyMix, lastMove, aiAttacks } from '../v3/js/engine/ai.js';
 import * as P from '../v3/js/play.js';
 import * as Save from '../v3/js/save.js';
 
@@ -824,6 +824,69 @@ test('screen: the other side\'s battles are kept for the turn report', () => {
   eq(s.side, 'entente', 'the Entente to play');
   check(Array.isArray(s.lastReports), 'the Central Powers\' battles are kept');
   check(s.lastReports.every((r) => r.attacker === 'cp'), 'theirs');
+});
+
+test('screen: the report after the computer\'s turn adds up and says nothing twice', () => {
+  const s = board({ side: 'cp', step: 'research' });
+  s.owner.alsace = 'fra';
+  s.lastReports = [
+    { loc: 'alsace', attacker: 'entente', attackerLost: { inf: 2 }, defenderLost: { inf: 3, art: 1 }, outcome: 'captured' },
+    { loc: 'med', attacker: 'entente', attackerLost: { 'dn-damaged': 1 }, defenderLost: { dn: 1 }, outcome: 'cleared' },
+  ];
+  const r = P.turnReport(s, D, ['France takes Alsace-Lorraine.', 'Italy joins the war.']);
+  eq(r.summary, 'They fought 1 land battle and won 1. You lost 5 pieces in all; they lost 2.', 'summary');
+  eq(r.lines, ['France takes Alsace-Lorraine. You lost 3 infantry and 1 artillery; they lost 2 infantry.',
+    'Mediterranean: your ships there are gone. You lost 1 dreadnought; they lost nothing.',
+    'Italy joins the war.'], 'lines, the worst first');
+});
+
+test('screen: where the computer\'s attacks came from is kept for the map', () => {
+  let s = E.startGame(D, { seed: 5, control: { cp: 'computer', entente: 'human' } });
+  s = E.playComputerSide(s, D);
+  check(s.lastAttacks.length > 0, 'some attacks');
+  check(s.lastAttacks.every((a) => D.terr[a.from] && D.terr[a.to]), 'from and to');
+  eq(s.attacksMade, [], 'a clean list for the player');
+});
+
+// ── §12 the computer (G4) ──
+test('computer: a bolder level keeps fewer men at home (§12)', () => {
+  const s = board({ side: 'cp' });
+  put(s, 'champagne', 'fra', 'inf', 20);
+  const keep = D.ai.levels.map((l) => { s.levels.cp = l.id; return garrison(s, D, 'belgium', 'cp'); });
+  s.owner.belgium = 'ger';
+  for (let i = 1; i < keep.length; i++) check(keep[i] <= keep[i - 1], `level ${i} keeps ${keep[i]} after ${keep[i - 1]}`);
+  check(keep[3] < keep[0], 'Field Marshal keeps fewer than Recruit');
+});
+
+test('computer: holds nothing back in the war\'s last half-turn (§12)', () => {
+  const s = board({ side: 'entente', turn: '1918-autumn' });
+  put(s, 'rhineland', 'ger', 'inf', 10);
+  check(lastMove(s, D, 'entente') && !lastMove(s, D, 'cp'), 'only the Entente move last');
+  eq(garrison(s, D, 'paris', 'entente'), 0, 'nothing kept in Paris');
+  s.t--;
+  check(!lastMove(s, D, 'entente') && garrison(s, D, 'paris', 'entente') >= 2, 'a turn earlier Paris is held');
+});
+
+test('computer: buys more infantry while its land is short of men (§12)', () => {
+  const s = board({ side: 'cp', step: 'buy' });
+  s.treasury.ger = 15;
+  for (const t of D.terrIds) if (s.owner[t] === 'ger') put(s, t, 'ger', 'inf', 10);
+  const calm = buyMix(s, D, 'ger', 'cp');
+  eq(calm.inf, D.ai.buy.ger.inf, 'the usual mix when safe');
+  for (const t of D.terrIds) if (s.owner[t] === 'ger') delete s.units[t];
+  put(s, 'poland', 'rus', 'inf', 30); put(s, 'lorraine', 'fra', 'inf', 30);
+  check(buyMix(s, D, 'ger', 'cp').inf > calm.inf, 'more infantry when pressed');
+});
+
+test('computer: attacks at long odds on its last move, but not before (§12)', () => {
+  const attacks = (turn) => {
+    const s = board({ side: 'entente', turn });
+    put(s, 'lorraine', 'fra', 'inf', 3); put(s, 'alsace', 'ger', 'inf', 2);
+    aiAttacks(s, D, 'entente');
+    return 'alsace' in s.battles;
+  };
+  check(!attacks('1916-autumn'), 'not in 1916');
+  check(attacks('1918-autumn'), 'on the last move');
 });
 
 // ── G3b: the screen's battle board, research orders, saves and the end ──

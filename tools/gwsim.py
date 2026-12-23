@@ -21,7 +21,7 @@ How it is organised (top to bottom):
   8. Many wars and the report
 Every rule here should match RULES-V3.md; the section numbers are given in comments.
 """
-import argparse, json, math, os, random, sys
+import argparse, json, math, multiprocessing, os, random, sys
 from collections import Counter, defaultdict, deque
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -70,7 +70,6 @@ class Data:
 
 
 COLLAPSE_POINTS = 40   # §12: knocking a major nation out, in deciding-front points
-AI_K = {'capital': 0.8, 'vc': 0.5, 'other': 0.35}   # share of the threat kept at home
 LAND = ('inf', 'cav', 'art', 'air', 'tank')     # casualty order among equals
 SEA = ('tpt', 'sub', 'dn')
 
@@ -580,17 +579,30 @@ def threat(g, tid, side):
     return max(max(ks), 0.5 * sum(ks))
 
 
+def turns_left(g):
+    """Turns left to fight, counting this one."""
+    return len(g.D.turns) - g.t
+
+
+def last_move(g, side):
+    """The war's very last half-turn: nobody moves after it, so nothing is held back."""
+    return turns_left(g) == 1 and side == g.D.rules['sideOrder'][-1]
+
+
 def garrison(g, tid, side):
     """How many pieces the computer keeps at home in a territory."""
+    if last_move(g, side): return 0
+    K = g.D.ai['plan']['garrison']                 # share of the threat kept at home
     th = threat(g, tid, side)
     t = g.D.terr[tid]
     if t['capital'] and g.D.nat[g.orig[tid]]['major']:
         th = max(th, 2)                            # never leave a capital empty
     if th == 0:
         return 0
-    k = AI_K['capital'] if t['capital'] else AI_K['vc'] if t['vc'] else AI_K['other']
+    k = K['capital'] if t['capital'] else K['vc'] if t['vc'] else K['other']
     f = t['front'] if t['front'] != 'home' else 'west'
     if weight(g, side, f) >= 2 and not t['capital']: k *= 0.8   # the opening's main front takes risks
+    k *= g.level[side]['caution']                  # a timid level keeps more men at home
     return max(1, int(math.ceil(th * k)))
 
 
@@ -639,8 +651,19 @@ def place_spots(g, n):
     return [t for t in D.terr if g.owner[t] == n and g.orig[t] == n and D.terr[t]['pp'] > 0 and t not in g.contested]
 
 
+def buy_mix(g, n, side, tr):
+    """The nation's usual mix, leaning to the defensive one (mostly infantry) the more
+    its own land is short of the garrisons it needs."""
+    B = g.D.ai['buy']
+    usual = B.get(n) or (B['minor'] if not g.D.nat[n]['major'] else B['default'])
+    gap = sum(max(0, garrison(g, t, side) - g.nland(t, side)) for t in place_spots(g, n))
+    lean = min(1, gap / (tr / g.cost['inf'])) if tr > 0 else 0
+    units = list(usual) + [u for u in B['pressed'] if u not in usual]
+    return {u: (1 - lean) * usual.get(u, 0) + lean * B['pressed'].get(u, 0) for u in units}
+
+
 def ai_buy(g, side):
-    """Fixed mix per nation (ai.json), placed next to the front under most pressure."""
+    """A mix per nation (ai.json), placed next to the front under most pressure."""
     D = g.D; buys = {}
     for n, nv in D.nat.items():
         if g.sideof(n) != side or not g.active(n): continue
@@ -657,7 +680,7 @@ def ai_buy(g, side):
             share = 0.35 if g.unrestricted is not None else (0.2 if g.t >= D.T('1916-spring') else 0.0)
             k = int(tr * share // 6)
             if k: order['sub@north-sea'] += k; tr -= 6 * k
-        mix = D.ai['buy'].get(n) or (D.ai['buy']['minor'] if not nv['major'] else D.ai['buy']['default'])
+        mix = buy_mix(g, n, side, tr)
         allowed = {u: s for u, s in mix.items() if u in D.utype and unlocked(g, n, u)}
         spent = Counter()
         while tr >= 3:
@@ -738,21 +761,34 @@ def sources_for(g, target, side, avail):
     return out
 
 
+def board_odds(g, tid, side, dfn, take):
+    """The odds the battle board would show (§7): dug in, the guns with the creeping
+    barrage, and no further ahead than the armistice. 'take' is a list of (source,
+    (nation, unit)) on top of the pieces already there. Returns (p, aloss, dloss, size)."""
+    force = g.land(tid, side)
+    barrage = sum(k for (n, u), k in g.units[tid].items()
+                  if u == 'art' and k > 0 and g.sideof(n) == side and 'barrage' in g.tech[n])
+    for _, (n, u) in take:
+        force[u] += 1
+        if u == 'art' and 'barrage' in g.tech[n]: barrage += 1
+    ctx = {'dug': g.dug(tid) and g.tside(tid) == g.other(side), 'barrage': barrage}
+    return estimate(force, dfn, ctx, g.cost, min(3, turns_left(g))) + (sum(force.values()),)
+
+
 def ai_attacks(g, side):
     """§12: score possible attacks by the odds the battle board shows and the value of
     the target; keep enough at home; then fight every battle for one round."""
-    D = g.D; en = g.other(side); lvl = g.level[side]
+    D = g.D; en = g.other(side); lvl = g.level[side]; A = D.ai['plan']['attack']
     cost = g.cost
     battles = {}       # target → extra (gas / stormtroopers)
     # 1. Battles already going on where this side attacks: keep going or withdraw (§6.4).
     for tid, s in list(g.contested.items()):
         if s != side: continue
-        att = g.land(tid, side); dfn = g.land(tid, en)
-        ctx = {'dug': g.dug(tid)}
-        p, al, dl = estimate(att, dfn, ctx, cost)
-        if p < 0.12 and dl < al * 0.9:
+        p, al, dl, _ = board_odds(g, tid, side, g.land(tid, en), [])
+        if p < 0.12 and dl < al * 0.9 and not last_move(g, side):
             back = [m for m in D.terr[tid]['neighbours'] if g.tside(m) == side and m not in g.contested]
-            if back:
+            if back:       # to the neighbour that needs the men most
+                back.sort(key=lambda m: g.nland(m, side) - garrison(g, m, side))
                 for (n, u), k in list(g.units[tid].items()):
                     if g.sideof(n) == side and k: g.units[tid][(n, u)] = 0; g.add(back[0], n, u, k)
                 g.contested.pop(tid, None); g.log(f"{side} withdraws from {tid}")
@@ -776,8 +812,6 @@ def ai_attacks(g, side):
         cand = [(s, p) for s, p in sources_for(g, tid, side, avail)]
         cand = [(s, p) for s, p in cand if used[(s, p)] < avail[s].count(p)]
         dfn = g.land(tid, en)
-        base = g.land(tid, side) if tid in battles else Counter()
-        ctx = {'dug': g.dug(tid) and g.tside(tid) == en}
         if not dfn and not g.stack(tid, en)['air']:
             if not cand: continue
             s, p = min(cand, key=lambda sp: cost[sp[1][1]])   # walk in with one piece
@@ -785,19 +819,19 @@ def ai_attacks(g, side):
         # add guns first, then tanks, infantry and cavalry, until the odds are good
         order = {'art': 0, 'tank': 1, 'inf': 2, 'air': 3, 'cav': 4}
         cand.sort(key=lambda sp: order[sp[1][1]])
-        force = Counter(base); take = []
-        p = 0.0; al = dl = 0.0
+        take = []
+        p = 0.0; al = dl = 0.0; size = 0
         for s, pc in cand:
-            force[pc[1]] += 1; take.append((s, pc))
+            take.append((s, pc))
             if len(take) % 2 == 0 or len(take) == len(cand):
-                p, al, dl = estimate(force, dfn, ctx, cost)
-                if p >= 0.85: break
+                p, al, dl, size = board_odds(g, tid, side, dfn, take)
+                if p >= A['enough']: break
         if not take and tid not in battles: continue
-        if take: p, al, dl = estimate(force, dfn, ctx, cost)
         tf = D.terr[tid]['front']; w = weight(g, side, tf if tf != 'home' else 'west')
-        grind = dl > al * 1.1 and w >= 1.5 and sum(force.values()) >= sum(dfn.values())
+        grind = dl > al * 1.1 and w >= 1.5 and size >= sum(dfn.values())
         need_p = lvl['minChance'] + (0.25 if w < 1 else 0)
-        if p >= need_p or grind or (tid in battles and p >= 0.08):
+        last_chance = last_move(g, side) and p >= A['lastMoveAtLeast']
+        if p >= need_p or last_chance or grind or (tid in battles and p >= 0.08):
             commit(g, tid, side, take, used); battles.setdefault(tid, {})
     # 3. Amphibious landings (§4 transports; Gallipoli from Spring 1915).
     if side == 'entente': landings(g, battles)
@@ -1293,12 +1327,18 @@ def _par_one(game_seed):
     return g.end_turn + 1, [1 if f(g, _PAR_DATA) else 0 for _, f in PAR_METRICS]
 
 
+def _winner(job):
+    """Who won one war at the given levels (run in a worker process)."""
+    global _PAR_DATA
+    if _PAR_DATA is None: _PAR_DATA = Data()
+    return play(_PAR_DATA, job[0], levels=job[1]).result[0]
+
+
 def par_json(games, seed, jobs=1):
     """The par metrics as JSON (for tools/gw-par.mjs), on 'jobs' processor cores.
     The wars are the same ones run() plays."""
     seeds = [seed * 100003 + i for i in range(games)]
     if jobs > 1:
-        import multiprocessing
         with multiprocessing.Pool(jobs) as pool: res = pool.map(_par_one, seeds, chunksize=20)
     else:
         res = [_par_one(x) for x in seeds]
@@ -1316,7 +1356,7 @@ def main():
     ap.add_argument('--trenches', action='store_true', help='the §6.3 dice table')
     ap.add_argument('--one', type=int, help='print the story of one war')
     ap.add_argument('--json', action='store_true', help='the par metrics as JSON (tools/gw-par.mjs)')
-    ap.add_argument('--jobs', type=int, default=1, help='processor cores for --json')
+    ap.add_argument('--jobs', type=int, default=1, help='processor cores for --json and --levels')
     a = ap.parse_args()
     data = Data()
     if a.json:
@@ -1332,8 +1372,9 @@ def main():
         print("| Computer plays | Level | Computer wins | Draws | Computer loses |\n|---|---|---|---|---|")
         for side in ('cp', 'entente'):
             for lv in data.ai['levels']:
-                gs = run(data, a.games, a.seed, levels={side: lv['id']})
-                W = Counter(g.result[0] for g in gs); o = 'entente' if side == 'cp' else 'cp'
+                jobs = [(a.seed * 100003 + i, {side: lv['id']}) for i in range(a.games)]
+                with multiprocessing.Pool(a.jobs) as pool: gs = pool.map(_winner, jobs, chunksize=10)
+                W = Counter(gs); o = 'entente' if side == 'cp' else 'cp'
                 print(f"| {'Central Powers' if side == 'cp' else 'Entente'} | {lv['name']} | {pct(W[side], len(gs))} | {pct(W['draw'], len(gs))} | {pct(W[o], len(gs))} |")
         return
     gs = run(data, a.games, a.seed)

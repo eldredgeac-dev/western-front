@@ -214,8 +214,10 @@ export function createMap({ host, D, picture, onTap, onView = () => {} }) {
   // Arrows for this step's moves: dashed for moves, front red for attacks.
   function drawArrows(px) {
     for (const a of model.arrows || []) {
-      const from = centre(a.from), to = centre(a.to);
-      if (!from || !to) continue;
+      // 'ends: land' draws between the territories themselves, not their pieces' badges.
+      const at = (id) => (a.ends === 'land' && byId[id]?.label) || centre(id);
+      const from = at(a.from), to = at(a.to);
+      if (!from || !to || Math.hypot(to[0] - from[0], to[1] - from[1]) < 4 * px) continue;   // drawn on one badge
       const attack = a.kind === 'attack';
       el('path', {
         d: `M${from[0]} ${from[1]} L${to[0]} ${to[1]}`,

@@ -286,8 +286,19 @@ one milestone at a time (V3-DESIGN.md §12) and stop at every gate.
     changed); the map fills the full width, folded, and drags up and down; the move
     note clears when the step changes; and a sheet that opens by itself leaves the map
     at least half the screen, folded (▴ makes it bigger).
-- [ ] G4 Computer opponent · G5 Story layer (Gate D) · G6 Polish and balance (Gate E) ·
+- [x] **G4 Computer opponent** — the computer already played (ported in G2); now it plays
+  better. It keeps fewer men idle, adds more to an attack before stopping, sees the
+  creeping barrage in its odds, buys infantry where it is short of men, and throws
+  everything in on the war's last move. The levels now differ in caution as well as PP
+  (PP unchanged). At Regular the new computer beats the old one from both sides
+  (BALANCE-V3.md, "G4"). After its turn the map shows its attacks as red arrows and the
+  report leads with the worst news. The start screen says how each level plays.
+- [ ] **G5 Story layer (Gate D)** — the plan and the proposed generals are in
+  `docs/G5-PLAN.md`. **Waiting for Alex's OK on the generals.**
+- [ ] G6 Polish and balance (Gate E) ·
   G7 Switch over (Gate F)
+  - *For G6 (balance), after G4:* the Entente still win a little under 35%, "Straight at
+    France" is at the 60% line, and Veteran and Field Marshal are hard (BALANCE-V3.md, "G4").
   - *For G6 (balance):* the Entente win 32–35% of computer-against-computer wars since
     the US ports change (BALANCE-V3.md, "G3a"); seed 2 is just under the healthy range.
     Alex, 20 December 2026: leave it for G6, because G4 changes the computer and will

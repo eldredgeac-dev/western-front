@@ -78,7 +78,15 @@ export function attackGroup(s, D, { from, to, pieces }) {
     rule(attackTargets(s, D, from, unit).includes(to), `${D.terr[to].name} is out of reach.`);
   }
   for (const { nation, unit, count: k } of pieces) shift(s, from, to, nation, unit, k);
+  rememberAttack(s, from, to);
   enterBattle(s, D, to);
+}
+
+// Where this side's attacks came from, so the other player can be shown them after
+// the turn (a save from before this was kept has no list yet).
+function rememberAttack(s, from, to) {
+  s.attacksMade = s.attacksMade || [];
+  if (!s.attacksMade.some((a) => a.from === from && a.to === to)) s.attacksMade.push({ from, to });
 }
 
 // After pieces arrive in an enemy territory: take it at once if it is empty,
@@ -149,6 +157,7 @@ export function landing(s, D, { sea, from, to, pieces }) {
   for (const p of pieces) shift(s, from, to, p.nation, p.unit, p.count);
   inc(s.transportUsed, sea, k);
   if (s.step === 'attack') {
+    rememberAttack(s, from, to);
     enterBattle(s, D, to);
     if (s.battles[to]) {
       const b = s.battles[to];

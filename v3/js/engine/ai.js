@@ -10,12 +10,14 @@ import { LAND, other, sideOf, active, tside, passable, canAttack, stack, land, n
   nbrs, frontier, noEnemyFleet, vcs, rand, free, total, count, year } from './state.js';
 import { T } from './data.js';
 import { estimate } from './dice.js';
+import { barrageGuns } from './battle.js';
 import { fundResearch, buy, unlocked, buyOptions, placeSpots, shipSpots, placeUnit } from './economy.js';
 import { attackMove, withdraw, landing, seaMove, declareSeaBattle, useGas, useStorm, otherMove, railMove,
   transportRoom } from './moves.js';
 import { endStep, answer } from './turn.js';
 
 const P = (D) => D.ai.plan;
+const level = (s, D, side) => D.ai.levels.find((l) => l.id === s.levels[side]);
 const opening = (s, D, side) => D.ai.openings[side].find((o) => o.id === s.ai.opening[side]);
 const frontOf = (D, tid, src) => {
   const f = D.terr[tid].front;
@@ -36,11 +38,23 @@ export function weight(s, D, side, front) {
   return 1.0;
 }
 
+// How many turns this side has left to fight, counting this one (the computer knows
+// the armistice is coming): 3 or more means "no hurry".
+export function turnsLeft(s, D) {
+  return D.turns.length - s.t;
+}
+
+// The war's very last half-turn: nobody moves after it, so nothing need be held back.
+export function lastMove(s, D, side) {
+  return turnsLeft(s, D) === 1 && side === D.rules.sideOrder[D.rules.sideOrder.length - 1];
+}
+
 // What a target is worth: its PP, victory city and capital, doubled for liberating
 // your own side's land, times how much its front matters.
 export function value(s, D, tid, side, src = null) {
   const t = D.terr[tid];
-  let v = t.pp + 3 * (t.vc ? 1 : 0) + 4 * (t.capital && D.nat[s.orig[tid]].major ? 1 : 0);
+  const V = P(D).value;
+  let v = t.pp + V.city * (t.vc ? 1 : 0) + V.capital * (t.capital && D.nat[s.orig[tid]].major ? 1 : 0);
   const f = t.front !== 'home' ? t.front : (src ? D.terr[src].front : P(D).homeFront);
   if (sideOf(s, s.orig[tid]) === side) v *= 2;
   return v * weight(s, D, side, f) + 0.5;
@@ -81,12 +95,14 @@ export function threat(s, D, tid, side) {
 
 export function garrison(s, D, tid, side) {
   const g = P(D).garrison;
+  if (lastMove(s, D, side)) return 0;
   let th = threat(s, D, tid, side);
   const t = D.terr[tid];
   if (t.capital && D.nat[s.orig[tid]].major) th = Math.max(th, g.capitalAtLeast);
   if (th === 0) return 0;
   let k = t.capital ? g.capital : t.vc ? g.vc : g.other;
   if (weight(s, D, side, frontOf(D, tid)) >= g.mainFrontWeight && !t.capital) k *= g.mainFrontFactor;
+  k *= level(s, D, side).caution;                 // a timid level keeps more men at home
   return Math.max(1, Math.ceil(th * k));
 }
 
@@ -133,6 +149,21 @@ export function aiResearch(s, D, side) {
   }
 }
 
+// The nation's usual mix, or the defensive one (mostly infantry) while its own land is
+// short of the garrisons it needs: the bigger the gap, the more it leans that way.
+export function buyMix(s, D, n, side) {
+  const usual = D.ai.buy[n] || (D.nat[n].major ? D.ai.buy.default : D.ai.buy.minor);
+  let gap = 0;
+  for (const t of placeSpots(s, D, n)) gap += Math.max(0, garrison(s, D, t, side) - nland(s, t, side));
+  const canBuy = s.treasury[n] / D.cost.inf;
+  const lean = canBuy > 0 ? Math.min(1, gap / canBuy) : 0;
+  const mix = {};
+  for (const u of new Set([...Object.keys(usual), ...Object.keys(D.ai.buy.pressed)])) {
+    mix[u] = (1 - lean) * (usual[u] || 0) + lean * (D.ai.buy.pressed[u] || 0);
+  }
+  return mix;
+}
+
 // ── Buying (§12): a fixed mix per nation; ships where the plan needs them ──
 export function aiBuy(s, D, side) {
   const F = P(D).fleet;
@@ -158,7 +189,7 @@ export function aiBuy(s, D, side) {
       const k = Math.floor(Math.floor(s.treasury[n] * share) / D.cost.sub);
       if (k) order('sub', k, F.homeSea);
     }
-    const mix = D.ai.buy[n] || (D.nat[n].major ? D.ai.buy.default : D.ai.buy.minor);
+    const mix = buyMix(s, D, n, side);
     const allowed = Object.entries(mix).filter(([u]) => D.utype[u] && unlocked(s, D, n, u));
     const spent = {};
     let spentAll = 0;
@@ -275,6 +306,31 @@ function sourcesFor(s, D, target, side, avail) {
   return out;
 }
 
+// The odds the battle board would show (§7): dug in, and the guns with the creeping
+// barrage. 'extra' is a list of [source, [nation, unit]] on top of the pieces already
+// there. Looks no further ahead than the armistice.
+function boardOdds(s, D, tid, side, dfn, extra) {
+  const force = land(s, tid, side);
+  let barrage = barrageGuns(s, tid, side);
+  for (const [, [n, u]] of extra) {
+    force[u] = (force[u] || 0) + 1;
+    if (u === 'art' && s.tech[n]?.includes('barrage')) barrage++;
+  }
+  const ctx = { dug: dug(s, tid) && tside(s, tid) === other(side), barrage };
+  return { ...estimate(force, dfn, ctx, D, Math.min(3, turnsLeft(s, D))), size: total(force) };
+}
+
+// The best neighbour to withdraw to: the one that needs the men most.
+function retreatTo(s, D, tid, side) {
+  let best = null;
+  for (const m of D.terr[tid].neighbours) {
+    if (tside(s, m) !== side || m in s.contested) continue;
+    const v = garrison(s, D, m, side) - nland(s, m, side);
+    if (!best || v > best.v) best = { v, m };
+  }
+  return best && best.m;
+}
+
 // Move the chosen pieces in. Like gwsim.py's commit(), a piece listed twice is
 // moved only if one is still there.
 function commit(s, D, tid, take, used) {
@@ -289,13 +345,13 @@ function commit(s, D, tid, take, used) {
 export function aiAttacks(s, D, side) {
   const A = P(D).attack;
   const en = other(side);
-  const lvl = D.ai.levels.find((l) => l.id === s.levels[side]);
+  const lvl = level(s, D, side);
   // 1. Battles already going on: keep going, or withdraw (§6.4).
   for (const tid of Object.keys(s.battles)) {
-    const r = estimate(land(s, tid, side), land(s, tid, en), { dug: dug(s, tid) }, D);
-    if (r.p < A.withdrawBelow && r.dLoss < r.aLoss * A.withdrawLossRatio) {
-      const back = D.terr[tid].neighbours.filter((m) => tside(s, m) === side && !(m in s.contested));
-      if (back.length) withdraw(s, D, tid, back[0]);
+    const r = boardOdds(s, D, tid, side, land(s, tid, en), []);
+    if (r.p < A.withdrawBelow && r.dLoss < r.aLoss * A.withdrawLossRatio && !lastMove(s, D, side)) {
+      const back = retreatTo(s, D, tid, side);
+      if (back) withdraw(s, D, tid, back);
     }
   }
   // 2. New attacks, best targets first.
@@ -319,8 +375,6 @@ export function aiAttacks(s, D, side) {
     let cand = sourcesFor(s, D, tid, side, avail).filter(([src, [n, u]]) =>
       (used[`${src}|${n}|${u}`] || 0) < avail[src].filter((p) => p[0] === n && p[1] === u).length);
     const dfn = land(s, tid, en);
-    const base = inBattle ? land(s, tid, side) : {};
-    const ctx = { dug: dug(s, tid) && tside(s, tid) === en };
     if (!total(dfn) && !stack(s, tid, en, ['air']).air) {
       if (!cand.length) continue;
       let best = cand[0];
@@ -329,23 +383,21 @@ export function aiAttacks(s, D, side) {
       continue;
     }
     cand = cand.map((c, i) => [c, i]).sort((a, b) => (order[a[0][1][1]] - order[b[0][1][1]]) || (a[1] - b[1])).map((x) => x[0]);
-    const force = { ...base };
     const take = [];
-    let r = { p: 0, aLoss: 0, dLoss: 0 };
+    let r = { p: 0, aLoss: 0, dLoss: 0, size: 0 };
     for (const c of cand) {
-      force[c[1][1]] = (force[c[1][1]] || 0) + 1;
       take.push(c);
       if (take.length % 2 === 0 || take.length === cand.length) {
-        r = estimate(force, dfn, ctx, D);
+        r = boardOdds(s, D, tid, side, dfn, take);
         if (r.p >= A.enough) break;
       }
     }
     if (!take.length && !inBattle) continue;
-    if (take.length) r = estimate(force, dfn, ctx, D);
     const w = weight(s, D, side, frontOf(D, tid));
-    const grind = r.dLoss > r.aLoss * A.grindRatio && w >= A.grindWeight && total(force) >= total(dfn);
+    const grind = r.dLoss > r.aLoss * A.grindRatio && w >= A.grindWeight && r.size >= total(dfn);
     const needP = lvl.minChance + (w < 1 ? A.weakFrontExtra : 0);
-    if (r.p >= needP || grind || (inBattle && r.p >= A.keepGoingAtLeast)) commit(s, D, tid, take, used);
+    const lastChance = lastMove(s, D, side) && r.p >= A.lastMoveAtLeast;
+    if (r.p >= needP || lastChance || grind || (inBattle && r.p >= A.keepGoingAtLeast)) commit(s, D, tid, take, used);
   }
   // 3. Landings from transports.
   if (side === P(D).landings.side) aiLandings(s, D, side);

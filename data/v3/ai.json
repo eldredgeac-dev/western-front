@@ -1,5 +1,5 @@
 {
- "_about": "V3 computer opponent settings (docs/RULES-V3.md §12). 'openings' are the opening strategies: 'weights' say how much each front matters to the attack and buy plans until 'until' (then all fronts count by pressure). 'choices' answers the events for that opening. 'buy' is each nation's usual mix (shares of PP); 'research' is each nation's order of preference with the earliest turn it starts. 'levels' are the difficulty levels: bonus PP a turn for each major nation of the computer's side, and how sure it wants to be before attacking.",
+ "_about": "V3 computer opponent settings (docs/RULES-V3.md §12). 'openings' are the opening strategies: 'weights' say how much each front matters to the attack and buy plans until 'until' (then all fronts count by pressure). 'choices' answers the events for that opening. 'buy' is each nation's usual mix (shares of PP); 'research' is each nation's order of preference with the earliest turn it starts. 'levels' are the difficulty levels: bonus PP a turn for each major nation of the computer's side, how sure it wants to be before attacking (minChance), how many men it keeps at home ('caution', times the garrison shares in 'plan'), and a line for the start screen ('manner'). 'pressed' in 'buy' is the mix a nation leans to while its own land is short of men.",
  "openings": {
   "cp": [
    {
@@ -130,21 +130,25 @@
   },
   "minor": {
    "inf": 1.0
+  },
+  "pressed": {
+   "inf": 0.85,
+   "art": 0.15
   }
  },
  "research": {
   "ger": [
    [
+    "barrage",
+    "1914-autumn"
+   ],
+   [
     "gas",
-    "1915-spring"
+    "1915-summer"
    ],
    [
     "stormtroopers",
     "1916-autumn"
-   ],
-   [
-    "barrage",
-    "1916-spring"
    ],
    [
     "aircraft",
@@ -211,35 +215,43 @@
   {
    "id": "recruit",
    "name": "Recruit",
+   "manner": "Timid: keeps most of its men at home.",
    "bonusPP": -2,
-   "minChance": 0.55
+   "minChance": 0.55,
+   "caution": 2.0
   },
   {
    "id": "regular",
    "name": "Regular",
+   "manner": "Careful: attacks when the odds are fair.",
    "bonusPP": 0,
-   "minChance": 0.45
+   "minChance": 0.45,
+   "caution": 1.75
   },
   {
    "id": "veteran",
    "name": "Veteran",
+   "manner": "Confident: takes chances to win ground.",
    "bonusPP": 2,
-   "minChance": 0.4
+   "minChance": 0.4,
+   "caution": 1.6
   },
   {
    "id": "field-marshal",
    "name": "Field Marshal",
+   "manner": "Bold: strips quiet fronts to attack.",
    "bonusPP": 4,
-   "minChance": 0.35
+   "minChance": 0.35,
+   "caution": 1.4
   }
  ],
  "plan": {
   "_about": "Settings the engine's computer player (v3/js/engine/ai.js) reads so that it names no place itself; tools/gwsim.py plays the same way with these values written in its code. 'homeFront' is the front a capital counts for when no attack names one. 'garrison' is the share of the threat kept at home (RULES-V3 §12). 'pivot' changes front weights once a nation is out. 'fleet' is the naval plan. 'trentino' and 'unrestricted' answer those events. 'landings' says when the Entente lands from transports.",
   "homeFront": "west",
   "garrison": {
-   "capital": 0.8,
-   "vc": 0.5,
-   "other": 0.35,
+   "capital": 0.5,
+   "vc": 0.3,
+   "other": 0.2,
    "capitalAtLeast": 2,
    "mainFrontWeight": 2,
    "mainFrontFactor": 0.8
@@ -264,7 +276,7 @@
    }
   ],
   "attack": {
-   "enough": 0.85,
+   "enough": 0.95,
    "keepGoingAtLeast": 0.08,
    "withdrawBelow": 0.12,
    "withdrawLossRatio": 0.9,
@@ -272,7 +284,12 @@
    "grindWeight": 1.5,
    "weakFrontExtra": 0.25,
    "targetJitter": 0.3,
-   "reinforceBonus": 1.2
+   "reinforceBonus": 1.2,
+   "lastMoveAtLeast": 0.03
+  },
+  "value": {
+   "city": 3,
+   "capital": 4
   },
   "fleet": {
    "grandFleet": "gbr",

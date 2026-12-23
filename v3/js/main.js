@@ -86,7 +86,8 @@ function showStart() {
     <fieldset><legend>You play</legend><div class="pick">${sides.map(([id, name, what]) =>
       `<button data-play="${id}" aria-pressed="${startChoice.play === id}">${name}<small>${what}</small></button>`).join('')}</div></fieldset>
     <fieldset ${startChoice.play === 'both' ? 'hidden' : ''}><legend>The computer</legend><div class="pick">${levels.map((l) =>
-      `<button data-level="${l.id}" aria-pressed="${startChoice.level === l.id}">${l.name}<small>${l.bonusPP === 0 ? 'No extra PP' : `${l.bonusPP > 0 ? '+' : '−'}${Math.abs(l.bonusPP)} PP a turn for each of its major nations`}</small></button>`).join('')}</div></fieldset>
+      `<button data-level="${l.id}" aria-pressed="${startChoice.level === l.id}">${l.name}<small>${S.esc(l.manner)} ${l.bonusPP === 0 ? 'No extra PP.' : `${l.bonusPP > 0 ? '+' : '−'}${Math.abs(l.bonusPP)} PP a turn for each of its major nations.`}</small></button>`).join('')}</div>
+      <p class="sub">PP are production points, the money each nation buys its pieces with.</p></fieldset>
     <button class="primary" id="begin">New war</button>
     ${Save.hasSave(store(), D) ? '<button class="secondary wide" id="continue">Continue the saved war</button>' : ''}
     <button class="secondary wide" id="import">Import a saved war</button>
@@ -226,7 +227,10 @@ function computerTurn() {
     if (s.result) { showOver(); return; }
     clearStep();
     buyNation = P.sideNations(s, D)[0];
-    report = { title: P.sideTurn(D, side), lines: [...lines, ...s.lastReports.map((r) => P.reportText(r, D))] };
+    report = { title: P.sideTurn(D, side), ...P.turnReport(s, D, lines) };
+    // Show the whole map with their attacks as red arrows, until the player carries on.
+    report.arrows = (s.lastAttacks || []).map((a) => ({ ...a, kind: 'attack', ends: 'land' }));
+    map.setView('sea', false);
     if (s.pendingChoice && s.control[P.choiceSide(s)] === 'human') { report.then = 'choice'; }
     openSheet('report');
   }, 60);
@@ -447,7 +451,7 @@ function closeSheet() {
 function sheetHtml() {
   if (!s) return '';
   if (sheet === 'choice' && s.pendingChoice) return S.choiceSheet(s, D);
-  if (sheet === 'report' && report) return S.reportSheet(report.title, report.lines);
+  if (sheet === 'report' && report) return S.reportSheet(report.title, report.lines, report.summary);
   if (sheet === 'nations') return S.nationsSheet(s, D);
   if (sheet === 'place' && sel) return S.placeSheet(s, D, sel, P.specials(s, D, sel.loc), targets());
   if (sheet === 'odds' && pendingAttack) return S.oddsSheet(P.placeName(D, pendingAttack.to), pendingAttack.words);
@@ -546,7 +550,7 @@ function render() {
   const glow = sheet === 'odds' ? [] : sel ? targets() : placeTargetsNow();
   const kind = sel && (sel.mode === 'attack' || (sel.mode?.startsWith('land:') && s.step === 'attack')) ? 'attack' : 'move';
   const focus = sel?.loc || (sheet === 'battle' && s.roll ? s.roll.loc : null) || (sheet === 'odds' && pendingAttack ? pendingAttack.to : null);
-  map.render({ s, selected: focus, targets: glow, targetKind: kind, arrows });
+  map.render({ s, selected: focus, targets: glow, targetKind: kind, arrows: sheet === 'report' && report?.arrows ? report.arrows : arrows });
   // Hint over the map
   if (!busy) {
     if (glow.length) hint(sel?.mode === 'withdraw' ? 'Tap a glowing territory to withdraw to' : 'Tap a glowing place');
