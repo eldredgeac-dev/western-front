@@ -23,14 +23,14 @@ function stepper(act, value, max, min = 0) {
 }
 
 // ---------------------------------------------------------------- telegram choice
-// A telegram on paper: it slides up (CSS), typed in Courier.
+// A telegram on paper with its choices below: they slide up together (CSS, .wire).
 export function choiceSheet(s, D) {
   const e = D.ev[s.pendingChoice.event];
-  return `<div class="telegram slide"><div class="head">TELEGRAM — URGENT</div>
+  return `<div class="wire"><div class="telegram"><div class="head">TELEGRAM — URGENT</div>
     <div class="subject">${esc(e.title.toUpperCase())}</div>
     <p>${esc(e.text)}</p>
     <p class="to">${esc(D.nat[e.chooser].name.toUpperCase())} MUST CHOOSE. STOP.</p></div>
-    <div class="choice">${P.choiceOptions(s, D, e).map((o) => `<button data-act="answer" data-id="${o.id}"><b>${esc(o.name)}</b><small>${esc(o.effect)}</small></button>`).join('')}</div>`;
+    <div class="choice">${P.choiceOptions(s, D, e).map((o) => `<button data-act="answer" data-id="${o.id}"><b>${esc(o.name)}</b><small>${esc(o.effect)}</small></button>`).join('')}</div></div>`;
 }
 
 // ---------------------------------------------------------------- research

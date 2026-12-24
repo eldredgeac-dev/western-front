@@ -577,7 +577,8 @@ function renderSheet() {
   if (!show) { $('sheet-body').replaceChildren(); $('sheet-body').dataset.kind = ''; }
   if (show) {
     const body = $('sheet-body');
-    const kind = sheet + ':' + s.step;
+    // A new telegram counts as a new sheet, so it always opens at its first line.
+    const kind = sheet + ':' + s.step + ':' + (s.pendingChoice?.event || '');
     const keep = body.dataset.kind === kind ? $('sheet').scrollTop : 0;
     body.innerHTML = html;
     body.dataset.kind = kind;

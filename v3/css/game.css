@@ -193,8 +193,11 @@ button:active { transform: translateY(1px); }
 /* The telegram: paper, typed, sliding up from the bottom (STYLE.md §7). */
 .telegram .subject { margin-top: 4px; }
 .telegram .to { margin-top: 8px; }
-.telegram.slide { animation: slide-up 0.45s ease-out; }
-@keyframes slide-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* The paper and its choices slide up as one piece, always in full ink. (Alex's phone once
+   stopped part-way: the paper alone was sliding, so it sat faded over the choices.) */
+.wire { animation: slide-up 0.35s ease-out; }
+.telegram p { color: var(--ink); }
+@keyframes slide-up { from { transform: translateY(24px); } to { transform: none; } }
 
 /* The odds before an attack, and the battle board. */
 .odds { font: 15px "Courier Prime", monospace; color: var(--telegram); border-left: 3px solid var(--front-red); padding-left: 8px; }
@@ -228,7 +231,7 @@ button:active { transform: translateY(1px); }
 .card .typed { font: 15px "Courier Prime", monospace; }
 
 @media (prefers-reduced-motion: reduce) {
-  .telegram.slide { animation: none; }
+  .wire { animation: none; }
 }
 @media (min-width: 700px) {
   #sheet, #sheet.tall { max-height: none; }
