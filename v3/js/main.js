@@ -423,7 +423,7 @@ function placeAt(id) {
 
 // Sheets the player asked for open big; the others leave the map at least half the
 // screen on a folded phone (the ▴ button makes any of them bigger).
-const BIG = ['research', 'nations'];
+const BIG = ['choice', 'research', 'nations'];
 function openSheet(kind) {
   if (kind !== sheet) tall = BIG.includes(kind);
   sheet = kind;
@@ -508,7 +508,7 @@ function sheetTap(e) {
     if (a === 'all') for (const p of P.movable(s, D, sel.loc)) sel.picks[p.nation + ':' + p.unit] = P.pickLimit(s, D, sel.mode, p);
   } else if (a === 'special') {
     const sp = P.specials(s, D, sel.loc).find((x) => x.id === b.dataset.id);
-    if (sp && act(sp.apply)) toast(sp.label + ': done.', 1600);
+    if (sp && act(sp.apply)) toast(sp.id.startsWith('order:') ? 'The order is given.' : sp.label + ': done.', 1600);
   } else if (a === 'placepick') {
     const [nation, unit] = b.dataset.id.split(':');
     const w = P.waitingList(s).find((x) => x.nation === nation && x.unit === unit);
@@ -528,10 +528,12 @@ function render() {
   if (!s) return;
   // Top bar
   $('date').textContent = P.turnName(s, D);
+  // A telegram is answered for the nation it names, whoever's turn it is.
+  const asked = s.pendingChoice && s.control[P.choiceSide(s)] === 'human' ? s.pendingChoice.chooser : null;
   const who = busy ? `The ${P.sideName(D, s.side)} are moving` :
-    s.result ? 'The war is over' : `${P.sideName(D, s.side)} · ${P.STEP_SHORT[s.step]}`;
+    s.result ? 'The war is over' : asked ? `${D.nat[asked].name} must choose` : `${P.sideName(D, s.side)} · ${P.STEP_SHORT[s.step]}`;
   $('side').textContent = who;
-  const n = buyNation && P.sideNations(s, D).includes(buyNation) ? buyNation : P.sideNations(s, D)[0];
+  const n = asked || (buyNation && P.sideNations(s, D).includes(buyNation) ? buyNation : P.sideNations(s, D)[0]);
   $('purse').innerHTML = n ? `<span class="pp">${s.treasury[n]} PP</span><span class="who">${S.esc(D.nat[n].name)}</span>` : '';
   const human = P.humanTurn(s) && !busy;
   $('next').textContent = s.step === 'events' ? 'Telegram' : (P.NEXT_LABEL[s.step] || 'Next');

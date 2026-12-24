@@ -122,6 +122,9 @@ button:active { transform: translateY(1px); }
 .lines { margin: 4px 0; padding-left: 18px; }
 .lines li { margin: 3px 0; line-height: 1.3; }
 .gauge { white-space: nowrap; }
+#sheet .ordered { color: var(--brass); font-weight: 600; }
+.general { color: var(--paper-dark); font-size: 14px; }
+.general b { color: var(--telegram); font-weight: 600; }
 .bar { display: inline-block; width: 70px; height: 8px; border: 1px solid var(--brass); vertical-align: middle; margin: 0 4px; }
 .bar i { display: block; height: 100%; background: var(--paper-dark); }
 .total { font: 15px "Courier Prime", monospace; }

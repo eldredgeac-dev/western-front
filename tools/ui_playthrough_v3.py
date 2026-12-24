@@ -72,7 +72,10 @@ ATTACK = """(max) => {
     if (!t) continue;
     tap(t.dataset.id);
     document.querySelector('[data-act=confirmattack]')?.click();   // the odds sheet
-    made.push(from + '>' + t.dataset.id);
+    tap(t.dataset.id);                                             // its sheet: a general's order, if any
+    const order = document.querySelector('[data-act=special][data-id^="order:"]');
+    if (order) order.click();
+    made.push(from + '>' + t.dataset.id + (order ? ' (ordered)' : ''));
   }
   document.getElementById('sheet-close')?.click();
   return made;
@@ -285,6 +288,7 @@ async def play(url, who, level, width, browser_path=None, shots=None, seed=None)
     for line in log[-12:]:
         print(line)
     print("  attack moves made:", sum(l.count(">") for l in log if l.startswith("  attacks")),
+          "· generals' orders:", sum(l.count("(ordered)") for l in log),
           "· rail moves:", sum(1 for l in log if l.startswith("  rail")))
     print("  battles on the board:", battles, "· losses chosen by hand:", swaps, "· projects funded:", funded)
     print("  continue after a reload:", continued)

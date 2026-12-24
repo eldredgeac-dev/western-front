@@ -2,6 +2,7 @@
 // armistice (RULES-V3 §11). These change the working state s.
 import { LAND, sideOf, other, active, tside, vcs, note, addUnits } from './state.js';
 import { capture } from './battle.js';
+import { bleed } from './generals.js';
 
 // Move one side's land pieces off a territory to the first neighbouring territory of
 // their side that isn't contested; with nowhere to go, they are lost.
@@ -64,6 +65,7 @@ export function heavyLosses(s, D) {
   for (const n of Object.keys(s.lost)) {
     if (n in s.morale && s.lost[n] >= hl.units && active(s, n)) s.morale[n] += hl.change;
   }
+  bleed(s, D);                                   // §13
   s.lost = {};
   checkMorale(s, D);
 }

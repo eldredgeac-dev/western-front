@@ -7,6 +7,7 @@ import { LAND, SEA, other, sideOf, active, tside, friendly, passable, canAttack,
   free, shift, addUnits, lock, nbrs, noEnemyFleet, ships, straitOpen, year, inc, total } from './state.js';
 import { capture } from './battle.js';
 import { T } from './data.js';
+import { railUnits, railIntoBattle, mayAttack, rememberNewAttack, useOrder, generalOf } from './generals.js';
 
 function rule(ok, reason) {
   if (!ok) throw new Error(reason);
@@ -76,10 +77,19 @@ export function attackGroup(s, D, { from, to, pieces }) {
     rule(canAttack(s, D, nation), `${D.nat[nation].name} can't attack this turn.`);
     rule(friendly(s, from, s.side) && !(from in s.contested), 'Pieces in a battle can only withdraw.');
     rule(attackTargets(s, D, from, unit).includes(to), `${D.terr[to].name} is out of reach.`);
+    checkNewAttack(s, D, nation, to);
   }
+  for (const { nation } of pieces) if (nland(s, to, other(s.side))) rememberNewAttack(s, nation, to);
   for (const { nation, unit, count: k } of pieces) shift(s, from, to, nation, unit, k);
   rememberAttack(s, from, to);
   enterBattle(s, D, to);
+}
+
+// §13 a general may limit the new attacks his nation starts in a turn. Walking into
+// empty land is not an attack.
+function checkNewAttack(s, D, n, to) {
+  rule(!nland(s, to, other(s.side)) || mayAttack(s, D, n, to),
+    `${(generalOf(s, D, n) || {}).name} allows ${D.nat[n].name} only one new attack a turn.`);
 }
 
 // Where this side's attacks came from, so the other player can be shown them after
@@ -94,7 +104,7 @@ function rememberAttack(s, from, to) {
 function enterBattle(s, D, to) {
   const en = other(s.side);
   if (nland(s, to, en) === 0 && !(to in s.contested)) {          // no pieces at all (aircraft fight)
-    capture(s, D, to, s.side);
+    capture(s, D, to, s.side, true);
     delete s.battles[to];
     return;
   }
@@ -106,6 +116,7 @@ function enterBattle(s, D, to) {
 export function withdraw(s, D, tid, to) {
   rule(s.step === 'attack', 'The attacker withdraws in the attack step.');
   rule(s.contested[tid] === s.side, `There is no battle of yours at ${D.terr[tid].name}.`);
+  rule(!Object.keys((s.battles[tid] || {}).orders || {}).length, 'The order to attack there has been given. Undo it first.');
   rule(nbrs(s, D, tid, s.side).includes(to) && tside(s, to) === s.side && !(to in s.contested),
     'Withdraw to a neighbouring territory of your own side.');
   for (const n of Object.keys(s.units[tid] || {})) {
@@ -150,7 +161,11 @@ export function landing(s, D, { sea, from, to, pieces }) {
   if (s.step === 'attack') {
     rule(isAttackTarget(s, to, side), `${D.terr[to].name} is not an enemy territory you can attack.`);
     rule(landingAllowed(s, D, to), `No landing at ${D.terr[to].name} yet.`);
-    for (const p of pieces) rule(canAttack(s, D, p.nation), `${D.nat[p.nation].name} can't attack this turn.`);
+    for (const p of pieces) {
+      rule(canAttack(s, D, p.nation), `${D.nat[p.nation].name} can't attack this turn.`);
+      checkNewAttack(s, D, p.nation, to);
+    }
+    for (const p of pieces) if (nland(s, to, other(side))) rememberNewAttack(s, p.nation, to);
   } else {
     rule(friendly(s, to, side) && !(to in s.contested), 'Land on your own side\'s ground in the moves step.');
   }
@@ -244,6 +259,11 @@ export function useStorm(s, D, tid, n) {
   s.battles[tid].storm = true;
 }
 
+// A general's order to one attack (§13).
+export function giveOrder(s, D, tid, n) {
+  useOrder(s, D, tid, n);
+}
+
 // ── Other moves (§6.2 phase 6) ──
 // Where a piece can go in the moves step: up to its move, through the side's own
 // ground that isn't contested, ending on own ground (a battle it defends counts).
@@ -277,24 +297,27 @@ export function otherMove(s, D, { from, to, nation, unit, count: k = 1 }) {
 }
 
 // Rail (§6.2): within the side's connected territory, not through or out of a
-// contested one, any distance; up to 4 pieces per nation a turn.
-export function railTargets(s, D, from) {
+// contested one, any distance; up to 4 pieces per nation a turn. With 'n', also the
+// battles that nation's general lets its pieces go into (§13).
+export function railTargets(s, D, from, n = null) {
   const side = s.side;
   if (tside(s, from) !== side || from in s.contested) return [];
   const seen = new Set([from]);
+  const battles = new Set();
   const q = [from];
   while (q.length) {
     const x = q.shift();
     for (const m of D.terr[x].neighbours) {
+      if (n && railIntoBattle(s, D, n, m)) battles.add(m);
       if (!seen.has(m) && tside(s, m) === side && !(m in s.contested)) { seen.add(m); q.push(m); }
     }
   }
   seen.delete(from);
-  return [...seen];
+  return [...seen, ...battles];
 }
 
 export function railLeft(s, D, n) {
-  return D.rules.rail.unitsPerNation - (s.railUsed[n] || 0);
+  return railUnits(s, D, n) - (s.railUsed[n] || 0);
 }
 
 export function railMove(s, D, { from, to, nation, unit, count: k = 1 }) {
@@ -302,7 +325,7 @@ export function railMove(s, D, { from, to, nation, unit, count: k = 1 }) {
   checkPieces(s, D, from, nation, unit, k);
   rule(LAND.includes(unit), 'Only land pieces go by rail.');
   rule(railLeft(s, D, nation) >= k, `${D.nat[nation].name} has ${railLeft(s, D, nation)} rail moves left this turn.`);
-  rule(railTargets(s, D, from).includes(to), `${D.terr[to].name} isn't joined to ${D.terr[from].name} by your own railways.`);
+  rule(railTargets(s, D, from, nation).includes(to), `${D.terr[to].name} isn't joined to ${D.terr[from].name} by your own railways.`);
   shift(s, from, to, nation, unit, k);
   inc(s.railUsed, nation, k);
 }

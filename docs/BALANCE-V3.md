@@ -1,4 +1,4 @@
-# BALANCE-V3.md — balance of "The Great War" (V3, milestones G0–G4)
+# BALANCE-V3.md — balance of "The Great War" (V3, milestones G0–G5a)
 
 Results from `tools/gwsim.py`, the simulator of docs/RULES-V3.md. It reads
 `data/v3/` and plays the computer against the computer at Regular, each side picking one
@@ -9,7 +9,67 @@ of its three openings at random. Same seed, same wars.
     python3 tools/gwsim.py --trenches                # the dice table in RULES-V3.md §6.3
     python3 tools/gwsim.py --one 5                   # the story of one war
 
-**Newest first: the G4 numbers are here; the tables after them are from G3a and earlier.**
+    node tools/gw-generals.mjs 600 1                 # each general switched off in turn
+
+**Newest first: G5a, then G4; the tables after them are from G3a and earlier.**
+
+## G5a: the generals (23 December 2026)
+The 15 cards of RULES-V3.md §13, in the engine, the simulator and the computer's play.
+
+**As first approved they broke the balance:** the Central Powers won 69–71% and France
+collapsed in 67% of wars. Two cards did it, and were softened:
+| Card | Was | Now | Why |
+|---|---|---|---|
+| Falkenhayn | 3 French pieces lost in a turn | **8** | At 3 it cost France a morale every year |
+| Liman von Sanders | warships don't fire | **they hit on 2, not 3** | Gallipoli landings fell from 65% of wars to 2% |
+
+The computer also lands at a slightly lower chance than before (`landings` in ai.json: 25%
+and 40%, not 30% and 50%). Without that the Entente win only about 19%.
+
+**Healthy ranges** (`gwsim.py`, 1,000 wars a seed; G4 in brackets):
+| Check | Range | Seed 1 | Seed 2 |
+|---|---|---|---|
+| Central Powers win | 35–55% | 51% (46%) | 54% (50%) |
+| Entente win | 35–55% | **29%** (31%) | **29%** (29%) |
+| Draws | 10–25% | 20% (23%) | 18% (21%) |
+| Best opening's win rate | ≤ 60% | **67%** (61%) | **66%** (61%), both Straight at France |
+| Fronts deciding ≥ 10% of wars | ≥ 3 | 3 | 3 |
+| Russian revolution | 40–80% | 65% | 66% |
+| US enters before 1918 | 40–80% | 48% | 51% |
+
+**The same two checks fail as in G4, and the opening is 5–6 points worse.** No one card
+causes it: taking away Falkenhayn, Conrad or Hindenburg moves it 2 points at most. Left for G6.
+
+**What each card is worth** (`gw-generals.mjs`, engine, 600 wars each; a gap under about 4
+points can be luck):
+| Wars | CP win | Entente win | What else changes |
+|---|---|---|---|
+| All generals | 48% | 34% | |
+| No generals | 47% | 35% | |
+| Without Falkenhayn | 46% | 35% | France collapses 26%, not 29% |
+| Without Haig (or French kept) | 50% | 32% | |
+| Without Joffre | 48% | 33% | |
+| Without Liman (or Enver kept) | 48% | 35% | Constantinople falls 45%, not 25% |
+| Without Diaz (or Cadorna kept) | 47% | 35% | Italy collapses 41–43%, not 16% |
+| Hindenburg refused (Falkenhayn kept) | 50% | 34% | France collapses 34%, not 29% |
+| Any other card, or the other answer to a telegram | 46–49% | 33–36% | |
+
+So no answer to a telegram takes a side past 60%.
+
+**Difficulty levels** (300 wars each, the other side at Regular):
+| Computer plays | Level | Computer wins | Draws | Computer loses |
+|---|---|---|---|---|
+| Central Powers | Recruit | 20% | 19% | 61% |
+| Central Powers | Regular | 53% | 20% | 27% |
+| Central Powers | Veteran | 87% | 7% | 7% |
+| Central Powers | Field Marshal | 97% | 1% | 2% |
+| Entente | Recruit | 8% | 14% | 79% |
+| Entente | Regular | 27% | 20% | 53% |
+| Entente | Veteran | 64% | 17% | 19% |
+| Entente | Field Marshal | 91% | 3% | 6% |
+
+**Engine against simulator:** `node tools/gw-par.mjs 4000 1`: passes, largest gap 2.1
+points (Central Powers wins).
 
 ## G4: a stronger computer (23 December 2026)
 No rule, piece, price or starting force changed, and no level's bonus PP changed. Only the
@@ -341,7 +401,6 @@ line for an Entente win at 6 cities instead of 5. The final balance pass is G6.
 - **Gallipoli succeeds too often for history:** the Entente hold Constantinople at the
   end of half the wars. Tune at G6 if it feels cheap.
 - **French mutinies are rare** (7%) even at 4 pieces lost.
-- **Generals (§13) aren't simulated.** Re-run when they're added (G5).
 - **The computer is the same on both sides.** Real players will find better plans;
   Gate D's field notes will tell.
 - **Engine and simulator parity** (§11, within 5 points) is checked by

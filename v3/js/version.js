@@ -2,5 +2,5 @@
 // Every release: raise V3_VERSION here AND the same "?v=" number in v3/index.html (the
 // stylesheet, the import map and main.js), so phones fetch the new files instead of
 // keeping old copies (tests/run.mjs checks).
-export const V3_VERSION = 'g4';
-export const V3_LABEL = 'The Great War · G4 preview · a stronger computer';
+export const V3_VERSION = 'g5a';
+export const V3_LABEL = 'The Great War · G5a preview · generals';

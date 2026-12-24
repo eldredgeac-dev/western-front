@@ -7,6 +7,7 @@ import { sideOf, active, tside, vcs, inWindow, note, rand } from './state.js';
 import { T } from './data.js';
 import { baseIncome } from './income.js';
 import { removeNation, checkMorale } from './victory.js';
+import { appoint, generalOf } from './generals.js';
 
 export const NEED_CHOICE = 'need-choice';
 
@@ -142,6 +143,22 @@ const HANDLERS = {
     s.treasury[e.nation] += e.pp;
     s.kaiser = true;
     s.fired[e.id] = s.t;
+  },
+
+  // §13 a nation's first general takes over by himself, once it is in the war.
+  'first-general'(s, D, e) {
+    if (s.t < T(D, e.from) || !active(s, e.nation) || generalOf(s, D, e.nation)) return;
+    appoint(s, D, e.general);
+  },
+
+  // §13 a telegram offers a new general: appoint him, or keep the man you have. An
+  // offer of only the man already in command isn't sent.
+  'general-offer'(s, D, e, answer) {
+    if (!inWindow(s, D, e) || !active(s, e.nation) || e.id in s.fired) return;
+    if (e.options.every((o) => o.id === 'keep' || o.id === (s.general || {})[e.nation])) return;
+    if (answer === undefined) return NEED_CHOICE;
+    s.fired[e.id] = s.t;
+    if (answer !== 'keep') appoint(s, D, answer);
   },
 };
 

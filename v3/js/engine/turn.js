@@ -4,10 +4,11 @@
 // These functions change the working state s; engine.js copies the state first.
 import { STEPS, other, sideOf, nland, nground, stack, ships, note, total, lock } from './state.js';
 import { T } from './data.js';
-import { rollLand, finishLand, rollRound, finishSea, capture } from './battle.js';
+import { payForFailure, rollLand, finishLand, rollRound, finishSea, capture } from './battle.js';
 import { runEvents, answerChoice } from './events.js';
 import { refundUnplaced } from './economy.js';
 import { collectIncome, repair } from './income.js';
+import { startSecondRound } from './generals.js';
 import { heavyLosses, minorsOut, suddenDeath, armistice } from './victory.js';
 
 // Start one side's half of the turn. 'decide' answers events for a computer side.
@@ -21,6 +22,7 @@ export function beginSide(s, D, decide) {
   s.railUsed = {};
   s.funded = {};
   s.stormUsed = false;
+  s.newAttacks = {};
   s.lostAttacking = {};
   s.lastReports = s.reports || [];        // the other side's battles, for the screen
   s.reports = [];
@@ -81,13 +83,14 @@ export function rollNext(s, D) {
     const b = s.battles[loc] || {};
     if (nground(s, loc, side) === 0) { s.battleQueue.shift(); continue; }
     if (nland(s, loc, en) === 0) {
-      if (s.owner[loc] && sideOf(s, s.owner[loc]) === en) capture(s, D, loc, side);
+      if (s.owner[loc] && sideOf(s, s.owner[loc]) === en) capture(s, D, loc, side, true);
       s.battleQueue.shift();
       continue;
     }
     const extra = { gas: !!b.gas, storm: !!b.storm, landedArt: b.landedArt || 0 };
-    if (b.landingSea) extra.bombard = ships(s, b.landingSea, side, 'dn');
+    if (b.landingSea && b.round !== 2) extra.bombard = ships(s, b.landingSea, side, 'dn');
     s.roll = rollLand(s, D, loc, side, extra) || { loc, none: true };
+    if (b.round === 2) s.roll.round = 2;
     return true;
   }
   if (s.battleQueue) { s.battleQueue = null; mutinies(s, D); }
@@ -108,7 +111,18 @@ export function takeLosses(s, D, choices = {}) {
       if (sideOf(s, n) === side) for (const u of Object.keys(s.units[r.loc][n])) lock(s, r.loc, n, u, s.units[r.loc][n][u]);
     }
   } else {
+    const who = Object.keys(s.units[r.loc] || {}).filter((n) => sideOf(s, n) === side);
     rep = finishLand(s, D, r.loc, side, r.none ? null : r, choices);
+    if (r.round) rep.round = r.round;
+    const again = rep.outcome === 'contested' && startSecondRound(s, D, r.loc);   // §13: roll it again
+    if (again) {
+      rep.again = again;                       // the general who ordered it
+      s.reports.push(rep);
+      s.roll = null;
+      return rep;
+    }
+    const mutiny = payForFailure(s, D, r.loc, side, who, rep);
+    if (mutiny) startMutiny(s, D, D.events.find((x) => x.kind === 'mutiny'));
   }
   s.reports.push(rep);
   s.battleQueue.shift();
@@ -123,7 +137,7 @@ function settleBattles(s, D) {
     if (att === s.side) continue;
     if (nground(s, tid, s.side) === 0 && nground(s, tid, att) > 0) {
       for (const n of Object.keys(s.units[tid] || {})) if (sideOf(s, n) === s.side) delete s.units[tid][n];
-      capture(s, D, tid, att);
+      capture(s, D, tid, att, true);
     }
   }
 }
@@ -133,12 +147,15 @@ function settleBattles(s, D) {
 function mutinies(s, D) {
   const e = D.events.find((x) => x.kind === 'mutiny');
   if (!e || sideOf(s, e.nation) !== s.side || s.t < T(D, e.from)) return;
-  if ((s.lostAttacking[e.nation] || 0) >= e.unitsLostAttacking) {
-    s.mutinyTurn = s.t + 1;
-    if (!(e.id in s.fired)) s.fired[e.id] = s.t;
-    s.mutinyCount = (s.mutinyCount || 0) + 1;
-    note(s, D, e.text);
-  }
+  if ((s.lostAttacking[e.nation] || 0) >= e.unitsLostAttacking) startMutiny(s, D, e);
+}
+
+function startMutiny(s, D, e) {
+  if (s.mutinyTurn === s.t + 1) return;            // it has started already this turn
+  s.mutinyTurn = s.t + 1;
+  if (!(e.id in s.fired)) s.fired[e.id] = s.t;
+  s.mutinyCount = (s.mutinyCount || 0) + 1;
+  note(s, D, e.text);
 }
 
 // The end of one side's half (§6.2 phases 7–8, §11.2).

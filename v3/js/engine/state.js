@@ -73,6 +73,7 @@ export function newGame(D, opts = {}) {
     battles: {}, seaBattles: [], captured: [], transportUsed: {}, railUsed: {},
     stormUsed: false, kaiser: false, gasYear: {},
     bought: {},                   // nation → { unit: count } waiting to be placed
+    general: {}, genUsed: {}, newAttacks: {},   // §13: who commands, orders used, attacks started
     unrestricted: null, revStage: 0, revTurn: null, mutinyTurn: null,
     italyTurn: null, trentinoDone: false, schlieffen: null,
     eventCursor: 0, pendingChoice: null,
@@ -100,6 +101,7 @@ export function newGame(D, opts = {}) {
     s.tech[n] = [];
     s.progress[n] = {};
   }
+  for (const g of D.generals) if (g.from === 'start') s.general[g.nation] = g.id;
   // The computer's opening strategy for each side (RULES-V3 §12), at random unless given.
   for (const side of SIDES) {
     const ops = D.ai.openings[side];

@@ -1,8 +1,22 @@
-# G5-PLAN.md: the story layer (V3), a proposal
+# G5-PLAN.md: the story layer (V3)
 
-**Status: waiting for Alex. Nothing here is built.** The generals change the rules, so they
-wait for his OK (CLAUDE.md, "Wait for my OK only when a choice changes the rules"). Once
-approved, they move into RULES-V3.md §13 with the numbers the simulator settles on.
+**Status: G5a (the generals) is built (23 December 2026). G5b and G5c are not.** Alex
+approved the cards, chosen by telegram, with three changes. The rules as built are in
+RULES-V3.md §13; the tables below are the approved first ideas.
+
+**Two numbers changed when the simulator ran** (BALANCE-V3.md):
+- **Falkenhayn:** France must lose 8 pieces in a turn, not 3. At 3 it happened every year,
+  France collapsed in two thirds of wars and the Central Powers won about 70%.
+- **Liman:** warships hit on 2, not 3, instead of not firing at all. With no fire the
+  computer almost never landed at Gallipoli (2% of wars instead of 65%).
+
+**Alex's three changes** (already in the cards below):
+1. Enver: a failed attack in the Caucasus also loses 1 extra infantry (Sarikamish).
+2. Cadorna: a failed attack on Tyrol/Trieste costs Italy 1 morale.
+3. Sir John French: his bonus only works 1914-1915.
+
+**What "failed" means** (Alex, 23 December 2026): an attack fails if it doesn't take the
+territory that turn.
 
 ## The plan: three pull requests, then Gate D
 | Part | What you get | Changes the rules? |
@@ -38,7 +52,7 @@ sets the final numbers.
 | **Hindenburg and Ludendorff** (Germany) | Autumn 1916 | **Masters of the railways.** Germany moves 6 pieces by rail a turn, not 4. | Took over on 29 August 1916, after winning in the East |
 | **Conrad** (Austria-Hungary) | From the start | **Grand designs.** Once a year, one Austrian attack has all its infantry hit on 2. If it doesn't take the territory that turn, Austria loses 1 morale. | Ambitious offensives the army couldn't carry |
 | **Arz** (Austria-Hungary) | Spring 1917 | **Shoulder to shoulder.** In an attack with 2 or more German pieces, Austrian infantry hit on 2. | Replaced Conrad on 1 March 1917; worked closely with the Germans; Caporetto |
-| **Enver Pasha** (Ottomans) | When the Ottomans join | **March on the Caucasus.** Ottoman infantry attacking the Caucasus hit on 2. | Sarıkamış, winter 1914–15 (it was a disaster) |
+| **Enver Pasha** (Ottomans) | When the Ottomans join | **March on the Caucasus.** Ottoman infantry attacking the Caucasus hit on 2. If the attack fails, the Ottomans lose 1 extra infantry. | Sarıkamış, winter 1914–15 (it was a disaster) |
 | **Liman von Sanders** (Ottomans) | Spring 1915 | **Ready on the beaches.** Enemy warships don't fire when troops land on Ottoman soil. | Given the Fifth Army at Gallipoli, March 1915 |
 
 ### Entente
@@ -47,11 +61,11 @@ sets the final numbers.
 | **Joffre** (France) | From the start | **The taxis of the Marne.** French pieces may go by rail into a battle France is defending (nobody else can). | Shifted troops by rail to win the Marne |
 | **Nivelle** (France) | Spring 1917 | **The formula.** Once, one French attack ignores trenches and all its infantry hit on 2. If it doesn't take the territory that turn, **the mutinies start.** | April 1917, the Chemin des Dames |
 | **Pétain** (France) | Spring 1917, and again in Summer 1917 if you chose Nivelle or kept Joffre | **They shall not pass.** In France, enemy guns can't cancel French trenches (tanks and gas still do). France may start only 1 new attack a turn. | Verdun; then limited attacks and better care of the men |
-| **Sir John French** (Britain) | From the start | **Fifteen rounds rapid.** British infantry defend on 3 even when they aren't dug in. | The regulars' rifle fire at Mons |
+| **Sir John French** (Britain) | From the start | **Fifteen rounds rapid.** British infantry defend on 3 even when they aren't dug in. Only in 1914 and 1915. | The regulars' rifle fire at Mons |
 | **Haig** (Britain) | Spring 1916 | **One more push.** Once a turn, one British attack fights a second round. It costs Britain 1 morale. | The Somme and Passchendaele |
 | **Grand Duke Nicholas** (Russia) | From the start | **Trading space for time.** Russia loses no morale for a city it gives up by withdrawing. | The Great Retreat of 1915, when Warsaw fell |
 | **Brusilov** (Russia) | Summer 1916 | **Surprise on a wide front.** Once a year, one Russian attack ignores trenches. | June 1916: short, sudden bombardments at many points |
-| **Cadorna, then Diaz** (Italy) | Cadorna when Italy joins; Diaz in Spring 1918 | **Cadorna, the Isonzo:** each Italian gun cancels trenches for 2 infantry, not 1, attacking Tyrol and Trieste. **Diaz, the Piave:** Italy gains 2 morale at once. | Diaz replaced Cadorna on 9 November 1917, after Caporetto |
+| **Cadorna, then Diaz** (Italy) | Cadorna when Italy joins; Diaz in Spring 1918 | **Cadorna, the Isonzo:** each Italian gun cancels trenches for 2 infantry, not 1, attacking Tyrol and Trieste, but a failed attack there costs Italy 1 morale. **Diaz, the Piave:** Italy gains 2 morale at once. | Diaz replaced Cadorna on 9 November 1917, after Caporetto |
 
 The Tsar taking command himself (September 1915) could be a third Russian card. I left it
 out: the only honest effect is a bad one, so nobody would choose it.
@@ -76,9 +90,10 @@ out: the only honest effect is a bad one, so nobody would choose it.
 3. No card's owner wins more than 60% of wars because of it: each choice is tried both ways.
 4. The healthy ranges are no worse than before.
 
-## Questions for Alex
-1. Are these the right generals and effects? Strike or change any.
-2. Should the choice be free (as above), or should the historical general arrive by himself?
+## Questions for Alex (answered 23 December 2026)
+1. Are these the right generals and effects? **Yes, with the three changes at the top.**
+2. Should the choice be free, or should the historical general arrive by himself? **Free,
+   chosen by telegram.**
 
 ## Sources (checked 23 December 2026)
 Joffre, Nivelle, Pétain, French, Haig, Falkenhayn, Hindenburg and Ludendorff are also in
@@ -91,5 +106,7 @@ HISTORY.md, "Commanders".
 - The Grand Duke and the Great Retreat: https://en.wikipedia.org/wiki/Stavka_of_the_Supreme_Commander
 - Brusilov's methods: https://en.wikipedia.org/wiki/Brusilov_offensive
 - Haig, Nivelle and Pétain, dates: https://ww1.nam.ac.uk/timeline/robert-nivelle-appointed-french-commander-chief/
-- **Still to check in G5a:** the rifle fire at Mons and the rail moves before the Marne are
-  from general knowledge, not a source I looked up.
+- Rifle fire at Mons: https://en.wikipedia.org/wiki/Battle_of_Mons
+- Joffre's rail moves before the Marne: https://the-past.com/feature/miracle-on-the-marne/
+- The taxis carried few of the men (the card's name is a legend, its effect is the
+  trains): https://www.smithsonianmag.com/history/fleet-taxis-did-not-really-save-paris-germans-during-world-war-i-180952140/

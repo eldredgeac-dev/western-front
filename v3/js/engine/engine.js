@@ -14,6 +14,7 @@ import * as st from './state.js';
 import { loadData, indexData, T } from './data.js';
 import { beginSide, endStep as endStepRaw, answer, startBattles, rollNext, takeLosses as takeLossesRaw } from './turn.js';
 import { applyRound, barrageGuns } from './battle.js';
+import { byNation, battleEffects } from './generals.js';
 import * as eco from './economy.js';
 import * as mv from './moves.js';
 import { chooseEvent, playSide } from './ai.js';
@@ -26,6 +27,7 @@ export { STEPS, LAND, SEA, GROUND, newGame, tside, sideOf, active, stack, land, 
 export { attackTargets, moveTargets, railTargets, seaTargets, railLeft, transportRoom } from './moves.js';
 export { researchOptions, researchCost, buyOptions, placeSpots, shipSpots, unlocked } from './economy.js';
 export { incomeLine, baseIncome } from './income.js';
+export { generalOf, working, usedUp, orderProblem, fillGenerals } from './generals.js';
 export { waiting } from './economy.js';
 export { scoreLine } from './victory.js';
 export { estimate, profile, lossOrder } from './dice.js';
@@ -60,6 +62,7 @@ export const seaMove = pure(mv.seaMove);
 export const declareSeaBattle = pure(mv.declareSeaBattle);
 export const useGas = pure(mv.useGas);
 export const useStorm = pure(mv.useStorm);
+export const giveOrder = pure(mv.giveOrder);          // a general's order (§13)
 export const otherMove = pure(mv.otherMove);
 export const railMove = pure(mv.railMove);
 // Finish the step. Leaving the attack step fights every battle for one round; the
@@ -98,11 +101,14 @@ export const playComputerSide = pure(playSide);
 export function battleOdds(s, D, tid, attacking, extra = {}) {
   const side = s.side;
   const dfn = st.land(s, tid, st.other(side));
-  const ctx = { dug: st.dug(s, tid) && st.tside(s, tid) === st.other(side), barrage: barrageGuns(s, tid, side), ...extra };
+  const b = s.battles[tid] || {};
+  const ctx = { dug: st.dug(s, tid) && st.tside(s, tid) === st.other(side), barrage: barrageGuns(s, tid, side),
+    bombard: b.landingSea ? st.ships(s, b.landingSea, side, 'dn') : 0,       // §5 the fleet offshore
+    ...battleEffects(s, D, tid, byNation(s, tid, side), byNation(s, tid, st.other(side)), b), ...extra };
   const { A, D: Dp } = profile(attacking, dfn, ctx, D);
   const hits = (list) => list.reduce((a, e) => a + e.n * e.p, 0);
   return {
-    attacker: A, defender: Dp, dug: ctx.dug,
+    attacker: A, defender: Dp, dug: ctx.dug, generals: ctx.generals, deep: !!ctx.deep, noTrenches: !!ctx.noTrenches,
     expectedHits: hits(A), expectedHitsAgainst: hits(Dp),
     thisTurn: estimate(attacking, dfn, ctx, D, 1).p,
     withinThree: estimate(attacking, dfn, ctx, D, 3).p,
