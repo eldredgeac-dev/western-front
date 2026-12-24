@@ -8,6 +8,7 @@ import { payForFailure, rollLand, finishLand, rollRound, finishSea, capture } fr
 import { runEvents, answerChoice } from './events.js';
 import { refundUnplaced } from './economy.js';
 import { collectIncome, repair } from './income.js';
+import { recordBattle, goToPrint } from './chronicle.js';
 import { startSecondRound } from './generals.js';
 import { heavyLosses, minorsOut, suddenDeath, armistice } from './victory.js';
 
@@ -118,6 +119,7 @@ export function takeLosses(s, D, choices = {}) {
     if (again) {
       rep.again = again;                       // the general who ordered it
       s.reports.push(rep);
+      recordBattle(s, rep);
       s.roll = null;
       return rep;
     }
@@ -125,6 +127,7 @@ export function takeLosses(s, D, choices = {}) {
     if (mutiny) startMutiny(s, D, D.events.find((x) => x.kind === 'mutiny'));
   }
   s.reports.push(rep);
+  recordBattle(s, rep);
   s.battleQueue.shift();
   s.roll = null;
   return rep;
@@ -158,6 +161,11 @@ function startMutiny(s, D, e) {
   note(s, D, e.text);
 }
 
+function endWar(s, D) {
+  s.step = 'over';
+  goToPrint(s, D);                               // the last edition
+}
+
 // The end of one side's half (§6.2 phases 7–8, §11.2).
 function endSide(s, D, decide) {
   refundUnplaced(s, D);
@@ -165,19 +173,20 @@ function endSide(s, D, decide) {
   collectIncome(s, D, s.side);
   minorsOut(s, D);
   if (s.side === D.rules.sideOrder[0]) s.kaiser = false;     // the Kaiser's battle lasts one turn
-  if (suddenDeath(s, D, s.side)) { s.step = 'over'; return; }
+  if (suddenDeath(s, D, s.side)) { endWar(s, D); return; }
   const order = D.rules.sideOrder;
   if (s.side === order[0]) {
     s.side = order[1];
   } else {
     heavyLosses(s, D);                                          // §11.1, once both sides have moved
-    if (suddenDeath(s, D, s.side)) { s.step = 'over'; return; }
+    if (suddenDeath(s, D, s.side)) { endWar(s, D); return; }
+    goToPrint(s, D);                                            // the winter newspaper
     s.t++;
     s.side = order[0];
     if (s.t >= D.turns.length) {
       s.t = D.turns.length - 1;
       armistice(s, D);
-      s.step = 'over';
+      endWar(s, D);
       return;
     }
   }

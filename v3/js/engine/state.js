@@ -8,6 +8,7 @@
 // working copy.
 import { next } from '../../../js/engine/rng.js';
 import { T } from './data.js';
+import { newStory } from './chronicle.js';
 
 export const STATE_VERSION = 1;
 export const LAND = ['inf', 'cav', 'art', 'air', 'tank'];   // land and air pieces
@@ -81,6 +82,7 @@ export function newGame(D, opts = {}) {
     lost: {}, lostAttacking: {}, lostTotal: {},
     reports: [],                  // this step's battle results, for the battle board
     log: [],
+    story: newStory(),            // the yearbook, for the newspaper and the report card
     result: null,
     ai: { opening: {}, contestedSea: {} },
   };
@@ -228,6 +230,11 @@ export function straitOpen(s, D, a, b, side) {
 // The calendar
 export function turnId(s, D) { return D.turns[s.t]; }
 export function year(s, D) { return D.turns[s.t].slice(0, 4); }
+// Is this the last turn of its year?
+export function nextYearStarts(s, D) {
+  const next = D.turns[s.t + 1];
+  return !!next && next.slice(0, 4) !== year(s, D);
+}
 export function inWindow(s, D, e) {
   const lo = T(D, e.from);
   const hi = e.to ? T(D, e.to) : 99;

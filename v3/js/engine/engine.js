@@ -28,6 +28,9 @@ export { attackTargets, moveTargets, railTargets, seaTargets, railLeft, transpor
 export { researchOptions, researchCost, buyOptions, placeSpots, shipSpots, unlocked } from './economy.js';
 export { incomeLine, baseIncome } from './income.js';
 export { generalOf, working, usedUp, orderProblem, fillGenerals } from './generals.js';
+export { fillStory } from './chronicle.js';
+export { frontPage } from './newspaper.js';
+export { reportCard } from './report.js';
 export { waiting } from './economy.js';
 export { scoreLine } from './victory.js';
 export { estimate, profile, lossOrder } from './dice.js';

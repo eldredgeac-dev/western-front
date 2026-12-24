@@ -273,6 +273,16 @@ Each event is a telegram (with its choice, if it has one), and a headline in the
 newspaper at the end of the year. Events are checked at the start of each turn, before
 the Central Powers move.
 
+- **The newspaper** *(G5b)* comes out each winter, after Autumn, and once more when the war ends. It
+  only tells what happened: it changes nothing in play. Your own paper takes your side, and a
+  defeat it plays down is stamped PASSED BY CENSOR.
+- **A battle gets a name** once it has cost 6 pieces or lasted more than one turn. A place with
+  several battlefields uses them in turn (Ypres, the Somme, the Second Battle of Ypres). The month
+  counts by the calendar: a battle begun in Spring and still going on after Autumn is in month 9.
+- **The news from abroad is real,** and only news that is still true in your war is printed.
+- **The report card** at the end sets your war beside history: when nations joined and left, who
+  holds each victory city, and the losses.
+
 | Event | When | What happens |
 |---|---|---|
 | **The Schlieffen choice** (Germany) | August 1914 | **Through Belgium:** Belgium (2 infantry) and Britain join the war at once. **Straight at France:** Belgium stays neutral **for the whole war**; Britain joins in Autumn 1914 (in August it may buy and move, but not attack). [design] |

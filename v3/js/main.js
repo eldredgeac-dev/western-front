@@ -34,6 +34,7 @@ let researchSeen = -1;   // the half-turn whose research step was last looked at
 let board = null;        // the battle board: { stage, frame, pick, last }
 let pendingAttack = null; // an attack waiting for the player to see the odds
 let tall = false;        // the player has made the sheet bigger
+let papersSeen = 0;       // newspapers the player has put down (G5b)
 let savedRef = null;     // the state last saved
 
 // The browser's storage (it can be missing or blocked: then nothing is saved).
@@ -113,8 +114,15 @@ function resume(g) {
   orders = ui.orders || {}; seenOpts = ui.seenOpts || {}; researchSeen = ui.researchSeen ?? -1;
   $('start').hidden = true; $('cover').hidden = true;
   clearStep(); board = null; pendingAttack = null; sheet = null;
+  papersSeen = Math.min(ui.papersSeen ?? 0, s.story.editions.length);
   map.setView('sea', false);
   savedRef = s;
+  if (paperDue()) { render(); showPaper(() => carryOn()); return; }
+  carryOn();
+}
+
+// Where a saved war goes on from.
+function carryOn() {
   if (s.result) { showOver(); return; }
   if (s.pendingChoice && s.control[P.choiceSide(s)] === 'human') { render(); openSheet('choice'); return; }
   if (!P.humanTurn(s)) { computerTurn(); return; }
@@ -124,7 +132,7 @@ function resume(g) {
 }
 
 function uiState() {
-  return { seenLog, orders, seenOpts, researchSeen };
+  return { papersSeen, seenLog, orders, seenOpts, researchSeen };
 }
 
 // Keep the war in storage after every change (savedRef: don't save the same twice).
@@ -168,7 +176,7 @@ function begin(play, level) {
   Save.clearSave(store());
   $('start').hidden = true;
   undo = []; arrows = []; sel = null; placePick = null; seenLog = 0;
-  orders = {}; seenOpts = {}; researchSeen = -1; board = null; pendingAttack = null; savedRef = null;
+  orders = {}; seenOpts = {}; researchSeen = -1; board = null; pendingAttack = null; savedRef = null; papersSeen = 0;
   map.setView('sea', false);
   startSide(true);
 }
@@ -180,6 +188,7 @@ function begin(play, level) {
 function startSide(first = false) {
   clearStep();
   hideToast();
+  if (paperDue()) { sheet = null; render(); showPaper(() => startSide(first)); return; }
   if (s.result) { showOver(); return; }
   if (s.pendingChoice) {
     // A telegram for a person (the computer answers its own inside the engine).
@@ -438,6 +447,8 @@ function closeSheet() {
   if (sheet === 'report') {
     const then = report?.then;
     report = null;
+    // After the enemy's last report of the year comes the winter newspaper.
+    if (paperDue()) { sheet = null; render(); showPaper(() => { if (then === 'choice') openSheet('choice'); else stepSheet(); }); return; }
     if (then === 'choice') { openSheet('choice'); return; }
     if (!P.humanTurn(s)) { sheet = null; refresh(); return; }
     stepSheet();
@@ -577,7 +588,8 @@ function renderSheet() {
   if (!show) { $('sheet-body').replaceChildren(); $('sheet-body').dataset.kind = ''; }
   if (show) {
     const body = $('sheet-body');
-    const kind = sheet + ':' + s.step;
+    // A new telegram counts as a new sheet, so it always opens at its first line.
+    const kind = sheet + ':' + s.step + ':' + (s.pendingChoice?.event || '');
     const keep = body.dataset.kind === kind ? $('sheet').scrollTop : 0;
     body.innerHTML = html;
     body.dataset.kind = kind;
@@ -588,15 +600,43 @@ function renderSheet() {
   $('sheet-grow').hidden = !more || sheet === 'choice';
 }
 
+// ---------------------------------------------------------------- the newspaper (G5b)
+
+const paperDue = () => s.story.editions.length > papersSeen;
+let afterPaper = null;
+
+// The latest front page lands on the desk; 'then' runs when the player puts it down.
+// With two people on one phone it is the first side's paper.
+function showPaper(then) {
+  const both = s.control.cp === 'human' && s.control.entente === 'human';
+  const reader = both || s.control.cp === 'human' ? D.rules.sideOrder[0] : D.rules.sideOrder[1];
+  afterPaper = then;
+  $('paper-body').innerHTML = S.newspaper(E.frontPage(s, D, s.story.editions.length - 1, reader));
+  $('paper').hidden = false;
+  $('paper').scrollTop = 0;
+}
+
+function closePaper() {
+  papersSeen = s.story.editions.length;
+  $('paper').hidden = true;
+  $('paper-body').replaceChildren();
+  Save.saveGame(store(), s, uiState());          // so a reload doesn't bring it back
+  const then = afterPaper;
+  afterPaper = null;
+  if (then) then();
+}
+
 // The end of the war: a card over the map. Play again opens the New war screen.
 function showOver() {
   hint(null);
   hideToast();
   sheet = null;
   render();
+  if (paperDue()) { showPaper(showOver); return; }     // the last edition comes first
   $('cover-body').innerHTML = S.overCard(s, D);
   $('cover').hidden = false;
   $('cover').classList.add('over');
+  $('cover').scrollTop = 0;
 }
 
 function playAgain() {
@@ -658,6 +698,7 @@ function wireButtons() {
   $('sheet').addEventListener('click', sheetTap);
   $('start').addEventListener('click', startTap);
   $('cover').addEventListener('click', (e) => { if (e.target.closest('[data-act=again]')) playAgain(); });
+  $('paper').addEventListener('click', (e) => { if (e.target.closest('[data-act=closepaper]')) closePaper(); });
   $('import-file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importSave(f); });
   window.addEventListener('resize', measureChrome);
   measureChrome();

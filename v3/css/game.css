@@ -193,8 +193,11 @@ button:active { transform: translateY(1px); }
 /* The telegram: paper, typed, sliding up from the bottom (STYLE.md §7). */
 .telegram .subject { margin-top: 4px; }
 .telegram .to { margin-top: 8px; }
-.telegram.slide { animation: slide-up 0.45s ease-out; }
-@keyframes slide-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* The paper and its choices slide up as one piece, always in full ink. (Alex's phone once
+   stopped part-way: the paper alone was sliding, so it sat faded over the choices.) */
+.wire { animation: slide-up 0.35s ease-out; }
+.telegram p { color: var(--ink); }
+@keyframes slide-up { from { transform: translateY(24px); } to { transform: none; } }
 
 /* The odds before an attack, and the battle board. */
 .odds { font: 15px "Courier Prime", monospace; color: var(--telegram); border-left: 3px solid var(--front-red); padding-left: 8px; }
@@ -219,7 +222,6 @@ button:active { transform: translateY(1px); }
 
 /* Start screen extras, and the end of the war's report card. */
 .card .secondary.wide { width: 100%; margin-top: 8px; }
-#cover.over { align-items: center; }
 .card .stamp {
   display: inline-block; margin: 6px 0 10px; padding: 4px 10px; border: 2px solid var(--stamp-red); color: var(--stamp-red);
   font: 700 20px "Courier Prime", monospace; letter-spacing: 2px;
@@ -228,7 +230,7 @@ button:active { transform: translateY(1px); }
 .card .typed { font: 15px "Courier Prime", monospace; }
 
 @media (prefers-reduced-motion: reduce) {
-  .telegram.slide { animation: none; }
+  .wire { animation: none; }
 }
 @media (min-width: 700px) {
   #sheet, #sheet.tall { max-height: none; }
@@ -239,3 +241,55 @@ button:active { transform: translateY(1px); }
 
 /* The report's Carry on stays in reach however long the report is. */
 .row.stay { position: sticky; bottom: -10px; margin: 0 -12px -10px; padding: 6px 12px 10px; background: var(--leather-light); }
+
+/* ---------------------------------------------------------------- G5b */
+/* The winter newspaper and the report card: paper on the desk (STYLE.md §7, §12). The
+   button stays in reach at the bottom however long the page is. */
+#paper {
+  position: fixed; inset: 0; z-index: 12; overflow-y: auto; background: var(--leather);
+  padding: calc(env(safe-area-inset-top) + 10px) 10px 0;
+}
+.newspaper, .report {
+  max-width: 640px; margin: 0 auto; padding: 12px 14px 16px; background: var(--paper); color: var(--ink);
+  border-radius: 2px; font-size: 15px; line-height: 1.35;
+}
+.newspaper { animation: paper-lands 0.4s ease-out; }
+@keyframes paper-lands { from { transform: translateY(-20px) rotate(2deg); } to { transform: none; } }
+.newspaper p, .report p { margin: 4px 0; }
+.mast { text-align: center; border-bottom: 3px double var(--ink); }
+.mast h1 { font: 700 clamp(30px, 9vw, 46px)/1.05 "Playfair Display", serif; margin: 0 0 4px; }
+.mast .mast-place { font: 13px "Courier Prime", monospace; letter-spacing: 1px; margin: 0; }
+.mast .mast-line { display: flex; justify-content: space-between; margin: 0; padding: 3px 0; border-top: 1px solid var(--ink); font: 13px "Courier Prime", monospace; }
+.newspaper h2 { font: 700 clamp(30px, 9.5vw, 52px)/1.03 "Playfair Display", serif; text-align: center; margin: 12px 0 4px; overflow-wrap: break-word; }
+.newspaper .deck { font-size: 17px; text-align: center; margin: 0 0 10px; }
+.newspaper .censor {
+  width: max-content; margin: 0 4px 10px auto; padding: 2px 8px; border: 2px solid var(--stamp-red); color: var(--stamp-red);
+  font: 700 14px "Courier Prime", monospace; letter-spacing: 1px; transform: rotate(-4deg);
+}
+.columns { border-top: 1px solid var(--ink); padding-top: 4px; }
+.columns section { padding-bottom: 8px; }
+.columns .story, .columns .cable, .columns .bill { break-inside: avoid; }
+.columns h3 { break-after: avoid; }
+.columns h3 { font: 700 18px "Playfair Display", serif; margin: 6px 0 4px; border-bottom: 1px solid var(--ink-faded); }
+.columns h4 { font: 600 15px/1.2 "Source Serif 4", serif; margin: 8px 0 0; }
+.story p { margin: 2px 0 0; }
+.columns .bill { border: 1px solid var(--ink); padding: 2px 8px 6px; margin: 8px 0; font: 15px/1.35 "Courier Prime", monospace; }
+.columns .bill h3 { border: none; margin: 2px 0; }
+.newspaper blockquote { margin: 6px 0 0; padding: 8px 0 0; border-top: 1px solid var(--ink); font: italic 19px/1.3 "IM Fell English", serif; }
+.newspaper blockquote footer { font: 14px "Source Serif 4", serif; text-align: right; margin-top: 4px; }
+.paper-bar { position: sticky; bottom: 0; max-width: 640px; margin: 0 auto; padding: 8px 0 calc(env(safe-area-inset-bottom) + 10px); background: var(--leather); }
+.paper-bar .primary { width: 100%; margin: 0; font-size: 17px; }
+@media (min-width: 600px) { .columns { columns: 2; column-gap: 20px; column-rule: 1px solid var(--ink-faded); } }
+
+#cover.over { display: block; background: var(--leather); padding: calc(env(safe-area-inset-top) + 10px) 10px 0; }
+#cover.over .card { max-width: 640px; margin: 0 auto; padding: 0; border: none; background: none; }
+.report .kicker { font: 13px "Courier Prime", monospace; letter-spacing: 1px; }
+.report h3 { font: 700 19px "Playfair Display", serif; margin: 16px 0 2px; }
+.report .note { font-size: 14px; }
+.report table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.25; }
+.report th { text-align: left; font-weight: 600; border-bottom: 1px solid var(--ink); padding: 3px 6px 3px 0; }
+.report td { padding: 5px 6px 5px 0; vertical-align: top; border-bottom: 1px solid var(--paper-dark); width: 33%; }
+.report .changed td:nth-child(2) { font-weight: 600; }
+.report .sum td { font-weight: 600; }
+.report .sum.first td { border-top: 1px solid var(--ink); }
+@media (prefers-reduced-motion: reduce) { .newspaper { animation: none; } }

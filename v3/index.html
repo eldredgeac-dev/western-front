@@ -11,31 +11,34 @@
   <link rel="apple-touch-icon" href="../img/icon-180.png">
   <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
   <style>html { background: #221D18; }</style>
-  <link rel="stylesheet" href="./css/game.css?v=g5a">
+  <link rel="stylesheet" href="./css/game.css?v=g5b">
   <script type="importmap">
   {
     "imports": {
-      "./js/version.js": "./js/version.js?v=g5a",
-      "./js/play.js": "./js/play.js?v=g5a",
-      "./js/ui/map.js": "./js/ui/map.js?v=g5a",
-      "./js/ui/pieces.js": "./js/ui/pieces.js?v=g5a",
-      "./js/ui/sheets.js": "./js/ui/sheets.js?v=g5a",
-      "./js/save.js": "./js/save.js?v=g5a",
-      "./js/engine/engine.js": "./js/engine/engine.js?v=g5a",
-      "./js/engine/ai.js": "./js/engine/ai.js?v=g5a",
-      "./js/engine/battle.js": "./js/engine/battle.js?v=g5a",
-      "./js/engine/data.js": "./js/engine/data.js?v=g5a",
-      "./js/engine/dice.js": "./js/engine/dice.js?v=g5a",
-      "./js/engine/economy.js": "./js/engine/economy.js?v=g5a",
-      "./js/engine/events.js": "./js/engine/events.js?v=g5a",
-      "./js/engine/generals.js": "./js/engine/generals.js?v=g5a",
-      "./js/engine/income.js": "./js/engine/income.js?v=g5a",
-      "./js/engine/moves.js": "./js/engine/moves.js?v=g5a",
-      "./js/engine/state.js": "./js/engine/state.js?v=g5a",
-      "./js/engine/turn.js": "./js/engine/turn.js?v=g5a",
-      "./js/engine/victory.js": "./js/engine/victory.js?v=g5a",
-      "../js/engine/rng.js": "../js/engine/rng.js?v=g5a",
-      "../js/ui/counters.js": "../js/ui/counters.js?v=g5a"
+      "./js/version.js": "./js/version.js?v=g5b",
+      "./js/play.js": "./js/play.js?v=g5b",
+      "./js/ui/map.js": "./js/ui/map.js?v=g5b",
+      "./js/ui/pieces.js": "./js/ui/pieces.js?v=g5b",
+      "./js/ui/sheets.js": "./js/ui/sheets.js?v=g5b",
+      "./js/save.js": "./js/save.js?v=g5b",
+      "./js/engine/engine.js": "./js/engine/engine.js?v=g5b",
+      "./js/engine/ai.js": "./js/engine/ai.js?v=g5b",
+      "./js/engine/battle.js": "./js/engine/battle.js?v=g5b",
+      "./js/engine/chronicle.js": "./js/engine/chronicle.js?v=g5b",
+      "./js/engine/newspaper.js": "./js/engine/newspaper.js?v=g5b",
+      "./js/engine/report.js": "./js/engine/report.js?v=g5b",
+      "./js/engine/data.js": "./js/engine/data.js?v=g5b",
+      "./js/engine/dice.js": "./js/engine/dice.js?v=g5b",
+      "./js/engine/economy.js": "./js/engine/economy.js?v=g5b",
+      "./js/engine/events.js": "./js/engine/events.js?v=g5b",
+      "./js/engine/generals.js": "./js/engine/generals.js?v=g5b",
+      "./js/engine/income.js": "./js/engine/income.js?v=g5b",
+      "./js/engine/moves.js": "./js/engine/moves.js?v=g5b",
+      "./js/engine/state.js": "./js/engine/state.js?v=g5b",
+      "./js/engine/turn.js": "./js/engine/turn.js?v=g5b",
+      "./js/engine/victory.js": "./js/engine/victory.js?v=g5b",
+      "../js/engine/rng.js": "../js/engine/rng.js?v=g5b",
+      "../js/ui/counters.js": "../js/ui/counters.js?v=g5b"
     }
   }
   </script>
@@ -80,6 +83,9 @@
     <div class="card"><div id="cover-body"></div></div>
   </section>
 
-  <script type="module" src="./js/main.js?v=g5a"></script>
+  <!-- The winter newspaper, and the report card when the war ends -->
+  <section id="paper" hidden><div id="paper-body"></div></section>
+
+  <script type="module" src="./js/main.js?v=g5b"></script>
 </body>
 </html>
