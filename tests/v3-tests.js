@@ -10,6 +10,8 @@ import { runEvents } from '../v3/js/engine/events.js';
 import { collectIncome, repair, baseIncome, raidLoss, blockadeLoss } from '../v3/js/engine/income.js';
 import { beginSide, endStep as endStepRaw } from '../v3/js/engine/turn.js';
 import { chooseEvent, playSide, garrison, buyMix, lastMove, aiAttacks } from '../v3/js/engine/ai.js';
+import { recordBattle, goToPrint } from '../v3/js/engine/chronicle.js';
+import { battleName, cost, findCable } from '../v3/js/engine/newspaper.js';
 import * as P from '../v3/js/play.js';
 import * as Save from '../v3/js/save.js';
 
@@ -1320,6 +1322,122 @@ test('screen: a general\'s order is offered with its price and what it does to t
   const [a, b] = o.odds.match(/\d+/g).map(Number);
   check(b > a, o.odds);
   check(P.battleNow(o.apply(s), D, 'poland').notes.some((t) => /Conrad/.test(t)), 'and shown once given');
+});
+
+// ── G5b: the yearbook, the winter newspaper and the report card ──
+// A whole war between computers, for the papers it prints.
+function wholeWar(seed) {
+  let s = E.startGame(D, { seed, control: { cp: 'computer', entente: 'computer' } });
+  while (!s.result) s = E.playComputerSide(s, D);
+  return s;
+}
+// A yearbook with these battles, gone to print at the end of a year.
+function yearbook(battles, turn = '1916-autumn', open = {}) {
+  const s = board({ turn, side: 'entente' });
+  s.story.battles = battles.map((b) => ({ loc: 'lorraine', by: 'cp', lost: { cp: 5, entente: 6 }, end: 'contested', ...b, from: E.T(D, b.from), to: E.T(D, b.to) }));
+  s.contested = open;
+  goToPrint(s, D);
+  return s;
+}
+
+test('newspaper: a paper each winter and a last edition; none in the middle of a year (§9)', () => {
+  const s = wholeWar(3);
+  const last = s.story.editions[s.story.editions.length - 1];
+  check(last.final && last.turn === s.result.turn, 'the last edition');
+  for (const e of s.story.editions.slice(0, -1)) check(/autumn/.test(D.turns[e.turn]) && !e.final, D.turns[e.turn]);
+  const mid = board({ turn: '1916-summer', side: 'entente' });
+  goToPrint(mid, D);
+  eq(mid.story.editions.length, 0, 'summer');
+});
+
+test('newspaper: a battle that goes on for turns is one battle, with its losses added up', () => {
+  const s = board({ turn: '1916-spring' });
+  const rep = (t, outcome, attacker = 'cp') => { s.t = E.T(D, t); recordBattle(s, { loc: 'lorraine', attacker, outcome, attackerLost: { inf: 2 }, defenderLost: { inf: 3 } }); };
+  rep('1916-spring', 'contested'); rep('1916-summer', 'contested'); rep('1916-autumn', 'repulsed');
+  eq(s.story.battles.map((b) => [b.from, b.to, b.lost, b.end]), [[E.T(D, '1916-spring'), E.T(D, '1916-autumn'), { cp: 6, entente: 9 }, 'repulsed']], 'one battle');
+  rep('1917-spring', 'contested', 'entente');
+  eq(s.story.battles.length, 2, 'a new attack is a new battle');
+});
+
+test('newspaper: THE BATTLE OF VERDUN, MONTH 9 leads when it is still going on (§6.4)', () => {
+  const s = yearbook([{ from: '1916-spring', to: '1916-autumn' }], '1916-autumn', { lorraine: 'cp' });
+  for (const side of ['cp', 'entente']) eq(E.frontPage(s, D, 0, side).head, 'THE BATTLE OF VERDUN, MONTH 9', side);
+  const w = yearbook([{ from: '1915-autumn', to: '1916-spring' }], '1916-autumn');
+  check(!/MONTH/.test(JSON.stringify(E.frontPage(w, D, 0, 'cp'))), 'over: no month');
+});
+
+test('newspaper: battlefields take turns, then count up; a small fight has no name', () => {
+  const at = (from, to = from, lost = { cp: 5, entente: 5 }) => ({ loc: 'picardy', from, to, lost, end: 'repulsed' });
+  const s = yearbook([at('1914-aug'), at('1914-autumn', undefined, { cp: 1, entente: 0 }), at('1915-spring'), at('1915-autumn'), at('1916-summer')]);
+  const names = s.story.battles.filter((b) => cost(b) > 5).map((b) => battleName(s, D, b));
+  eq(names, ['The Battle of Ypres', 'The Battle of the Somme', 'The Second Battle of Ypres', 'The Second Battle of the Somme'], 'names');
+});
+
+test('newspaper: each side reads its own paper; a defeat told softly is stamped by the censor', () => {
+  const s = board({ turn: '1915-autumn', side: 'entente' });
+  s.owner.belgium = 'ger';
+  s.story.taken.push({ t: s.t, tid: 'belgium', side: 'cp' });
+  goToPrint(s, D);
+  const [cp, en] = ['cp', 'entente'].map((side) => E.frontPage(s, D, 0, side));
+  check(/BRUSSELS (IS OURS|TAKEN)/.test(cp.head) && !cp.stamp, cp.head);
+  check(/BRUSSELS (GIVEN UP|LOST)|FALL OF BRUSSELS/.test(en.head), en.head);
+  eq(!!en.stamp, /GIVEN UP/.test(en.head), 'stamped only when spun');
+  eq(E.frontPage(s, D, 0, 'cp'), cp, 'the same every time it is read');
+});
+
+test('newspaper: every event has a headline for both sides, and every cable and quote exists', () => {
+  const ids = Object.keys(D.paper.stories);
+  for (const e of D.raw.events.events) {
+    const want = { schlieffen: e.options?.map((o) => 'schlieffen-' + o.id), 'italy-joins': ['italy-joins', 'trentino'], 'romania-joins': ['romania-cp', 'romania-entente'], gallipoli: [], revolution: ['revolution-february', 'revolution-october'] }[e.id] || [e.id];
+    for (const id of want) check(ids.includes(id), 'no headline for ' + id);
+  }
+  for (const [id, w] of Object.entries(D.paper.stories)) check(w.ours.length && (w.theirs?.length || /draw|quiet/.test(id)), id);
+  for (const c of D.paper.cables) check(findCable(D, c), c.starts);
+  for (const q of D.paper.quotes) check(D.raw.quotes.quotes.some((x) => x.id === q.id), q.id);
+  for (const t of Object.keys({ ...D.paper.places, ...D.paper.battlefields })) check(D.terr[t] || D.seas[t], t);
+});
+
+test('newspaper: real news that this war has made untrue isn\'t printed', () => {
+  for (const [turn, tid, word] of [['1916-autumn', 'petrograd', 'RASPUTIN'], ['1916-autumn', 'vienna', 'FRANZ JOSEPH']]) {
+    for (let seed = 1; seed < 40; seed++) {
+      const s = board({ turn, side: 'entente', seed });
+      s.owner[tid] = tid === 'vienna' ? 'ita' : 'ger';
+      goToPrint(s, D);
+      check(!E.frontPage(s, D, 0, 'cp').cables.some((c) => c.headline.includes(word)), word);
+    }
+  }
+});
+
+test('newspaper and report card: whole wars print with no gaps in the words, and their losses add up', () => {
+  for (const seed of [3, 8, 21]) {
+    const s = wholeWar(seed);
+    const before = JSON.stringify(s);
+    const total = sum(s.lostTotal);
+    for (const side of ['cp', 'entente']) {
+      const pages = s.story.editions.map((_, i) => E.frontPage(s, D, i, side));
+      check(!/[{]\w+[}]|undefined|NaN/.test(JSON.stringify(pages)), 'a gap in the words');
+      eq(pages.reduce((a, p) => a + p.losses.total, 0), total, 'the years add up to the war');
+      const quotes = pages.map((p) => p.quote?.id).filter(Boolean);
+      eq(new Set(quotes).size, quotes.length, 'each quote once');
+    }
+    const r = E.reportCard(s, D);
+    eq(r.total.cp + r.total.entente, total, 'the report card too');
+    eq(r.cities.length, D.cities.length, 'every victory city');
+    eq(JSON.stringify(s), before, 'reading changes nothing');
+  }
+});
+
+test('saves: a war from before the newspapers starts a yearbook and still ends', () => {
+  let s = E.startGame(D, { seed: 4, control: { cp: 'computer', entente: 'computer' } });
+  for (let i = 0; i < 6; i++) s = E.playComputerSide(s, D);
+  const file = JSON.parse(Save.saveText(s));
+  delete file.state.story;
+  const r = Save.readSave(JSON.stringify(file), D);
+  check(r.ok, r.error);
+  let x = r.s;
+  while (!x.result) x = E.playComputerSide(x, D);
+  check(x.story.editions.length > 0 && E.frontPage(x, D, 0, 'cp').head, 'papers');
+  check(E.reportCard(x, D).cities.length, 'report card');
 });
 
 export async function runV3(loadJson) {

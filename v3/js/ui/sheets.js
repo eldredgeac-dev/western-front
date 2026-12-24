@@ -320,15 +320,54 @@ export function nationsSheet(s, D) {
   return h;
 }
 
-// The end of the war: a card over the map.
+// ---------------------------------------------------------------- the newspaper (G5b)
+// p: E.frontPage(). STYLE.md §7: masthead, one big headline, narrow columns.
+export function newspaper(p) {
+  const story = (x) => `<div class="story"><h4>${esc(x.head)}</h4><p>${x.when ? `<b>${esc(x.when)}.</b> ` : ''}${esc(x.text)}</p></div>`;
+  const q = p.quote;
+  return `<article class="newspaper" aria-label="${esc(p.masthead)}, ${esc(p.date)}">
+    <header class="mast"><p class="mast-place">${esc(p.place)}</p><h1>${esc(p.masthead)}</h1>
+      <p class="mast-line"><span>${esc(p.date)}</span>${p.final ? '<span>LAST EDITION</span>' : ''}<span>${esc(p.price)}</span></p></header>
+    <h2>${esc(p.head)}</h2>
+    <p class="deck">${esc(p.deck)}${p.note ? ` ${esc(p.note)}` : ''}</p>
+    ${p.stamp ? `<p class="censor">${esc(p.stamp)}</p>` : ''}
+    <div class="columns">
+      ${p.battles.length ? `<section><h3>The battles</h3>${p.battles.map(story).join('')}</section>` : ''}
+      ${p.news.length ? `<section><h3>The year’s war</h3>${p.news.map(story).join('')}</section>` : ''}
+      <section class="bill"><h3>Lost this year</h3><p><b>${p.losses.total} pieces.</b> ${esc(p.losses.sides)}.</p>
+        ${p.losses.nations.length ? `<p>${p.losses.nations.map((x) => `${esc(x.name)} ${x.pieces}`).join(' · ')}</p>` : ''}</section>
+      ${p.cables.length ? `<section><h3>Cables from abroad</h3>${p.cables.map((c) => `<p class="cable"><b>${esc(c.date)}.</b> ${esc(c.headline)}</p>`).join('')}</section>` : ''}
+    </div>
+    ${q ? `<blockquote><p>“${esc(q.text.replace(/[,—]$/, '…')).replace(/ \/ /g, '<br>')}”</p><footer>${esc(q.who)}, ${esc(q.when)}</footer></blockquote>` : ''}
+  </article>
+  <div class="paper-bar"><button class="primary" data-act="closepaper">${p.final ? 'To the report card' : 'Carry on'}</button></div>`;
+}
+
+// 2037000 → "2.04 million", 88000 → "88,000"
+function people(k) {
+  return k >= 1e6 ? `${Number((k / 1e6).toFixed(2))} million` : k.toLocaleString('en-GB');
+}
+
+// The end of the war: the War Office's report, over the map.
 export function overCard(s, D) {
   const w = P.resultWords(s, D);
-  const lost = (side) => D.natIds.filter((n) => D.nat[n].side === side).reduce((a, n) => a + (s.lostTotal[n] || 0), 0);
-  return `<p class="muted">WAR OFFICE · REPORT ON THE WAR</p>
+  const r = E.reportCard(s, D);
+  const table = (heads, rows) => `<table><thead><tr>${heads.map((x) => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+  const row = (cells, cls = '') => `<tr class="${cls}">${cells.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`;
+  const w1 = r.worst;
+  return `<article class="report"><p class="kicker">WAR OFFICE · REPORT ON THE WAR</p>
     <h2>${esc(w.title)}</h2>
     <div class="stamp">${esc(w.stamp)}</div>
     <p class="typed">${esc(w.why)}</p>
-    <p class="muted">${esc(w.when)}. ${esc(E.scoreLine(s, D))}</p>
-    <ul class="lines"><li>Central Powers pieces lost: ${lost('cp')}</li><li>Entente pieces lost: ${lost('entente')}</li></ul>
-    <button class="primary" data-act="again">Play again</button>`;
+    <h3>Your war against history</h3>
+    ${table(['', 'Your war', 'History'], r.timeline.map((x) => row([x.what, x.yours, x.history])))}
+    <h3>City by city</h3>
+    <p class="note">Who held each victory city at the end, and on 11 November 1918. Bold: not as in history.</p>
+    ${table(['', 'Your war', 'History'], r.cities.map((x) => row([x.city, x.yours, x.history], x.changed ? 'changed' : '')))}
+    <h3>The losses</h3>
+    ${w1 ? `<p class="typed">The costliest battle: ${esc(w1.name.replace(/^The/, 'the'))}, ${esc(w1.from === w1.to ? w1.from : `${w1.from} to ${w1.to}`)}. ${w1.pieces} pieces lost.</p>` : ''}
+    <p class="note">Your war in pieces, beside the soldiers who really died (estimates).</p>
+    ${table(['', 'Pieces lost', 'Really died'], [...r.losses.map((x) => row([x.nation, x.pieces, x.dead ? people(x.dead) : 'not listed'])),
+      row(['Central Powers', r.total.cp, ''], 'sum first'), row(['Entente', r.total.entente, ''], 'sum')])}
+    </article><div class="paper-bar"><button class="primary" data-act="again">Play again</button></div>`;
 }

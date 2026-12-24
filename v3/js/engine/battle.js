@@ -4,6 +4,7 @@
 import { rollD6 } from '../../../js/engine/rng.js';
 import { LAND, sideOf, other, active, stack, nland, nground, land, dug, tside, inc, note, total, canAttack } from './state.js';
 import { profile, lossOrder } from './dice.js';
+import { recordTaken } from './chronicle.js';
 import { byNation, battleEffects, attackFailed, withEffect } from './generals.js';
 
 // Roll one die for every piece. Returns { hits, dice: [{ u, on, rolls }] }.
@@ -223,6 +224,7 @@ export function capture(s, D, tid, side, givenUp = false) {
   }
   s.owner[tid] = nu;
   s.held[tid] = s.phaseNo;
+  recordTaken(s, tid, side);
   delete s.contested[tid];
   if (!s.captured.includes(tid)) s.captured.push(tid);
   const t = D.terr[tid];

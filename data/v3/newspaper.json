@@ -1,0 +1,208 @@
+{
+  "_about": "The V3 newspaper and report card (docs/RULES-V3.md §9, milestone G5b). 'stories': the words for each kind of news, by event id (events.json) or kind; 'good' is the side it is good news for, 'score' how likely it is to lead; 'ours'/'theirs' are the wordings when it is good or bad for the reader's side, and 'censored' puts PASSED BY CENSOR on a defeat told softly. Placeholders: {us} {enemy} {nation} {general} {city} {battle} {month} {place} {why}; {Us} and {Enemy} start a sentence. 'battlefields' replaces a territory's own list in map.json; 'places' and 'nations' are names for the middle of a sentence. 'cables' picks real headlines from data/news.json that stay true however this war goes; 'when' says what must hold (fired, owns, holds, battleAt, year, final). 'quotes' picks from data/quotes.json, the first that fits. 'history' is the real war, for the report card (sources: docs/HISTORY.md, 'V3: the report card').",
+  "papers": {
+    "entente": {"name": "The Daily Dispatch", "place": "London & Paris", "price": "ONE PENNY", "us": "the Allies", "enemy": "the Central Powers"},
+    "cp": {"name": "Die Kriegszeitung", "place": "Berlin & Vienna", "price": "10 PFENNIG", "us": "the Central Powers", "enemy": "the Entente"}
+  },
+  "censor": "PASSED BY CENSOR",
+  "sideNames": {"cp": "Central Powers", "entente": "Entente"},
+  "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  "seasons": {"aug": [8, 8], "spring": [3, 5], "summer": [6, 8], "autumn": [9, 11]},
+  "ordinals": ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth", "Eleventh", "Twelfth"],
+  "namedBattle": 6,
+  "show": {"battles": 3, "news": 4},
+  "battlefields": {
+    "berlin": [], "ukraine": [], "egypt": ["the Suez Canal"], "champagne": ["the Chemin des Dames"], "north-sea": ["Jutland"]
+  },
+  "places": {"rhineland": "the Rhineland", "burgundy": "Burgundy", "baltic-lands": "Courland", "poland": "Warsaw", "lorraine": "Verdun", "channel": "the Channel"},
+  "nations": {"ott": "the Ottoman Empire", "usa": "the United States"},
+  "battleEnds": {
+    "on": "The {attacker} attacked in {when}. Neither side will let go.",
+    "taken": "Begun in {when}. The {attacker} took the ground.",
+    "held": "Begun in {when}. The {defender} held.",
+    "broken-off": "Begun in {when}. The {attacker} broke it off.",
+    "sea": "The fleets met in {when}. Neither has left the field.",
+    "on-final": "The {attacker} attacked in {when}. It was still going on when the guns stopped.",
+    "sea-final": "The fleets met in {when}. Neither had left the field when the war ended.",
+    "cleared": "The fleets met in {when}. The {attacker} hold the water."
+  },
+  "stories": {
+    "end-armistice": {
+      "ours": [{"head": "Armistice!", "text": "The guns are silent. The terms are ours."}, {"head": "The war is won", "text": "Cease-fire on every front this morning."}],
+      "theirs": [{"head": "Armistice signed", "text": "Our armies come home. The terms are not yet known.", "censored": true}, {"head": "The guns fall silent", "text": "The government asks for calm while terms are settled.", "censored": true}]
+    },
+    "end-armistice-draw": {
+      "ours": [{"head": "Peace at last", "text": "Neither side has won. The diplomats will draw the frontiers."}]
+    },
+    "end-collapse": {
+      "ours": [{"head": "Victory", "text": "{why} {Enemy} ask for terms."}, {"head": "The enemy sues for peace", "text": "{why} The war ends on our terms."}],
+      "theirs": [{"head": "The war is over", "text": "{why} {Us} have asked for terms.", "censored": true}]
+    },
+    "end-collapse-draw": {"ours": [{"head": "Peace at last", "text": "Neither side has won. The diplomats will draw the frontiers."}]},
+    "quiet": {
+      "ours": [{"head": "The line stands", "text": "A year of small attacks and long lists. The front has hardly moved."}]
+    },
+    "collapse": {
+      "ours": [{"head": "{nation} gives up the fight", "text": "Its armies are going home. One enemy fewer."}],
+      "theirs": [{"head": "{nation} leaves the war", "text": "A loyal ally can do no more. The rest of us fight on.", "censored": true}]
+    },
+    "collapse-final": {
+      "ours": [{"head": "{nation} gives up the fight", "text": "Its armies are going home."}],
+      "theirs": [{"head": "{nation} leaves the war", "text": "A loyal ally could do no more."}, {"head": "{nation} lays down its arms", "text": "Its armies had nothing left to give."}]
+    },
+    "country-taken": {
+      "ours": [{"head": "{city} is beaten", "text": "Our troops hold the whole country."}],
+      "theirs": [{"head": "{city} overrun", "text": "The whole country is in enemy hands."}]
+    },
+    "capital-taken": {
+      "ours": [{"head": "{city} falls!", "text": "Our troops are in the enemy's capital."}],
+      "theirs": [{"head": "Government leaves {city}", "text": "The struggle goes on from new positions.", "censored": true}]
+    },
+    "city-taken": {
+      "ours": [{"head": "{city} is ours", "text": "Our flag flies over the city."}, {"head": "{city} taken", "text": "The enemy has been driven out."}],
+      "theirs": [{"head": "{city} given up", "text": "The army has withdrawn to stronger ground, says the War Office.", "censored": true}, {"head": "The fall of {city}", "text": "A black day. The army is digging in behind the city."}, {"head": "{city} lost", "text": "It will be won back, the government promises."}]
+    },
+    "city-free": {
+      "ours": [{"head": "{city} free again", "text": "Our troops marched in to the sound of bells."}],
+      "theirs": [{"head": "Our troops leave {city}", "text": "The line has been shortened, as planned.", "censored": true}]
+    },
+    "battle-on": {
+      "ours": [{"head": "{battle}, month {month}", "text": "Our attack goes on. The enemy has not broken yet."}],
+      "theirs": [{"head": "{battle}, month {month}", "text": "The enemy attacks again and again. Our line holds."}]
+    },
+    "battle-taken": {
+      "ours": [{"head": "{battle} is won", "text": "The enemy has lost {place}."}],
+      "theirs": [{"head": "{battle} is over", "text": "Our troops have left {place}. The new line is firm, says the War Office.", "censored": true}]
+    },
+    "battle-held": {
+      "ours": [{"head": "{battle} is won", "text": "The enemy threw himself at {place} and failed."}],
+      "theirs": [{"head": "{battle} dies down", "text": "Ground was won and given back. The attack will not go on.", "censored": true}]
+    },
+    "battle-sea": {
+      "ours": [{"head": "{battle}", "text": "Our ships have the better of a long day's gunnery."}],
+      "theirs": [{"head": "{battle}", "text": "The fleets have met. The Admiralty gives few details.", "censored": true}]
+    },
+    "general": {
+      "ours": [{"head": "{nation}: {general} in command", "text": "The army has a new hand at the top."}, {"head": "{nation}: {general} takes over", "text": "The troops wait to see what he will ask of them."}, {"head": "{nation} turns to {general}", "text": "Headquarters has been told to expect changes."}],
+      "theirs": [{"head": "{nation}: {general} in command", "text": "The enemy changes his command. Things cannot be going well for him."}, {"head": "{nation}: {general} takes over", "text": "Our staff know his name and his methods."}]
+    },
+    "schlieffen-belgium": {"good": "cp", "score": 60,
+      "ours": [{"head": "The army marches through Belgium", "text": "Berlin sends its columns by the shortest road. Britain has declared war."}],
+      "theirs": [{"head": "Belgium invaded", "text": "The Germans break into a neutral country, and Britain goes to war."}]},
+    "schlieffen-france": {"good": "cp", "score": 58,
+      "ours": [{"head": "Straight at France", "text": "The army leaves Belgium alone and goes for the fortresses of Lorraine."}],
+      "theirs": [{"head": "Germany strikes at Lorraine", "text": "Belgium is left in peace. The blow falls on the French forts."}]},
+    "ottoman-joins": {"good": "cp", "score": 62,
+      "ours": [{"head": "Turkey is with us", "text": "Constantinople joins the war, and the Straits are shut to Russia."}],
+      "theirs": [{"head": "Turkey joins the enemy", "text": "The Straits are shut. Russia is cut off from the south."}]},
+    "trentino": {"good": "cp", "score": 48,
+      "ours": [{"head": "Vienna offers the Trentino", "text": "Austria-Hungary would give up land to keep Italy out of the war."}],
+      "theirs": [{"head": "Vienna tries to buy Italy off", "text": "Austria-Hungary offers land in the Alps for Italian neutrality."}]},
+    "italy-joins": {"good": "entente", "score": 65,
+      "ours": [{"head": "Italy is with us", "text": "Rome has joined the Allies, and a new front opens in the Alps."}],
+      "theirs": [{"head": "Italy turns on Austria", "text": "Our old ally has joined the enemy. The Alps will hold him."}]},
+    "salonika": {"good": "entente", "score": 35,
+      "ours": [{"head": "The road to Salonika is open", "text": "Greece lets Allied troops through, though it stays out of the war."}],
+      "theirs": [{"head": "Allied troops may land in Greece", "text": "Athens calls itself neutral and opens its harbour to the enemy."}]},
+    "bulgaria-joins": {"good": "cp", "score": 60,
+      "ours": [{"head": "Bulgaria marches with us", "text": "Sofia has signed. Serbia now has an enemy at its back."}],
+      "theirs": [{"head": "Bulgaria joins the enemy", "text": "Sofia has chosen Berlin. Serbia is in danger from two sides."}]},
+    "romania-cp": {"good": "cp", "score": 60,
+      "ours": [{"head": "Romania chooses our side", "text": "Bucharest has seen who is winning."}],
+      "theirs": [{"head": "Romania joins the enemy", "text": "Bucharest has made its choice, and will regret it."}]},
+    "romania-entente": {"good": "entente", "score": 60,
+      "ours": [{"head": "Romania is with us", "text": "Bucharest joins the Allies. Hungary has a new front to guard."}],
+      "theirs": [{"head": "Romania declares war", "text": "Bucharest has joined the enemy, and will regret it."}]},
+    "greece-joins": {"good": "entente", "score": 45,
+      "ours": [{"head": "Greece joins the Allies", "text": "The king has gone. Venizelos brings the army with him."}],
+      "theirs": [{"head": "Greece forced into the war", "text": "The king has been driven out, and his country handed to the enemy."}]},
+    "unrestricted": {"good": "cp", "score": 68,
+      "ours": [{"head": "U-boats let loose", "text": "Every ship bound for Britain will be sunk on sight."}],
+      "theirs": [{"head": "Germany will sink on sight", "text": "No ship is safe. Washington is losing patience."}]},
+    "usa-joins": {"good": "entente", "score": 86,
+      "ours": [{"head": "America is in!", "text": "The United States has declared war on Germany. Its men and its money are coming."}],
+      "theirs": [{"head": "America declares war", "text": "Its army is small and an ocean away, says the General Staff.", "censored": true}]},
+    "revolution-february": {"good": "cp", "score": 82,
+      "ours": [{"head": "The Tsar is gone", "text": "Bread riots in Petrograd have brought down the throne."}],
+      "theirs": [{"head": "Revolution in Russia", "text": "The Tsar has given up his throne. The new government says it will fight on."}]},
+    "revolution-october": {"good": "cp", "score": 94,
+      "ours": [{"head": "Russia out of the war", "text": "The Bolsheviks ask for peace. Poland, the Baltic and Ukraine are given up."}],
+      "theirs": [{"head": "Russia makes peace", "text": "The Bolsheviks have seized power and taken their country out of the war."}]},
+    "mutinies": {"good": "cp", "score": 55,
+      "ours": [{"head": "French troops refuse to attack", "text": "Whole divisions will not go up to the line, say prisoners."}],
+      "theirs": [{"head": "The French army rests", "text": "Leave and better food for the men after a hard season.", "censored": true}]},
+    "kaisers-battle": {"good": "cp", "score": 66,
+      "ours": [{"head": "The Kaiser's battle", "text": "The divisions from Russia have come west for one great blow."}],
+      "theirs": [{"head": "Germany gathers for a blow", "text": "Divisions from Russia are pouring west. The Allies stand ready."}]}
+  },
+  "quotes": [
+    {"id": "grey-lamps", "when": {"year": [1914]}},
+    {"id": "mccrae-flanders", "when": {"year": [1915], "battleAt": ["picardy", "belgium"]}},
+    {"id": "cavell", "when": {"year": [1915], "holds": {"belgium": "cp"}}},
+    {"id": "brooke-soldier", "when": {"year": [1915]}},
+    {"id": "petain-onlesaura", "when": {"year": [1916], "holds": {"lorraine": "entente"}, "battleAt": ["lorraine"]}},
+    {"id": "rosenberg-daybreak", "when": {"year": [1916]}},
+    {"id": "wilson-democracy", "when": {"year": [1917], "fired": "usa-joins"}},
+    {"id": "sassoon-general", "when": {"year": [1917]}},
+    {"id": "owen-futility", "when": {"final": true}}
+  ],
+  "cables": [
+    {"month": "1914-12", "starts": "VON SPEE"},
+    {"month": "1914-12", "starts": "NEW YORK STOCK EXCHANGE"},
+    {"month": "1914-12", "starts": "STRANGE REPORTS OF CAROLS"},
+    {"month": "1915-01", "starts": "EARTHQUAKE"},
+    {"month": "1915-01", "starts": "FIRST TELEPHONE CALL"},
+    {"month": "1915-05", "starts": "LUSITANIA"},
+    {"month": "1915-06", "starts": "ICELAND"},
+    {"month": "1915-07", "starts": "EXCURSION STEAMER"},
+    {"month": "1915-11", "starts": "SHACKLETON"},
+    {"month": "1915-11", "starts": "PROFESSOR EINSTEIN"},
+    {"month": "1916-02", "starts": "STRANGE 'DADA'"},
+    {"month": "1916-04", "starts": "REBELLION IN DUBLIN", "when": {"owns": {"london": "gbr"}}},
+    {"month": "1916-08", "starts": "ALL OF SHACKLETON"},
+    {"month": "1916-09", "starts": "'PIGGLY WIGGLY'"},
+    {"month": "1916-11", "starts": "WILSON RE-ELECTED"},
+    {"month": "1916-11", "starts": "EMPEROR FRANZ JOSEPH", "when": {"owns": {"vienna": "aut"}}},
+    {"month": "1916-12", "starts": "RASPUTIN", "when": {"owns": {"petrograd": "rus"}}},
+    {"month": "1917-01", "starts": "UNITED STATES BUYS"},
+    {"month": "1917-03", "starts": "'LIVERY STABLE BLUES'"},
+    {"month": "1917-05", "starts": "CHILDREN REPORT"},
+    {"month": "1917-06", "starts": "FIRST PULITZER"},
+    {"month": "1917-07", "starts": "ROYAL FAMILY", "when": {"owns": {"london": "gbr"}}},
+    {"month": "1917-11", "starts": "NATIONAL HOCKEY LEAGUE"},
+    {"month": "1917-12", "starts": "HALIFAX"},
+    {"month": "1918-02", "starts": "BRITISH WOMEN", "when": {"owns": {"london": "gbr"}}},
+    {"month": "1918-05", "starts": "REGULAR AIR MAIL"},
+    {"month": "1918-05", "starts": "CANADIAN WOMEN"},
+    {"month": "1918-06", "starts": "BRILLIANT NEW STAR"},
+    {"month": "1918-09", "starts": "RED SOX"},
+    {"month": "1918-10", "starts": "INFLUENZA"}
+  ],
+  "history": {
+    "end": "11 November 1918",
+    "timeline": [
+      {"what": "Italy joins the Entente", "fired": ["italy-joins"], "history": "May 1915"},
+      {"what": "Bulgaria joins the Central Powers", "fired": ["bulgaria-joins"], "history": "October 1915"},
+      {"what": "Romania joins the war", "fired": ["romania-entente", "romania-cp"], "history": "August 1916 (Entente)", "sideNote": {"romania-entente": "Entente", "romania-cp": "Central Powers"}},
+      {"what": "America joins the war", "fired": ["usa-joins"], "history": "April 1917"},
+      {"what": "Russia leaves the war", "fired": ["revolution-october", "collapse-rus"], "history": "March 1918"},
+      {"what": "France leaves the war", "fired": ["collapse-fra"], "history": "Never"},
+      {"what": "The Ottomans leave the war", "fired": ["collapse-ott"], "history": "October 1918"},
+      {"what": "Austria-Hungary leaves the war", "fired": ["collapse-aut"], "history": "November 1918"}
+    ],
+    "cities": {
+      "london": {"nation": "gbr", "who": "Britain"},
+      "paris": {"nation": "fra", "who": "France"},
+      "lorraine": {"nation": "fra", "who": "France"},
+      "belgium": {"nation": "ger", "who": "Germany"},
+      "berlin": {"nation": "ger", "who": "Germany"},
+      "vienna": {"nation": "aut", "who": "Austria"},
+      "rome": {"nation": "ita", "who": "Italy"},
+      "petrograd": {"nation": "rus", "who": "Soviet Russia"},
+      "poland": {"nation": null, "who": "Poland, free that day"},
+      "serbia": {"nation": "srb", "who": "Serbia"},
+      "constantinople": {"nation": "ott", "who": "Ottoman Empire"}
+    },
+    "dead": {"ger": 2037000, "aut": 1100000, "ott": 804000, "bul": 88000, "gbr": 921000, "fra": 1400000, "rus": 1810000, "ita": 578000, "usa": 114000, "srb": 278000, "rom": 250000, "bel": 38000}
+  }
+}

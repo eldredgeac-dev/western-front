@@ -8,6 +8,7 @@
 // wrapped in try/catch. 'store' is normally localStorage; the tests pass a fake one.
 import { STATE_VERSION, STEPS } from './engine/state.js';
 import { fillGenerals } from './engine/generals.js';
+import { fillStory } from './engine/chronicle.js';
 
 export const SAVE_KEY = 'wf-v3-save';
 const APP = 'the-great-war-v3';
@@ -44,6 +45,7 @@ export function readSave(text, D) {
   const problem = checkState(file.state, D);
   if (problem) return { ok: false, error: `That save is damaged (${problem}).` };
   fillGenerals(file.state, D);            // a war begun before the generals (G5a) gets them now
+  fillStory(file.state);                  // and one begun before the newspapers (G5b), a yearbook
   return { ok: true, s: file.state, ui: file.ui || {} };
 }
 

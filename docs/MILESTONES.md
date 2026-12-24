@@ -296,7 +296,8 @@ one milestone at a time (V3-DESIGN.md §12) and stop at every gate.
 - [ ] **G5 Story layer (Gate D)** — the plan is in `docs/G5-PLAN.md`:
   - [x] **G5a Generals:** 15 cards, appointed by telegram, with orders on the attack screen;
         engine, simulator and computer all use them (RULES-V3.md §13).
-  - [ ] G5b Newspapers and the report card
+  - [x] **G5b Newspapers and the report card:** a front page each winter and a last edition when
+        the war ends; the report card sets your war beside history (RULES-V3.md §9).
   - [ ] G5c Sound and field notes
 - [ ] G6 Polish and balance (Gate E) ·
   G7 Switch over (Gate F)
@@ -451,6 +452,8 @@ milestone in brackets, confirm the fix, then update RULES.md and the code togeth
       DECISIONS.md 121.)*
 
 ## Later ideas
+- **V3 newspaper archive:** read last winter's paper again (Version 12 keeps its last 12).
+- **V3 papers with two players:** a paper for each side. Now both read the Central Powers' one.
 - **V3, G6:** the computer rarely uses Brusilov's order (6% of wars) or Nivelle's (1%): by
   then its Russia and France seldom have the spare men for a big attack.
 - **V3, G6:** *Straight at France* wins 66–67% of the wars it is used in (BALANCE-V3.md).

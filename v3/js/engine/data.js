@@ -9,6 +9,7 @@ export const DATA_FILES = {
   map: 'data/v3/map.json', units: 'data/v3/units.json', research: 'data/v3/research.json',
   events: 'data/v3/events.json', rules: 'data/v3/rules.json', nations: 'data/v3/nations.json',
   scenario: 'data/v3/scenario-1914.json', generals: 'data/v3/generals.json', ai: 'data/v3/ai.json',
+  newspaper: 'data/v3/newspaper.json', news: 'data/news.json', quotes: 'data/quotes.json',   // G5b; real news and quotes are the classic game's
 };
 
 // Build a lookup { id: item } from a list of items that have an 'id'.
@@ -49,6 +50,7 @@ export function indexData(raw) {
     generals: raw.generals.generals,          // the generals' cards (§13)
     gen: byId(raw.generals.generals),
     offers: raw.generals.offers,              // the telegrams that offer them
+    paper: raw.newspaper,                     // the newspaper's words, and history for the report card
     fronts: raw.map.fronts.map((f) => f.id),
     turns: raw.rules.calendar.map((c) => c.id),
     cities: raw.rules.victory.cities,         // the victory cities (§11.3)

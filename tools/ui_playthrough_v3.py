@@ -7,6 +7,7 @@ so the checklist in CLAUDE.md covers both games.
 
 A run PASSES when:
   - the war ends and the end-of-war report card shows (an early defeat counts),
+  - at least one newspaper came out (one each winter, and one at the end),
   - Play again opens the New war screen,
   - there are no console or page errors, and no HTTP errors (missing files).
 Who won is only printed.
@@ -167,6 +168,7 @@ LOSSES = """(swap) => {
 STATUS = """() => ({
   cover: !document.getElementById('cover').hidden,
   start: !document.getElementById('start').hidden,
+  paper: document.getElementById('paper').hidden ? null : document.querySelector('.newspaper h2').innerText,
   again: !!document.querySelector('[data-act=again]'),
   result: document.getElementById('cover-body').innerText.split('\\n').filter(Boolean).slice(1, 3).join(' / '),
   rolling: !!document.querySelector('.board.rolling'),
@@ -210,10 +212,21 @@ async def play(url, who, level, width, browser_path=None, shots=None, seed=None)
         await page.wait_for_timeout(600)
         last_date, stuck, steps, battles, swaps, funded = None, 0, 0, 0, 0, 0
         continued = None
+        papers = 0
         while steps < 3000:
             steps += 1
             st = await page.evaluate(STATUS)
+            if st["paper"]:
+                papers += 1
+                log.append(f"  newspaper: {st['paper']}")
+                if shots:
+                    os.makedirs(shots, exist_ok=True)
+                    await page.wait_for_timeout(500)
+                    await page.screenshot(path=os.path.join(shots, f"{who}-paper-{papers}.png"))
+                await page.click("[data-act=closepaper]"); continue
             if st["again"]:
+                if shots:
+                    await page.screenshot(path=os.path.join(shots, f"{who}-report.png"))
                 result = st["result"]
                 await page.click("[data-act=again]")
                 await page.wait_for_timeout(200)
@@ -282,7 +295,7 @@ async def play(url, who, level, width, browser_path=None, shots=None, seed=None)
         elapsed = round(time.time() - t0)
         await b.close()
 
-    ok = bool(result) and again_ok and not errs and continued is True
+    ok = bool(result) and papers > 0 and again_ok and not errs and continued is True
     seed_text = f" / seed {seed}" if seed else ""
     print(f"\n=== V3 {who} / {level} / {width}px{seed_text} : {'PASS' if ok else 'FAIL'} ({elapsed}s)")
     for line in log[-12:]:
@@ -291,6 +304,7 @@ async def play(url, who, level, width, browser_path=None, shots=None, seed=None)
           "· generals' orders:", sum(l.count("(ordered)") for l in log),
           "· rail moves:", sum(1 for l in log if l.startswith("  rail")))
     print("  battles on the board:", battles, "· losses chosen by hand:", swaps, "· projects funded:", funded)
+    print("  newspapers read:", papers)
     print("  continue after a reload:", continued)
     print("  result:", result or "NONE (the war didn't end)")
     print("  play again opens New war:", again_ok)

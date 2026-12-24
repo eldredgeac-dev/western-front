@@ -420,7 +420,25 @@ The facts behind `data/v3/` (docs/RULES-V3.md). Each line says what the game doe
   Alsace, the Straits) get more room and empty ones (Russia's north, the desert) less.
   Borders never cross; shapes are recognisable but not true to scale.
 
+### V3: the report card (checked 24 December 2026)
+What `history` in `data/v3/newspaper.json` says, beside your war.
+- **When nations joined and left:** the table "Who joined, and when", above.
+- **Who held each victory city on 11 November 1918:** Belgrade had been free since 1 November.
+  Brussels was still in German hands; the Belgian army came back on 18 November. In Warsaw the
+  German garrison was being disarmed on 10–11 November, so it is given as Polish. The first Allied
+  troops entered Constantinople on 12–13 November, so it is given as Ottoman. The others were held
+  by their own nations.
+- **Soldiers who died,** all causes, rounded: Niall Ferguson's table in *The Pity of War* (1998), read
+  in a copy and search summaries, not in the book. Other counts differ, most for the Ottomans
+  (325,000 to 804,000) and Austria-Hungary (1.0 to 1.5 million). Greece isn't given.
+
 ### Sources (V3)
+- Estimated military deaths (after Ferguson): https://incois.gov.in/Tutor/science+society/lectures/illustrations/lecture29/worldwarI.html
+- Wikipedia, World War I casualties: https://en.wikipedia.org/wiki/World_War_I_casualties
+- Wikipedia, Liberation of Serbia, Albania and Montenegro: https://en.wikipedia.org/wiki/Liberation_of_Serbia,_Albania_and_Montenegro_(1918)
+- The Spectator, 23 November 1918 (Brussels): https://archive.spectator.co.uk/article/23rd-november-1918/1/the-belgian-army-re-entered-brussels-on-monday-and
+- dzieje.pl, 10 November 1918 (Warsaw): https://dzieje.pl/aktualnosci/10-listopada-1918-r
+- Wikipedia, Occupation of Istanbul: https://en.wikipedia.org/wiki/Occupation_of_Istanbul
 - Wikipedia, Ottoman entry into World War I: https://en.wikipedia.org/wiki/Ottoman_entry_into_World_War_I
 - Wikipedia, Black Sea raid: https://en.wikipedia.org/wiki/Black_Sea_raid
 - NZHistory, the Ottoman Empire enters the war: https://nzhistory.govt.nz/war/ottoman-empire/enters-the-war
