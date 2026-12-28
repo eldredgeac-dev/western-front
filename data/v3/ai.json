@@ -216,7 +216,7 @@
    "id": "recruit",
    "name": "Recruit",
    "manner": "Timid: keeps most of its men at home.",
-   "bonusPP": -2,
+   "bonusPP": -1,
    "minChance": 0.55,
    "caution": 2.0
   },
@@ -232,7 +232,7 @@
    "id": "veteran",
    "name": "Veteran",
    "manner": "Confident: takes chances to win ground.",
-   "bonusPP": 2,
+   "bonusPP": 0,
    "minChance": 0.4,
    "caution": 1.6
   },
@@ -240,7 +240,7 @@
    "id": "field-marshal",
    "name": "Field Marshal",
    "manner": "Bold: strips quiet fronts to attack.",
-   "bonusPP": 4,
+   "bonusPP": 2,
    "minChance": 0.35,
    "caution": 1.4
   }

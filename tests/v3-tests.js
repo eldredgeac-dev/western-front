@@ -9,7 +9,7 @@ import { removeNation, heavyLosses, suddenDeath, cityTarget, armistice, checkMor
 import { runEvents } from '../v3/js/engine/events.js';
 import { collectIncome, repair, baseIncome, raidLoss, blockadeLoss } from '../v3/js/engine/income.js';
 import { beginSide, endStep as endStepRaw } from '../v3/js/engine/turn.js';
-import { chooseEvent, playSide, garrison, buyMix, lastMove, aiAttacks } from '../v3/js/engine/ai.js';
+import { chooseEvent, playSide, garrison, buyMix, lastMove, mustRetake, aiAttacks } from '../v3/js/engine/ai.js';
 import { recordBattle, goToPrint } from '../v3/js/engine/chronicle.js';
 import { battleName, cost, findCable } from '../v3/js/engine/newspaper.js';
 import * as P from '../v3/js/play.js';
@@ -463,8 +463,8 @@ test('income: Russia loses 2 PP while the Central Powers hold the Straits (§9)'
 test('income: the computer\'s bonus PP by difficulty (§12)', () => {
   const s = board({ side: 'cp', step: 'place' });
   s.control.cp = 'computer'; s.levels.cp = 'field-marshal';
-  eq(E.incomeLine(s, D, 'ger').bonus, 4, 'Field Marshal +4');
-  eq(E.incomeLine(s, D, 'aut').bonus, 4, 'each major');
+  eq(E.incomeLine(s, D, 'ger').bonus, 2, 'Field Marshal +2');
+  eq(E.incomeLine(s, D, 'aut').bonus, 2, 'each major');
   s.control.cp = 'human';
   eq(E.incomeLine(s, D, 'ger').bonus, 0, 'none for a player');
 });
@@ -712,6 +712,21 @@ test('armistice: 7 cities CP win, 6 a draw, 5 or fewer Entente (§11.3)', () => 
   eq(E.scoreLine(board(), D).startsWith('Victory cities: Central Powers 2'), true, 'score chip');
 });
 
+test('computer: with the Central Powers on 7 cities the Entente throw everything at one (§12)', () => {
+  const s = board({ turn: '1916-spring', side: 'entente', step: 'attack' });
+  s.levels = { cp: 'regular', entente: 'regular' };
+  s.ai.opening = { cp: 'schlieffen', entente: 'west' };
+  for (const t of ['poland', 'serbia', 'lorraine', 'rome']) { s.owner[t] = 'ger'; put(s, t, 'ger', 'inf', 6); }
+  s.owner.belgium = 'ger'; put(s, 'belgium', 'ger', 'inf', 3);
+  put(s, 'picardy', 'fra', 'inf', 4); put(s, 'picardy', 'fra', 'art', 1);
+  check(mustRetake(s, D, 'entente') && !mustRetake(s, D, 'cp'), 'only the Entente');
+  eq(garrison(s, D, 'picardy', 'entente'), 0, 'nothing kept back outside its cities');
+  aiAttacks(s, D, 'entente');
+  check('belgium' in s.battles, 'attacks Brussels at poor odds');
+  s.owner.rome = 'ita';
+  check(!mustRetake(s, D, 'entente'), 'not at 6');
+});
+
 test('the city target: 7 after a full turn wins at once, not after half a turn (§11.3)', () => {
   const at = (turn, cities) => {
     const s = board({ turn, side: 'entente' });                 // Berlin and Vienna = 2
@@ -867,7 +882,7 @@ test('screen: the report after the computer\'s turn adds up and says nothing twi
 });
 
 test('screen: where the computer\'s attacks came from is kept for the map', () => {
-  let s = E.startGame(D, { seed: 5, control: { cp: 'computer', entente: 'human' } });
+  let s = E.startGame(D, { seed: 1, control: { cp: 'computer', entente: 'human' } });
   s = E.playComputerSide(s, D);
   check(s.lastAttacks.length > 0, 'some attacks');
   check(s.lastAttacks.every((a) => D.terr[a.from] && D.terr[a.to]), 'from and to');

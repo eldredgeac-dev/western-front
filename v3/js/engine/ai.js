@@ -98,9 +98,17 @@ export function threat(s, D, tid, side) {
   return Math.max(Math.max(...ks), 0.5 * ks.reduce((a, b) => a + b, 0));
 }
 
+// The Central Powers hold enough cities to win at the end of this turn (§11.3), and this
+// is the Entente's only half-turn to take one back.
+export function mustRetake(s, D, side) {
+  const V = D.rules.victory;
+  return side === D.rules.sideOrder[D.rules.sideOrder.length - 1] && V.atOnce.includes('cp') && vcs(s, D, 'cp') >= V.cpWinAtLeast;
+}
+
 export function garrison(s, D, tid, side) {
   const g = P(D).garrison;
   if (lastMove(s, D, side)) return 0;
+  if (mustRetake(s, D, side) && !D.terr[tid].vc) return 0;      // only its own cities stay manned
   let th = threat(s, D, tid, side);
   const t = D.terr[tid];
   if (t.capital && D.nat[s.orig[tid]].major) th = Math.max(th, g.capitalAtLeast);
@@ -111,15 +119,23 @@ export function garrison(s, D, tid, side) {
   return Math.max(1, Math.ceil(th * k));
 }
 
+// The pieces in a place as [nation, unit, count], always in the same order: by nation, then
+// infantry, cavalry, guns, aircraft, tanks (as gwsim's in_order, so both pick the same ones).
+function inOrder(s, D, tid) {
+  const out = [];
+  const place = s.units[tid] || {};
+  for (const n of D.natIds) for (const u of LAND) if (place[n]?.[u] > 0) out.push([n, u, place[n][u]]);
+  return out;
+}
+
 // Pieces that can leave a territory to attack: everything above the garrison, guns
 // first. A list of [nation, unit] (one entry per piece).
 export function surplus(s, D, tid, side) {
   const need = garrison(s, D, tid, side);
   const pieces = [];
-  const place = s.units[tid] || {};
-  for (const n in place) {
+  for (const [n, u, k] of inOrder(s, D, tid)) {
     if (sideOf(s, n) !== side || !canAttack(s, D, n)) continue;
-    for (const u in place[n]) if (LAND.includes(u)) for (let i = 0; i < place[n][u]; i++) pieces.push([n, u]);
+    for (let i = 0; i < k; i++) pieces.push([n, u]);
   }
   const rank = { art: 0, tank: 1, air: 1, cav: 2, inf: 3 };
   pieces.sort((a, b) => rank[a[1]] - rank[b[1]]);
@@ -232,8 +248,11 @@ export function aiPlace(s, D, side) {
       return Math.max(0, gap) * imp * 5 + 1.5 * fr * weight(s, D, side, frontOf(D, t))
         - distToFront(s, D, t, side) + rand(s) * 0.5;
     };
-    for (const [u, k, where] of s.ai.plan[n]) {
-      if (where) continue;
+    // One kind at a time, in the order first bought (as gwsim.py does): the first pieces
+    // placed go where the need is greatest.
+    const pieces = {};
+    for (const [u, k, where] of s.ai.plan[n]) if (!where) pieces[u] = (pieces[u] || 0) + k;
+    for (const [u, k] of Object.entries(pieces)) {
       for (let i = 0; i < k; i++) {
         let best = null;
         for (const t of spots) { const v = score(t); if (!best || v > best.v) best = { v, t }; }
@@ -393,7 +412,7 @@ export function aiAttacks(s, D, side) {
     const r = boardOdds(s, D, tid, side, land(s, tid, en), []);
     const tired = Object.keys(byNation(s, tid, side)).some((n) => cantAffordToFail(s, D, n, tid)) &&
       chanceNow(s, D, tid, side) < P(D).generals.failChance;
-    if (((r.p < A.withdrawBelow && r.dLoss < r.aLoss * A.withdrawLossRatio) || tired) && !lastMove(s, D, side)) {
+    if (((r.p < A.withdrawBelow && r.dLoss < r.aLoss * A.withdrawLossRatio) || tired) && !lastMove(s, D, side) && !(mustRetake(s, D, side) && D.terr[tid].vc)) {
       const back = retreatTo(s, D, tid, side);
       if (back) withdraw(s, D, tid, back);
     }
@@ -410,6 +429,14 @@ export function aiAttacks(s, D, side) {
     targets.push([value(s, D, tid, side, src) * (1 + A.targetJitter * rand(s)), tid]);
   }
   for (const tid of Object.keys(s.battles)) targets.push([value(s, D, tid, side) * A.reinforceBonus, tid]);
+  const urgent = mustRetake(s, D, side);
+  if (urgent) {                                            // a city back now, or the war is lost: the likeliest first
+    for (const x of targets) {
+      if (!D.terr[x[1]].vc) continue;
+      const all = sourcesFor(s, D, x[1], side, avail).filter(([, [n]]) => mayAttack(s, D, n, x[1]));
+      x[0] += 1000 * (1 + boardOdds(s, D, x[1], side, land(s, x[1], en), all, {}, 1).p);
+    }
+  }
   targets.sort((a, b) => (b[0] - a[0]) || (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0));
   const used = {};
   const order = { art: 0, tank: 1, inf: 2, air: 3, cav: 4 };
@@ -419,7 +446,7 @@ export function aiAttacks(s, D, side) {
     let cand = sourcesFor(s, D, tid, side, avail).filter(([src, [n, u]]) =>
       (used[`${src}|${n}|${u}`] || 0) < avail[src].filter((p) => p[0] === n && p[1] === u).length);
     const dfn = land(s, tid, en);
-    if (total(dfn)) cand = cand.filter(([, [n]]) => mayAttack(s, D, n, tid) && (!cantAffordToFail(s, D, n, tid) || lastMove(s, D, side)));
+    if (total(dfn)) cand = cand.filter(([, [n]]) => mayAttack(s, D, n, tid) && (!cantAffordToFail(s, D, n, tid) || lastMove(s, D, side) || urgent));
     if (!total(dfn) && !stack(s, tid, en, ['air']).air) {
       if (!cand.length) continue;
       let best = cand[0];
@@ -433,7 +460,7 @@ export function aiAttacks(s, D, side) {
     for (const c of cand) {
       take.push(c);
       if (take.length % 2 === 0 || take.length === cand.length) {
-        r = boardOdds(s, D, tid, side, dfn, take);
+        r = boardOdds(s, D, tid, side, dfn, take, {}, urgent && D.terr[tid].vc ? 1 : 3);
         if (r.p >= A.enough) break;
       }
     }
@@ -441,7 +468,7 @@ export function aiAttacks(s, D, side) {
     const w = weight(s, D, side, frontOf(D, tid));
     const grind = r.dLoss > r.aLoss * A.grindRatio && w >= A.grindWeight && r.size >= total(dfn);
     const needP = lvl.minChance + (w < 1 ? A.weakFrontExtra : 0);
-    const lastChance = lastMove(s, D, side) && r.p >= A.lastMoveAtLeast;
+    const lastChance = (lastMove(s, D, side) || (urgent && D.terr[tid].vc)) && r.p >= A.lastMoveAtLeast;
     if (r.p >= needP || lastChance || grind || (inBattle && r.p >= A.keepGoingAtLeast) ||
       orderWorthIt(s, D, tid, side, take)) commit(s, D, tid, take, used);
   }
@@ -546,7 +573,7 @@ function aiOrders(s, D, side, battles) {
 function aiGiveUp(s, D, side) {
   for (const t of Object.keys(s.contested)) {
     if (tside(s, t) !== side || !D.terr[t].vc || !withEffect(s, D, s.owner[t], 'no-morale-if-given-up')) continue;
-    const mine = movable(s, t, side);
+    const mine = movable(s, D, t, side);
     if (!mine.length || mine.length < nland(s, t, side)) continue;
     const to = retreatTo(s, D, t, side);
     if (!to || chanceNow(s, D, t, other(side)) < P(D).generals.giveUpAt) continue;
@@ -567,11 +594,11 @@ function connected(s, D, start, side) {
   return seen;
 }
 
-function movable(s, t, side) {
+function movable(s, D, t, side) {
   const out = [];
-  for (const n in s.units[t] || {}) {
+  for (const [n, u] of inOrder(s, D, t)) {
     if (sideOf(s, n) !== side || !active(s, n)) continue;
-    for (const u in s.units[t][n]) if (LAND.includes(u)) for (let i = 0; i < free(s, t, n, u); i++) out.push([n, u]);
+    for (let i = 0; i < free(s, t, n, u); i++) out.push([n, u]);
   }
   return out;
 }
@@ -598,7 +625,7 @@ export function aiMoves(s, D, side) {
     const donors = reach.filter((t) => t in need && have[t] > need[t]).map((t, i) => [t, i])
       .sort((a, b) => ((have[b[0]] - need[b[0]]) - (have[a[0]] - need[a[0]])) || (a[1] - b[1])).map((x) => x[0]);
     for (const src of donors) {
-      for (const [n, u] of movable(s, src, side)) {
+      for (const [n, u] of movable(s, D, src, side)) {
         if (have[dst] >= need[dst] || have[src] <= need[src]) break;
         if (railLeft(s, D, n) <= 0 || (only && n !== only)) continue;
         railMove(s, D, { from: src, to: dst, nation: n, unit: u, count: 1 });
@@ -624,7 +651,7 @@ export function aiMoves(s, D, side) {
       }
     }
     if (!best) continue;
-    for (const [n, u] of movable(s, src, side).slice(0, extra)) {
+    for (const [n, u] of movable(s, D, src, side).slice(0, extra)) {
       if (u === 'inf' && have[src] - 1 < need[src]) continue;
       otherMove(s, D, { from: src, to: best.m, nation: n, unit: u, count: 1 });
       have[src]--; have[best.m]++;
