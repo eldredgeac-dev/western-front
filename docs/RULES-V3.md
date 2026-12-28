@@ -356,6 +356,8 @@ Central Powers start with 2 (3 once the Ottomans join).
   because Austria-Hungary and the Ottomans collapsed.
 - The **score chip** reads: "Victory cities: Central Powers 5 · they need 7 to win; 5 or
   fewer is an Entente win."
+- **The count happens once**, after the Entente's half of Autumn 1918: holding 7 earlier wins
+  nothing, and the Entente move last. The War sheet always says so, and in 1918 so does every turn report.
 
 ## 12. The computer opponent
 Rule-based, like Version 12.5's. Its settings are in `data/v3/ai.json`.

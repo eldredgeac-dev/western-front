@@ -10,6 +10,11 @@ export function esc(t) {
   return String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
+// A warning before something the player may not expect ('' when there is none).
+function warn(text) {
+  return text ? `<p class="warn">${esc(text)}</p>` : '';
+}
+
 function icon(D, n, u, size) {
   return unitIcon(u, D.nat[n].color, D.nat[n].side, size);
 }
@@ -57,14 +62,15 @@ export function researchSheet(s, D, orders = {}) {
     if (done.length) h += `<p class="muted">Has: ${esc(done.join(', '))}.</p>`;
     if (s.funded[n]) { h += `<p>Funded this turn: <b>${esc(D.proj[s.funded[n]].name)}</b>. Undo to change it.</p>`; continue; }
     if (!opts.length) { h += '<p class="muted">Nothing left to research.</p>'; continue; }
-    h += '<div class="items">';
+    const all = P.fundWarningAll(s, D, n);
+    h += `${warn(all)}<div class="items">`;
     for (const pid of opts) {
       const p = D.proj[pid];
       const have = (s.progress[n] || {})[pid] || 0;
       const cost = E.researchCost(D, n, pid);
       const bar = `<span class="bar"><i style="width:${Math.round(100 * have / p.turns)}%"></i></span>${have}/${p.turns}`;
       h += `<div class="item ${orders[n] === pid ? 'on' : ''}"><span></span><div class="what"><b>${esc(p.name)}</b> ${bar}
-        <small>${esc(p.effect)} ${cost} PP a turn. Historically: ${esc(p.historically)}.</small></div>
+        <small>${esc(p.effect)} ${cost} PP a turn. Historically: ${esc(p.historically)}.</small>${all ? '' : warn(P.fundWarning(s, D, n, pid))}</div>
         <button class="secondary" data-act="fund" data-n="${n}" data-id="${pid}" ${s.treasury[n] < cost ? 'disabled' : ''}>Fund</button></div>`;
     }
     h += `</div><div class="row"><button class="secondary" data-act="nofund" data-n="${n}" aria-pressed="${orders[n] === 'none'}">No research</button></div>`;
@@ -75,7 +81,7 @@ export function researchSheet(s, D, orders = {}) {
 // ---------------------------------------------------------------- buying
 export function buySheet(s, D, nation, orders = {}) {
   const nations = P.sideNations(s, D);
-  let h = `${researchStrip(s, D, orders, 'rechange')}<h2>Buy</h2><div class="tabs">${nations.map((n) =>
+  let h = `${researchStrip(s, D, orders, 'rechange')}${P.starvedByResearch(s, D).map(warn).join('')}<h2>Buy</h2><div class="tabs">${nations.map((n) =>
     `<button data-act="nation" data-n="${n}" aria-pressed="${n === nation}">${esc(D.nat[n].name)} ${s.treasury[n]}</button>`).join('')}</div>`;
   const opts = E.buyOptions(s, D, nation);
   const bought = s.bought[nation] || {};
@@ -100,7 +106,7 @@ export function buySheet(s, D, nation, orders = {}) {
 }
 
 // ---------------------------------------------------------------- a place and its pieces
-// sel: { loc, mode, picks: { 'nation:unit': count } }
+// sel: { loc, mode, picks: { 'nation:unit': count }, warning }
 // Gas, stormtroopers, a general's order or attacking ships, each with its price and odds.
 function specialButtons(specials) {
   return specials.map((sp) => {
@@ -148,6 +154,7 @@ export function placeSheet(s, D, sel, specials, targets) {
     const n = Object.values(sel.picks).reduce((a, b) => a + b, 0);
     h += `<div class="row"><button class="secondary" data-act="all">All</button><button class="secondary" data-act="none">None</button>
       <span class="muted">${n ? (targets.length ? 'Now tap a glowing place.' : 'They can\'t go anywhere together that way.') : 'Choose pieces to move.'}</span></div>`;
+    h += warn(sel.warning);
   } else if (mine.length && (s.step === 'attack' || s.step === 'moves')) {
     h += `<p class="muted">These pieces can't move from here in this step.</p>`;
   }
@@ -172,6 +179,7 @@ export function oddsSheet(name, w) {
     <p><b>Theirs:</b> ${esc(w.them)}.</p>
     ${w.notes.map((t) => `<p class="muted">${esc(t)}</p>`).join('')}
     <p class="odds">${esc(w.hits)}<br>${esc(w.chance)}</p>
+    ${warn(w.warning)}
     <div class="row end"><button class="secondary" data-act="cancelattack">Cancel</button><button class="primary" data-act="confirmattack">Attack</button></div>`;
 }
 
@@ -291,8 +299,8 @@ export function placeStepSheet(s, D, pick) {
 }
 
 // ---------------------------------------------------------------- reports and nations
-export function reportSheet(title, lines, summary = '') {
-  return `<h2>${esc(title)}</h2>${summary ? `<p><b>${esc(summary)}</b></p>` : ''}${lines.length ? `<ul class="lines">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p class="muted">Nothing new.</p>'}
+export function reportSheet(title, lines, summary = '', warning = '') {
+  return `<h2>${esc(title)}</h2>${warn(warning)}${summary ? `<p><b>${esc(summary)}</b></p>` : ''}${lines.length ? `<ul class="lines">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p class="muted">Nothing new.</p>'}
     <div class="row end stay"><button class="primary" data-act="close">Carry on</button></div>`;
 }
 
@@ -303,7 +311,7 @@ function generalLine(s, D, n) {
 }
 
 export function nationsSheet(s, D, settings = {}) {
-  let h = `<h2>The war</h2><p>${esc(E.scoreLine(s, D))}</p>`;
+  let h = `<h2>The war</h2><p>${esc(E.scoreLine(s, D))} ${esc(P.countRule(D))}</p>`;
   for (const side of ['cp', 'entente']) {
     h += `<h3>${esc(P.sideName(D, side))}</h3><ul class="lines">`;
     for (const n of D.natIds.filter((x) => D.nat[x].side === side)) {
