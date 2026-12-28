@@ -327,6 +327,13 @@ export function incomeText(s, D, n) {
   return t;
 }
 
+// The same, short enough for a folded phone: "26 − 2 = 24", or just "15".
+export function incomeShort(s, D, n) {
+  const L = E.incomeLine(s, D, n);
+  const change = L.total - L.base;
+  return change ? `${L.base} ${change > 0 ? '+' : '−'} ${Math.abs(change)} = ${L.total}` : String(L.total);
+}
+
 // ---------------------------------------------------------------- battle results
 
 // One battle's result in words, for the list after the battles step (G3a; the battle

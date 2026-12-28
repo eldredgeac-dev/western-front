@@ -6,11 +6,12 @@
 @font-face { font-family: "Source Serif 4"; src: url("../../fonts/source-serif-4-semibold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 @font-face { font-family: "Playfair Display"; src: url("../../fonts/playfair-display-bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Courier Prime"; src: url("../../fonts/courier-prime.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Reenie Beanie"; src: url("../../fonts/reenie-beanie.woff2") format("woff2"); font-display: swap; }
 
 :root {
   --paper: #E8DCC0; --paper-dark: #D6C7A3; --ink: #2B241C; --ink-faded: #6E6253;
   --leather: #221D18; --leather-light: #2E2721; --brass: #B08D57; --telegram: #F1E6C8;
-  --front-red: #8E1B1B; --stamp-red: #A3241F;
+  --front-red: #8E1B1B; --river: #5F7F95; --stamp-red: #A3241F;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--leather); color: var(--telegram); }
@@ -293,3 +294,55 @@ button:active { transform: translateY(1px); }
 .report .sum td { font-weight: 600; }
 .report .sum.first td { border-top: 1px solid var(--ink); }
 @media (prefers-reduced-motion: reduce) { .newspaper { animation: none; } }
+
+/* ---------------------------------------------------------------- G5c */
+/* The pencil and the speaker, at the end of the strip (always in reach). */
+#strip { align-items: center; }
+#strip .icon { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: none; border: none; }
+#strip .icon + .icon { margin-left: -8px; }
+.icon svg { width: 24px; height: 24px; fill: none; stroke: var(--brass); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.icon .solid { fill: var(--brass); }
+.icon .cross, .icon.off .waves { display: none; }
+.icon.off .cross { display: inline; }
+.wide-only { display: none; }
+@media (min-width: 700px) { .wide-only { display: inline; } .narrow-only { display: none; } }
+
+/* Field notes (STYLE.md §6): a slip of ruled paper on the desk, written in the staff
+   officer's pencil hand, with the tag typed along the top. */
+#notes {
+  position: fixed; inset: 0; z-index: 14; overflow-y: auto; background: var(--leather);
+  padding: calc(env(safe-area-inset-top) + 10px) 10px 0;
+}
+#notes h2 { font: 700 26px "Playfair Display", serif; margin: 0 0 4px; }
+.notes-desk { padding-top: 4vh; }
+.notes-page { max-width: 640px; min-height: calc(100dvh - 90px); margin: 0 auto; padding: 14px; background: var(--paper); color: var(--ink); border-radius: 2px; line-height: 1.35; }
+.notes-page > p { margin: 4px 0; }
+.pencil-slip {
+  max-width: 560px; margin: 0 auto; padding: 12px 14px; background: var(--telegram); color: var(--ink);
+  border-radius: 2px; transform: rotate(-0.6deg);
+}
+#notes .pencil-kicker { font: 700 14px "Courier Prime", monospace; letter-spacing: 3px; }
+.pencil-tag { margin: 0 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--ink); font: 14px/1.35 "Courier Prime", monospace; }
+/* The ruled lines are 34px apart, the same as the pencil's line height. */
+.pencil-text {
+  display: block; width: 100%; margin: 0; padding: 2px 4px; border: 0; border-radius: 0; resize: vertical;
+  font: 28px/34px "Reenie Beanie", cursive; color: var(--ink);
+  background: repeating-linear-gradient(to bottom, transparent 0 33px, color-mix(in srgb, var(--river) 45%, transparent) 33px 34px);
+  background-attachment: local;
+}
+.pencil-text:focus { outline: 1px dashed var(--ink-faded); outline-offset: 2px; }
+.pencil-text::placeholder { color: var(--ink-faded); opacity: 1; }
+.pencil-text.read { white-space: pre-wrap; overflow-wrap: anywhere; }
+.pencil-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+/* Delete sits apart from Change. */
+.filed .pencil-buttons { justify-content: space-between; }
+.notes-actions { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center; margin: 10px 0 4px; }
+.notes-actions p { margin: 0; font-size: 14px; line-height: 1.25; }
+#notes .pencil-buttons .secondary, #notes .notes-actions .secondary { color: var(--ink); border-color: var(--ink); }
+.filed { margin: 14px 0 0; max-width: none; transform: none; border: 1px solid var(--paper-dark); }
+.notes-status:empty { display: none; }
+.notes-page .notes-status { font: 15px "Courier Prime", monospace; margin-top: 8px; }
+.notes-page .notes-none { font: italic 18px/1.35 "IM Fell English", serif; margin-top: 16px; }
+.notes-byhand { width: 100%; margin-top: 8px; padding: 8px; font: 14px/1.4 "Courier Prime", monospace; color: var(--ink); background: var(--telegram); border: 1px solid var(--ink); }
+.paper-bar.two { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .pencil-slip { transform: none; } }

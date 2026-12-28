@@ -302,7 +302,7 @@ function generalLine(s, D, n) {
   return g ? `<br><span class="general"><b>${esc(g.name)}.</b> ${esc(P.generalText(s, D, g))}</span>` : '';
 }
 
-export function nationsSheet(s, D) {
+export function nationsSheet(s, D, settings = {}) {
   let h = `<h2>The war</h2><p>${esc(E.scoreLine(s, D))}</p>`;
   for (const side of ['cp', 'entente']) {
     h += `<h3>${esc(P.sideName(D, side))}</h3><ul class="lines">`;
@@ -316,7 +316,11 @@ export function nationsSheet(s, D) {
     h += '</ul>';
   }
   h += `<h3>Your save</h3><p class="muted">The war is saved on this phone after every order. Export keeps a copy as a file (Import it from the start screen).</p>
-    <div class="row"><button class="secondary" data-act="export">Export the save</button></div>`;
+    <div class="row"><button class="secondary" data-act="export">Export the save</button></div>
+    <h3>Sound</h3><p class="muted">${settings.sound === false ? 'The sound is off: tap the speaker at the top to switch it on.' : 'The speaker at the top switches all sound off.'}</p>
+    <div class="row"><button class="secondary" data-act="wind">${settings.wind ? 'Stop the background wind and far guns' : 'Play background wind and far guns'}</button></div>
+    <h3>Field notes</h3><p class="muted">Tap the pencil at the top to write one. Open the list to copy them for Claude.</p>
+    <div class="row"><button class="secondary" data-act="notes">Your field notes</button></div>`;
   return h;
 }
 
@@ -369,5 +373,5 @@ export function overCard(s, D) {
     <p class="note">Your war in pieces, beside the soldiers who really died (estimates).</p>
     ${table(['', 'Pieces lost', 'Really died'], [...r.losses.map((x) => row([x.nation, x.pieces, x.dead ? people(x.dead) : 'not listed'])),
       row(['Central Powers', r.total.cp, ''], 'sum first'), row(['Entente', r.total.entente, ''], 'sum')])}
-    </article><div class="paper-bar"><button class="primary" data-act="again">Play again</button></div>`;
+    </article><div class="paper-bar two"><button class="primary" data-act="again">Play again</button><button class="secondary" data-act="notes">Field notes</button></div>`;
 }

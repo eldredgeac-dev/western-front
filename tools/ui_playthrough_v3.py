@@ -9,6 +9,8 @@ A run PASSES when:
   - the war ends and the end-of-war report card shows (an early defeat counts),
   - at least one newspaper came out (one each winter, and one at the end),
   - Play again opens the New war screen,
+  - a field note written mid-war is in the Copy for Claude text on the report card, and the
+    sound stays switched off after a reload,
   - there are no console or page errors, and no HTTP errors (missing files).
 Who won is only printed.
 
@@ -184,6 +186,28 @@ STATUS = """() => ({
 })"""
 
 
+# The field notes (G5c): write one with the pencil, as a player would.
+NOTE = "Playthrough note"
+WRITE_NOTE = """(text) => {
+  document.getElementById('note').click();
+  const box = document.querySelector('#notes textarea');
+  box.value = text;
+  box.dispatchEvent(new Event('input', { bubbles: true }));
+  document.querySelector('#notes [type=submit]').click();
+  return document.getElementById('notes').hidden;
+}"""
+
+
+async def notes_on_report(page):
+    """On the report card: open the notes, copy them, and check the text has the note."""
+    await page.click("#cover [data-act=notes]")
+    await page.click("#notes button.primary:text('Copy for Claude')")
+    await page.wait_for_function("document.querySelector('.notes-status').textContent.startsWith('Copied')")
+    text = await page.evaluate("navigator.clipboard.readText()")
+    await page.click("#notes .paper-bar button")
+    return NOTE in text and "**Result:**" in text
+
+
 async def launch(p, browser_path):
     tries = [browser_path] if browser_path else [None] + [b for b in FALLBACK_BROWSERS if b]
     last = None
@@ -204,6 +228,7 @@ async def play(url, who, level, width, browser_path=None, shots=None, seed=None)
     async with async_playwright() as p:
         b = await launch(p, browser_path)
         page = await b.new_page(viewport={"width": width, "height": 844 if width < 700 else 640}, has_touch=True)
+        await page.context.grant_permissions(["clipboard-read", "clipboard-write"])
         page.on("console", lambda m: errs.append("console: " + m.text) if m.type == "error" else None)
         page.on("pageerror", lambda e: errs.append("page: " + str(e)))
         page.on("response", lambda r: errs.append(f"http {r.status}: {r.url}") if r.status >= 400 else None)
@@ -213,6 +238,7 @@ async def play(url, who, level, width, browser_path=None, shots=None, seed=None)
         last_date, stuck, steps, battles, swaps, funded = None, 0, 0, 0, 0, 0
         continued = None
         papers = 0
+        notes_ok = False
         while steps < 3000:
             steps += 1
             st = await page.evaluate(STATUS)
@@ -228,6 +254,7 @@ async def play(url, who, level, width, browser_path=None, shots=None, seed=None)
                 if shots:
                     await page.screenshot(path=os.path.join(shots, f"{who}-report.png"))
                 result = st["result"]
+                notes_ok = await notes_on_report(page)
                 await page.click("[data-act=again]")
                 await page.wait_for_timeout(200)
                 again_ok = (await page.evaluate(STATUS))["start"]
@@ -262,14 +289,20 @@ async def play(url, who, level, width, browser_path=None, shots=None, seed=None)
                     os.makedirs(shots, exist_ok=True)
                     await page.screenshot(path=os.path.join(shots, f"{who}-{len(log):02d}.png"))
             step = st["side"].split("·")[-1].strip()
-            # Once, in the second turn: reload and Continue the saved war.
+            # Once, in the second turn: write a field note, switch the sound off, then reload and Continue the saved war.
             if continued is None and st["date"] != log[0].split(":")[0] and step == "Buy":
+                filed = await page.evaluate(WRITE_NOTE, NOTE)
+                await page.click("#mute")
                 await page.goto(url)
                 await page.wait_for_selector("#continue", timeout=5000)
                 await page.click("#continue")
                 await page.wait_for_timeout(300)
                 back = await page.evaluate(STATUS)
                 continued = back["date"] == st["date"] and back["side"] == st["side"]
+                muted = await page.evaluate("document.getElementById('mute').classList.contains('off')")
+                log.append(f"  field note filed: {filed}, still muted: {muted}")
+                continued = continued and filed and muted
+                await page.click("#mute")
                 log.append(f"  continued the saved war: {continued}")
                 continue
             if step == "Research" and st["strip"]:
@@ -295,7 +328,7 @@ async def play(url, who, level, width, browser_path=None, shots=None, seed=None)
         elapsed = round(time.time() - t0)
         await b.close()
 
-    ok = bool(result) and papers > 0 and again_ok and not errs and continued is True
+    ok = bool(result) and papers > 0 and again_ok and not errs and continued is True and notes_ok
     seed_text = f" / seed {seed}" if seed else ""
     print(f"\n=== V3 {who} / {level} / {width}px{seed_text} : {'PASS' if ok else 'FAIL'} ({elapsed}s)")
     for line in log[-12:]:
@@ -306,6 +339,7 @@ async def play(url, who, level, width, browser_path=None, shots=None, seed=None)
     print("  battles on the board:", battles, "· losses chosen by hand:", swaps, "· projects funded:", funded)
     print("  newspapers read:", papers)
     print("  continue after a reload:", continued)
+    print("  field note in Copy for Claude:", notes_ok)
     print("  result:", result or "NONE (the war didn't end)")
     print("  play again opens New war:", again_ok)
     print("  errors:", errs[:10] if errs else "none")

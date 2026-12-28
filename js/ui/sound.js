@@ -23,8 +23,9 @@ const SOUNDS = {
 };
 
 //   version — the game version, added to each file's address so phones fetch new ones
+//   base — the folder the sounds are in (V3's page is one folder down, in v3/)
 //   isOn() — is sound on?   background() — is the wind on?
-export function createSound({ version, isOn, background }) {
+export function createSound({ version, isOn, background, base = './sounds/' }) {
   let ctx = null;                 // the Web Audio context, made on the first tap
   let master = null;
   const buffers = {};             // name → decoded sound (or a promise of one)
@@ -32,7 +33,7 @@ export function createSound({ version, isOn, background }) {
 
   // Make the audio context. Must happen inside a tap (iPhone rule).
   function unlock() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return; }
+    if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return; }
     const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!Ctx) return;             // no Web Audio: the game is simply silent
     try {
@@ -56,7 +57,7 @@ export function createSound({ version, isOn, background }) {
   // Fetch and decode one sound (once). A sound that fails to load is just left out.
   function load(name) {
     if (!buffers[name]) {
-      buffers[name] = fetch(`./sounds/${name}.mp3?v=${version}`)
+      buffers[name] = fetch(`${base}${name}.mp3?v=${version}`)
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
         .then((bytes) => new Promise((ok, fail) => ctx.decodeAudioData(bytes, ok, fail)))
         .then((buffer) => { buffers[name] = buffer; return buffer; })
@@ -70,7 +71,13 @@ export function createSound({ version, isOn, background }) {
   function play(name, heavy = false) {
     if (!ctx || !isOn() || !SOUNDS[name] || document.hidden) return;
     const b = buffers[name];
-    if (!b || typeof b.then === 'function') return;   // not loaded yet: skip it this time
+    if (!b) return;
+    if (typeof b.then === 'function') {
+      // Still loading (the first tap): play it if it arrives within a second, else skip it.
+      const asked = Date.now();
+      b.then((loaded) => { if (loaded && Date.now() - asked < 1000) play(name, heavy); });
+      return;
+    }
     const src = ctx.createBufferSource();
     src.buffer = b;
     const gain = ctx.createGain();

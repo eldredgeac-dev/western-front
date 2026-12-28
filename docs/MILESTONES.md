@@ -298,7 +298,9 @@ one milestone at a time (V3-DESIGN.md §12) and stop at every gate.
         engine, simulator and computer all use them (RULES-V3.md §13).
   - [x] **G5b Newspapers and the report card:** a front page each winter and a last edition when
         the war ends; the report card sets your war beside history (RULES-V3.md §9).
-  - [ ] G5c Sound and field notes
+  - [x] **G5c Sound and field notes:** the seven sounds with a speaker button that mutes them,
+        and a pencil button for field notes, with Copy for Claude and the bug bundle.
+  - [ ] **Gate D:** Alex plays a whole war against the computer and sends his field notes.
 - [ ] G6 Polish and balance (Gate E) ·
   G7 Switch over (Gate F)
   - *For G6 (balance), after G4:* the Entente still win a little under 35%, "Straight at

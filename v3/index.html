@@ -11,34 +11,37 @@
   <link rel="apple-touch-icon" href="../img/icon-180.png">
   <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
   <style>html { background: #221D18; }</style>
-  <link rel="stylesheet" href="./css/game.css?v=g5b">
+  <link rel="stylesheet" href="./css/game.css?v=g5c">
   <script type="importmap">
   {
     "imports": {
-      "./js/version.js": "./js/version.js?v=g5b",
-      "./js/play.js": "./js/play.js?v=g5b",
-      "./js/ui/map.js": "./js/ui/map.js?v=g5b",
-      "./js/ui/pieces.js": "./js/ui/pieces.js?v=g5b",
-      "./js/ui/sheets.js": "./js/ui/sheets.js?v=g5b",
-      "./js/save.js": "./js/save.js?v=g5b",
-      "./js/engine/engine.js": "./js/engine/engine.js?v=g5b",
-      "./js/engine/ai.js": "./js/engine/ai.js?v=g5b",
-      "./js/engine/battle.js": "./js/engine/battle.js?v=g5b",
-      "./js/engine/chronicle.js": "./js/engine/chronicle.js?v=g5b",
-      "./js/engine/newspaper.js": "./js/engine/newspaper.js?v=g5b",
-      "./js/engine/report.js": "./js/engine/report.js?v=g5b",
-      "./js/engine/data.js": "./js/engine/data.js?v=g5b",
-      "./js/engine/dice.js": "./js/engine/dice.js?v=g5b",
-      "./js/engine/economy.js": "./js/engine/economy.js?v=g5b",
-      "./js/engine/events.js": "./js/engine/events.js?v=g5b",
-      "./js/engine/generals.js": "./js/engine/generals.js?v=g5b",
-      "./js/engine/income.js": "./js/engine/income.js?v=g5b",
-      "./js/engine/moves.js": "./js/engine/moves.js?v=g5b",
-      "./js/engine/state.js": "./js/engine/state.js?v=g5b",
-      "./js/engine/turn.js": "./js/engine/turn.js?v=g5b",
-      "./js/engine/victory.js": "./js/engine/victory.js?v=g5b",
-      "../js/engine/rng.js": "../js/engine/rng.js?v=g5b",
-      "../js/ui/counters.js": "../js/ui/counters.js?v=g5b"
+      "./js/version.js": "./js/version.js?v=g5c",
+      "./js/play.js": "./js/play.js?v=g5c",
+      "./js/ui/map.js": "./js/ui/map.js?v=g5c",
+      "./js/ui/pieces.js": "./js/ui/pieces.js?v=g5c",
+      "./js/ui/sheets.js": "./js/ui/sheets.js?v=g5c",
+      "./js/save.js": "./js/save.js?v=g5c",
+      "./js/engine/engine.js": "./js/engine/engine.js?v=g5c",
+      "./js/engine/ai.js": "./js/engine/ai.js?v=g5c",
+      "./js/engine/battle.js": "./js/engine/battle.js?v=g5c",
+      "./js/engine/chronicle.js": "./js/engine/chronicle.js?v=g5c",
+      "./js/engine/newspaper.js": "./js/engine/newspaper.js?v=g5c",
+      "./js/engine/report.js": "./js/engine/report.js?v=g5c",
+      "./js/engine/data.js": "./js/engine/data.js?v=g5c",
+      "./js/engine/dice.js": "./js/engine/dice.js?v=g5c",
+      "./js/engine/economy.js": "./js/engine/economy.js?v=g5c",
+      "./js/engine/events.js": "./js/engine/events.js?v=g5c",
+      "./js/engine/generals.js": "./js/engine/generals.js?v=g5c",
+      "./js/engine/income.js": "./js/engine/income.js?v=g5c",
+      "./js/engine/moves.js": "./js/engine/moves.js?v=g5c",
+      "./js/engine/state.js": "./js/engine/state.js?v=g5c",
+      "./js/engine/turn.js": "./js/engine/turn.js?v=g5c",
+      "./js/engine/victory.js": "./js/engine/victory.js?v=g5c",
+      "./js/notes.js": "./js/notes.js?v=g5c",
+      "./js/ui/notes.js": "./js/ui/notes.js?v=g5c",
+      "../js/engine/rng.js": "../js/engine/rng.js?v=g5c",
+      "../js/ui/counters.js": "../js/ui/counters.js?v=g5c",
+      "../js/ui/sound.js": "../js/ui/sound.js?v=g5c"
     }
   }
   </script>
@@ -54,6 +57,13 @@
     <div id="strip">
       <button id="score" class="plain"></button>
       <button id="income" class="plain"></button>
+      <button id="note" class="icon" aria-label="Write a field note">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="solid" d="M4 20l1.2-4.6 3.4 3.4z"/><path d="M5.2 15.4L16.3 4.3l3.4 3.4L8.6 18.8zM14 6.6l3.4 3.4"/></svg>
+      </button>
+      <!-- Sound on or off (STYLE.md §9, js/ui/sound.js): the small brass speaker. -->
+      <button id="mute" class="icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="solid" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="waves" d="M15 9.2c1.2 1.6 1.2 4 0 5.6M17.6 6.8c2.6 3 2.6 7.4 0 10.4"/><path class="cross" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg>
+      </button>
     </div>
     <nav id="fronts" aria-label="Fronts"></nav>
     <main id="map-wrap">
@@ -86,6 +96,9 @@
   <!-- The winter newspaper, and the report card when the war ends -->
   <section id="paper" hidden><div id="paper-body"></div></section>
 
-  <script type="module" src="./js/main.js?v=g5b"></script>
+  <!-- Field notes: the pencil slip, and the list with Copy for Claude (G5c) -->
+  <section id="notes" aria-label="Field notes" hidden></section>
+
+  <script type="module" src="./js/main.js?v=g5c"></script>
 </body>
 </html>
