@@ -11,6 +11,8 @@ import { fillGenerals } from './engine/generals.js';
 import { fillStory } from './engine/chronicle.js';
 
 export const SAVE_KEY = 'wf-v3-save';
+export const SETTINGS_KEY = 'wf-v3-settings';
+export const BUNDLE_KIND = 'great-war-v3-bug-bundle';   // a bug bundle file (v3/js/notes.js)
 const APP = 'the-great-war-v3';
 
 // The save file for a state and the screen's own notes ('ui': research orders, how
@@ -38,6 +40,10 @@ export function readSave(text, D) {
   } catch (err) {
     return { ok: false, error: 'That file isn’t a Great War save (it isn’t valid JSON).' };
   }
+  if (file && file.kind === BUNDLE_KIND) {      // a bug bundle: play the war inside it
+    if (!file.save) return { ok: false, error: 'That bug bundle has no war in it.' };
+    file = file.save;
+  }
   if (!file || file.app !== APP || !file.state) return { ok: false, error: 'That file isn’t a Great War save.' };
   if (file.version !== STATE_VERSION || file.state.version !== STATE_VERSION) {
     return { ok: false, error: 'That save is from another version of the game and can’t be played.' };
@@ -64,6 +70,26 @@ export function hasSave(store, D) {
 
 export function clearSave(store) {
   try { if (store) store.removeItem(SAVE_KEY); } catch (err) { /* nothing to do */ }
+}
+
+// The switches kept on this phone: { sound, wind } (sound is on unless switched off).
+export function readSettings(store) {
+  try {
+    const x = JSON.parse((store && store.getItem(SETTINGS_KEY)) || '{}');
+    return x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+  } catch (err) {
+    return {};
+  }
+}
+
+export function writeSettings(store, settings) {
+  try {
+    if (!store) return false;
+    store.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    return true;
+  } catch (err) {
+    return false;
+  }
 }
 
 // A quick check that a state has what the game needs. Returns a problem in words, or

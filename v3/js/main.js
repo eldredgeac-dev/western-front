@@ -10,8 +10,11 @@ import * as E from './engine/engine.js';
 import * as P from './play.js';
 import { createMap, FRONT_LABEL } from './ui/map.js';
 import * as S from './ui/sheets.js';
-import { V3_LABEL } from './version.js';
+import { V3_LABEL, V3_VERSION } from './version.js';
 import * as Save from './save.js';
+import * as Notes from './notes.js';
+import { showSlip, showList } from './ui/notes.js';
+import { createSound } from '../../js/ui/sound.js';
 
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -40,6 +43,32 @@ let savedRef = null;     // the state last saved
 // The browser's storage (it can be missing or blocked: then nothing is saved).
 function store() {
   try { return window.localStorage; } catch (err) { return null; }
+}
+
+// ---------------------------------------------------------------- sound (G5c)
+
+// The switches kept on this phone: { sound, wind }. Sound is on unless switched off;
+// the background wind is off unless switched on.
+const settings = Save.readSettings(store());
+const sound = createSound({
+  version: V3_VERSION, base: '../sounds/',
+  isOn: () => settings.sound !== false, background: () => Boolean(settings.wind),
+});
+let belled = false;      // the bell has rung for this war's end
+
+function changeSetting(name, value) {
+  settings[name] = value;
+  Save.writeSettings(store(), settings);
+  sound.unlock();
+  sound.refresh();
+  showMute();
+}
+
+// The brass speaker on the strip: crossed out when the sound is off.
+function showMute() {
+  const on = settings.sound !== false;
+  $('mute').classList.toggle('off', !on);
+  $('mute').setAttribute('aria-label', on ? 'Sound is on. Tap to switch it off' : 'Sound is off. Tap to switch it on');
 }
 
 // ---------------------------------------------------------------- start-up
@@ -92,6 +121,7 @@ function showStart() {
     <button class="primary" id="begin">New war</button>
     ${Save.hasSave(store(), D) ? '<button class="secondary wide" id="continue">Continue the saved war</button>' : ''}
     <button class="secondary wide" id="import">Import a saved war</button>
+    <button class="secondary wide" id="start-notes">Field notes</button>
     <p id="start-error" class="error" role="alert" hidden></p>`;
   $('start').hidden = false;
 }
@@ -104,6 +134,7 @@ function startTap(e) {
   else if (b.id === 'begin') begin(startChoice.play, startChoice.level);
   else if (b.id === 'continue') { const g = Save.loadGame(store(), D); if (g) resume(g); }
   else if (b.id === 'import') $('import-file').click();
+  else if (b.id === 'start-notes') openNotes();
 }
 
 // Carry on a saved (or imported) war where it stopped.
@@ -115,6 +146,7 @@ function resume(g) {
   $('start').hidden = true; $('cover').hidden = true;
   clearStep(); board = null; pendingAttack = null; sheet = null;
   papersSeen = Math.min(ui.papersSeen ?? 0, s.story.editions.length);
+  belled = Boolean(s.result) && !paperDue();       // that report card has been opened before
   map.setView('sea', false);
   savedRef = s;
   if (paperDue()) { render(); showPaper(() => carryOn()); return; }
@@ -144,10 +176,14 @@ function persist() {
 
 // Export: the save as a file (the real backup).
 function exportSave() {
-  const blob = new Blob([Save.saveText(s, uiState())], { type: 'application/json' });
+  download(new File([Save.saveText(s, uiState())], `great-war-${P.turnName(s, D).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`, { type: 'application/json' }));
+}
+
+// Put a file in the phone's Downloads.
+function download(file) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `great-war-${P.turnName(s, D).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+  a.href = URL.createObjectURL(file);
+  a.download = file.name;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -176,7 +212,7 @@ function begin(play, level) {
   Save.clearSave(store());
   $('start').hidden = true;
   undo = []; arrows = []; sel = null; placePick = null; seenLog = 0;
-  orders = {}; seenOpts = {}; researchSeen = -1; board = null; pendingAttack = null; savedRef = null; papersSeen = 0;
+  orders = {}; seenOpts = {}; researchSeen = -1; board = null; pendingAttack = null; savedRef = null; papersSeen = 0; belled = false;
   map.setView('sea', false);
   startSide(true);
 }
@@ -315,6 +351,7 @@ function startBoard() {
   const c = P.lossChoice(s, D);
   board = { stage: 'rolling', frame: 0, pick: c ? { ...c.pick } : {}, last: null };
   map.show(s.roll.loc);
+  sound.play('barrage');
   openSheet('battle');
   if (still()) { stopRoll(); return; }
   rollTimer = setInterval(() => {
@@ -409,6 +446,7 @@ function moveTo(to, confirmed = false) {
   }
   pendingAttack = null;
   if (act((x) => P.applyMove(x, D, from, to, picks, mode), { from, to, kind })) {
+    if (confirmed) sound.play('whistle');          // over the top
     sel = { loc: from, mode: P.modesFor(s, D, from).includes(mode) ? mode : P.modesFor(s, D, from)[0] || null, picks: {} };
     if (!P.movable(s, D, from).length && !P.modesFor(s, D, from).length) sel = null;
     refresh();
@@ -433,9 +471,12 @@ function placeAt(id) {
 // Sheets the player asked for open big; the others leave the map at least half the
 // screen on a folded phone (the ▴ button makes any of them bigger).
 const BIG = ['choice', 'research', 'nations'];
+// What each sheet sounds like when it opens (STYLE.md §9).
+const SHEET_SOUND = { choice: 'telegraph', report: 'typewriter', odds: 'typewriter' };
 function openSheet(kind) {
   if (kind !== sheet) tall = BIG.includes(kind);
   sheet = kind;
+  if (SHEET_SOUND[kind]) sound.play(SHEET_SOUND[kind]);
   refresh();
 }
 
@@ -463,7 +504,7 @@ function sheetHtml() {
   if (!s) return '';
   if (sheet === 'choice' && s.pendingChoice) return S.choiceSheet(s, D);
   if (sheet === 'report' && report) return S.reportSheet(report.title, report.lines, report.summary);
-  if (sheet === 'nations') return S.nationsSheet(s, D);
+  if (sheet === 'nations') return S.nationsSheet(s, D, settings);
   if (sheet === 'place' && sel) return S.placeSheet(s, D, sel, P.specials(s, D, sel.loc), targets());
   if (sheet === 'odds' && pendingAttack) return S.oddsSheet(P.placeName(D, pendingAttack.to), pendingAttack.words);
   if (sheet === 'battle' && board) return S.battleBoard(s, D, board);
@@ -506,6 +547,8 @@ function sheetTap(e) {
   else if (a === 'takelosses') { takeLosses(); return; }
   else if (a === 'nextbattle') { startBoard(); return; }
   else if (a === 'export') { exportSave(); return; }
+  else if (a === 'wind') changeSetting('wind', !settings.wind);
+  else if (a === 'notes') { openNotes(); return; }
   else if (a === 'nation') buyNation = b.dataset.n;
   else if (a.startsWith('buy:')) {
     const [, n, u] = a.split(':');
@@ -553,7 +596,8 @@ function render() {
   // The strip
   const sc = P.scoreShort(s, D);
   $('score').innerHTML = `Cities: <b>CP ${sc.cp}</b> · need ${sc.need}`;
-  $('income').textContent = n ? `${D.nat[n].name} income ${P.incomeText(s, D, n)}` : '';
+  // Folded, the money above already names the nation, so the line is shorter.
+  $('income').innerHTML = n ? `<span class="wide-only">${S.esc(D.nat[n].name)} income ${S.esc(P.incomeText(s, D, n))}</span><span class="narrow-only">Income ${S.esc(P.incomeShort(s, D, n))}</span>` : '';
   // Fronts
   const war = P.frontsAtWar(s, D);
   for (const b of document.querySelectorAll('#fronts button')) {
@@ -611,6 +655,7 @@ function showPaper(then) {
   const both = s.control.cp === 'human' && s.control.entente === 'human';
   const reader = both || s.control.cp === 'human' ? D.rules.sideOrder[0] : D.rules.sideOrder[1];
   afterPaper = then;
+  sound.play('paper');
   $('paper-body').innerHTML = S.newspaper(E.frontPage(s, D, s.story.editions.length - 1, reader));
   $('paper').hidden = false;
   $('paper').scrollTop = 0;
@@ -633,6 +678,8 @@ function showOver() {
   sheet = null;
   render();
   if (paperDue()) { showPaper(showOver); return; }     // the last edition comes first
+  if (!belled) sound.play('bell');                     // a single church bell, once
+  belled = true;
   $('cover-body').innerHTML = S.overCard(s, D);
   $('cover').hidden = false;
   $('cover').classList.add('over');
@@ -646,6 +693,85 @@ function playAgain() {
   s = null; savedRef = null;
   $('app').classList.add('no-sheet'); $('sheet').hidden = true;
   showStart();
+}
+
+// ---------------------------------------------------------------- field notes (G5c)
+
+let draft = '';          // a half-written note, kept while the player looks at the list
+
+// The war the notes are about: the one on screen, or on the start screen the saved one.
+function warNow() {
+  return s ? { s, ui: uiState() } : Save.loadGame(store(), D) || { s: null, ui: {} };
+}
+
+function closeNotes() {
+  $('notes').hidden = true;
+  $('notes').replaceChildren();
+}
+
+// Change the notes and keep them. False (and a word to the player) if the phone won't.
+function keepNotes(change) {
+  return Notes.writeNotes(store(), change(Notes.readNotes(store())));
+}
+
+// The pencil slip: a new note (note = null) or a change to one. back: where it goes next.
+function openSlip(note = null, back = closeNotes) {
+  const tag = note || Notes.noteTag(s, D, V3_VERSION);
+  showSlip($('notes'), {
+    heading: 'FIELD NOTE', tag, text: note ? note.text : draft,
+    saveLabel: note ? 'Keep the change' : 'File the note',
+    count: note || back !== closeNotes ? null : Notes.readNotes(store()).length,
+    onSave: (text) => {
+      const kept = keepNotes((list) => (note ? Notes.editNote(list, note.id, text) : Notes.addNote(list, text, tag, new Date().toISOString())));
+      if (!kept) { alert('This phone wouldn’t keep the note: its storage is full or blocked.'); return; }
+      if (!note) draft = '';
+      back();
+      if (back === closeNotes) toast('Note filed.', 1600);
+    },
+    onCancel: () => { if (!note) draft = ''; back(); },
+    onAll: (text) => { draft = text; openNotes(); },
+  });
+}
+
+// The list, with Copy for Claude and the bug bundle.
+function openNotes() {
+  showList($('notes'), Notes.readNotes(store()), {
+    back: !$('start').hidden ? 'Back to the start' : !$('cover').hidden ? 'Back to the report' : 'Back to the map',
+    onNew: () => openSlip(null, openNotes),
+    onEdit: (note) => openSlip(note, openNotes),
+    onDelete: (note) => { keepNotes((list) => Notes.deleteNote(list, note.id)); openNotes(); },
+    onCopy: copyForClaude, onBundle: giveBundle, onClose: closeNotes,
+  });
+}
+
+// Copy for Claude: one block of text on the clipboard. → { ok, text }
+async function copyForClaude() {
+  const text = Notes.claudeText(Notes.readNotes(store()), warNow().s, D, { version: V3_VERSION, settings });
+  try {
+    await navigator.clipboard.writeText(text);
+    return { ok: true, text };
+  } catch (err) {
+    return { ok: false, text };
+  }
+}
+
+// The bug bundle: one file through the phone's share sheet, or a download where there is
+// none. → words for the page.
+async function giveBundle() {
+  const war = warNow();
+  const device = { userAgent: navigator.userAgent, width: window.innerWidth, height: window.innerHeight };
+  const bundle = Notes.bugBundle(Notes.readNotes(store()), war.s, D, { version: V3_VERSION, settings, device, now: new Date().toISOString(), ui: war.ui });
+  const file = new File([JSON.stringify(bundle)], Notes.bundleName(war.s, D), { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'The Great War bug bundle' });
+      return 'Shared.';
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return '';      // the player closed the share sheet
+  }
+  download(file);
+  return `Saved as ${file.name}.`;
 }
 
 // The top of the screen (top bar, strip, fronts) as a CSS number, so a sheet that
@@ -693,11 +819,16 @@ function hint(text) {
 }
 
 function wireButtons() {
+  // A phone only allows sound after a tap, so every tap makes sure it is awake.
+  for (const kind of ['pointerdown', 'pointerup', 'click', 'keydown']) document.addEventListener(kind, () => sound.unlock(), { capture: true });
+  $('mute').addEventListener('click', () => { changeSetting('sound', settings.sound === false); if (sheet === 'nations') renderSheet(); });
+  $('note').addEventListener('click', () => openSlip());
+  showMute();
   $('next').addEventListener('click', next);
   $('undo').addEventListener('click', doUndo);
   $('sheet').addEventListener('click', sheetTap);
   $('start').addEventListener('click', startTap);
-  $('cover').addEventListener('click', (e) => { if (e.target.closest('[data-act=again]')) playAgain(); });
+  $('cover').addEventListener('click', (e) => { if (e.target.closest('[data-act=again]')) playAgain(); else if (e.target.closest('[data-act=notes]')) openNotes(); });
   $('paper').addEventListener('click', (e) => { if (e.target.closest('[data-act=closepaper]')) closePaper(); });
   $('import-file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importSave(f); });
   window.addEventListener('resize', measureChrome);

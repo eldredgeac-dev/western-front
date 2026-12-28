@@ -256,6 +256,9 @@ block), not cartoon soldiers.
     is typed along the top in Courier.
   - The list is a ledger page with the filed slips, newest first; each has Edit and
     Delete (Delete asks "Tap again to delete" instead of a pop-up).
+  - *V3 (G5c):* there is no ☰ menu, so a brass pencil sits beside the speaker on the strip
+    under the top bar. It opens the slip straight away; "All notes" leads to the list. The
+    list also opens from the War sheet, the start screen and the report card.
 - **Commander cards:**
   - Cream card stock, a portrait oval with a silhouette, the name in IM Fell, and
     the dates.
@@ -341,6 +344,11 @@ was synthesised for the game (`tools/build-sounds.py`, CC0; `sounds/CREDITS.md`
 explains how to swap in a real CC0 recording). The order slip's typewriter plays when
 you add an attack and when the dice slip comes up; the paper rustle with the newspaper
 and commander cards; the bell once, when the report card first opens.
+
+*V3 (G5c):* the same files and the same `js/ui/sound.js`. Telegraph: a telegram opens.
+Typewriter: the odds sheet, and the report after a turn. Whistle: an attack is confirmed.
+Barrage: a battle's dice roll. Paper: a newspaper lands. Bell: once, when the report card
+first opens. The speaker mutes everything; the wind is switched on in the War sheet.
 
 ## 10. Writing and tone
 - **Voice:** period-appropriate and understated, like a staff officer's dispatch or

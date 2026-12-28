@@ -14,6 +14,7 @@ import { recordBattle, goToPrint } from '../v3/js/engine/chronicle.js';
 import { battleName, cost, findCable } from '../v3/js/engine/newspaper.js';
 import * as P from '../v3/js/play.js';
 import * as Save from '../v3/js/save.js';
+import * as Notes from '../v3/js/notes.js';
 
 const tests = [];
 let D = null;
@@ -1438,6 +1439,86 @@ test('saves: a war from before the newspapers starts a yearbook and still ends',
   while (!x.result) x = E.playComputerSide(x, D);
   check(x.story.editions.length > 0 && E.frontPage(x, D, 0, 'cp').head, 'papers');
   check(E.reportCard(x, D).cities.length, 'report card');
+});
+
+// ── G5c: field notes, Copy for Claude, the bug bundle, the sound switch ──
+// A war three turns in, Central Powers against a Regular computer.
+function noteWar() {
+  let s = E.startGame(D, { seed: 11, control: { cp: 'computer', entente: 'computer' } });
+  for (let i = 0; i < 6; i++) s = E.playComputerSide(s, D);
+  s.control = { cp: 'human', entente: 'computer' };
+  return s;
+}
+
+test('field notes: tagged with where you were, kept apart from the save, changed and deleted', () => {
+  const st = fakeStore(), s = noteWar();
+  const tag = Notes.noteTag(s, D, 'g5c');
+  eq([tag.side, tag.level, tag.turn], ['Central Powers', 'Regular', P.turnName(s, D)], 'the tag');
+  let notes = Notes.addNote([], '  The odds sheet is confusing ', tag, '2026-12-28T10:00:00.000Z');
+  notes = Notes.addNote(notes, '   ', tag, 'x');
+  notes = Notes.addNote(notes, 'Good barrage', Notes.noteTag(null, D, 'g5c'), 'y');
+  eq(notes.map((n) => [n.id, n.text]), [[1, 'The odds sheet is confusing'], [2, 'Good barrage']], 'blank adds nothing');
+  eq(Notes.noteWhen(notes[0]), `${tag.turn} · ${tag.step}`, 'when');
+  eq([Notes.noteWho(notes[0]), Notes.noteWhen(notes[1])], ['Central Powers, Regular level', 'Start screen'], 'who, and outside a war');
+  check(Notes.writeNotes(st, notes), 'kept');
+  Save.saveGame(st, s); Save.clearSave(st);
+  eq(Notes.readNotes(st), notes, 'a new war leaves the notes');
+  eq(Notes.editNote(notes, 1, 'Clear now')[0], { ...notes[0], text: 'Clear now' }, 'changed, same tag');
+  eq(Notes.editNote(notes, 1, ' '), notes, 'a blank change changes nothing');
+  eq(Notes.deleteNote(notes, 1).map((n) => n.id), [2], 'deleted');
+  st.setItem(Notes.NOTES_KEY, '{oops');
+  eq(Notes.readNotes(st), [], 'broken storage reads as none');
+  check(!Notes.writeNotes({ setItem() { throw new Error('full'); } }, notes) && !Notes.writeNotes(null, notes), 'a full or missing store');
+  eq(Notes.noteWho(Notes.noteTag({ ...s, control: { cp: 'human', entente: 'human' } }, D, 'x')), 'Both sides', 'two players');
+});
+
+test('Copy for Claude: the version, the settings, how the war stands and every note', () => {
+  const s = noteWar();
+  const notes = Notes.addNote(Notes.addNote([], 'Too many taps\nto rail', Notes.noteTag(s, D, 'g5c'), 'a'), 'Loved the paper', Notes.noteTag(s, D, 'g5c'), 'b');
+  const before = JSON.stringify(s);
+  const text = Notes.claudeText(notes, s, D, { version: 'g5c', settings: { sound: false } });
+  eq(JSON.stringify(s), before, 'reading changes nothing');
+  for (const words of ['## The Great War (V3) field notes', '**Version:** g5c', 'sound off', 'Central Powers, Regular level (seed 11)', `${P.turnName(s, D)} (turn 4 of 14)`,
+    'Victory cities:**', '**Morale (of 10):**', '**Money:**', '**Pieces:**', '### Notes (2)', 'Too many taps / to rail', '2. **']) check(text.includes(words), `missing "${words}" in\n${text}`);
+  check(!/undefined|NaN|\[object/.test(text), text);
+  const none = Notes.claudeText([], null, D, { version: 'g5c' });
+  check(none.includes('no war in progress') && none.includes('No notes yet.'), none);
+  let end = E.startGame(D, { seed: 3, control: { cp: 'computer', entente: 'computer' } });
+  while (!end.result) end = E.playComputerSide(end, D);
+  const over = Notes.claudeText([], end, D, { version: 'g5c' });
+  check(over.includes('the war is over') && over.includes('**Result:**') && !/undefined|NaN/.test(over), over);
+});
+
+test('the bug bundle: Import opens the war inside it, exactly', () => {
+  const s = noteWar();
+  const notes = Notes.addNote([], 'Stuck', Notes.noteTag(s, D, 'g5c'), 'a');
+  const file = JSON.stringify(Notes.bugBundle(notes, s, D, { version: 'g5c', device: { width: 390 }, now: 'now', ui: { seenLog: 2 } }));
+  const r = Save.readSave(file, D);
+  check(r.ok, r.error);
+  eq(r.s, s, 'the same war');
+  eq(r.ui.seenLog, 2, 'and the screen\'s own notes');
+  const b = JSON.parse(file);
+  eq([b.notes.length, b.version, b.device.width, b.summary.includes('Stuck')], [1, 'g5c', 390, true], 'notes, version, phone and summary');
+  check(/^great-war-bug-[a-z]+-19\d\d\.json$/.test(Notes.bundleName(s, D)), Notes.bundleName(s, D));
+  check(/no war in it/.test(Save.readSave(JSON.stringify(Notes.bugBundle(notes, null, D, {})), D).error), 'a bundle without a war is refused kindly');
+});
+
+test('settings: the sound switch is kept, and broken storage means sound on', () => {
+  const st = fakeStore();
+  eq(Save.readSettings(st), {}, 'nothing yet');
+  check(Save.writeSettings(st, { sound: false, wind: true }), 'kept');
+  Save.clearSave(st);
+  eq(Save.readSettings(st), { sound: false, wind: true }, 'read back, after a new war too');
+  st.setItem(Save.SETTINGS_KEY, 'null');
+  eq([Save.readSettings(st), Save.readSettings(null), Save.writeSettings(null, {})], [{}, {}, false], 'broken or missing');
+});
+
+test('the strip: the short income line adds up', () => {
+  const s = noteWar();
+  for (const n of P.sideNations(s, D, 'cp').concat(P.sideNations(s, D, 'entente'))) {
+    const L = E.incomeLine(s, D, n), t = P.incomeShort(s, D, n);
+    check(t.endsWith(String(L.total)) && t.startsWith(String(L.base)), `${n}: ${t}`);
+  }
 });
 
 export async function runV3(loadJson) {

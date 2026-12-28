@@ -1,7 +1,7 @@
 # G5-PLAN.md: the story layer (V3)
 
-**Status: G5a (the generals) and G5b (newspapers and the report card) are built (24 December
-2026). G5c is not.** Alex
+**Status: all three parts are built: G5a (the generals) and G5b (newspapers and the report
+card) on 24 December 2026, G5c (sound and field notes) on 28 December. Next is Gate D.** Alex
 approved the cards, chosen by telegram, with three changes. The rules as built are in
 RULES-V3.md §13; the tables below are the approved first ideas.
 

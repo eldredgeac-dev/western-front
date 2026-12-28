@@ -62,8 +62,8 @@ const ruleChecks = [
     webFiles.filter((f) => f.startsWith('v3/js/engine/') && /Verdun|Paris|France|London|Berlin|north-sea|'channel'|constantinople/.test(read(f)))],
 
   // V3 (milestone G3a): the game's screen in v3/
-  ['rule: v3 — v3/js/play.js never touches the page (the tests run it in Node)', () =>
-    /\b(document|window)\b/.test(read('v3/js/play.js')) ? ['v3/js/play.js'] : []],
+  ['rule: v3 — play.js, save.js and notes.js never touch the page (the tests run them in Node)', () =>
+    ['v3/js/play.js', 'v3/js/save.js', 'v3/js/notes.js'].filter((f) => /\b(document|window)\b/.test(read(f)))],
 
   ['rule: v3 — the screen never hard-codes place names (they are in data/v3/map.json)', () =>
     webFiles.filter((f) => /^v3\/js\/(main|play|ui\/)/.test(f) && /Verdun|Paris|Picardy|London|Berlin|'north-sea'|'channel'|constantinople/.test(read(f)))],
@@ -77,7 +77,7 @@ const ruleChecks = [
       if (!html.includes(`"./${rel}": "./${rel}?v=${version}"`)) problems.push(`${f} is missing from the import map in v3/index.html (or has an old version)`);
     }
     for (const f of ['css/game.css', 'js/main.js']) if (!html.includes(`./${f}?v=${version}`)) problems.push(`v3/${f} in v3/index.html needs ?v=${version}`);
-    for (const f of ['js/engine/rng.js', 'js/ui/counters.js']) if (!html.includes(`"../${f}": "../${f}?v=${version}"`)) problems.push(`../${f} (shared with the classic game) needs ?v=${version} in v3/index.html`);
+    for (const f of ['js/engine/rng.js', 'js/ui/counters.js', 'js/ui/sound.js']) if (!html.includes(`"../${f}": "../${f}?v=${version}"`)) problems.push(`../${f} (shared with the classic game) needs ?v=${version} in v3/index.html`);
     return problems;
   }],
 
