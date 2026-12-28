@@ -302,8 +302,12 @@ one milestone at a time (V3-DESIGN.md §12) and stop at every gate.
         and a pencil button for field notes, with Copy for Claude and the bug bundle.
   - [x] **G5d Warnings** from a first full war, played by Claude (PLAYTEST.md, 28 December 2026).
   - [ ] **Gate D:** Alex plays a whole war against the computer and sends his field notes.
-- [ ] G6 Polish and balance (Gate E) ·
-  G7 Switch over (Gate F)
+- [ ] **G6 Polish and balance (Gate E):**
+  - [x] **The 7-city win and the final balance** (28 December 2026; BALANCE-V3.md, "G6").
+  - [ ] The three "should fix" notes from the first full war (PLAYTEST.md), and the advisor.
+  - [ ] **Gate E:** Alex scores the fun 4 out of 5 or better.
+- [ ] G7 Switch over (Gate F)
+  - *The two notes below are settled by G6:*
   - *For G6 (balance), after G4:* the Entente still win a little under 35%, "Straight at
     France" is at the 60% line, and Veteran and Field Marshal are hard (BALANCE-V3.md, "G4").
   - *For G6 (balance):* the Entente win 32–35% of computer-against-computer wars since
@@ -459,9 +463,10 @@ milestone in brackets, confirm the fix, then update RULES.md and the code togeth
 - **V3 papers with two players:** a paper for each side. Now both read the Central Powers' one.
 - **V3, G6:** the computer rarely uses Brusilov's order (6% of wars) or Nivelle's (1%): by
   then its Russia and France seldom have the spare men for a big attack.
-- **V3, G6:** *Straight at France* wins 66–67% of the wars it is used in (BALANCE-V3.md).
-- **V3, G6:** Italy and the Balkans decide 0% of wars in the simulator (BALANCE-V3.md).
-  Look at that in the polish and balance milestone, not before.
+- **V3:** *East first* wins only 23–25% of its wars, and its computer never attacks in August 1914.
+- **V3:** Italy tips only 4–5% of wars (BALANCE-V3.md, "G6").
+- **V3:** the computer Central Powers don't make a special push for the seventh city; the Entente
+  do fight to take it back.
 - **V3 map:** Bulgaria's Aegean coast (Thrace, 1913–19) touches the Mediterranean, but
   map.json doesn't list it as a coast. It changes nothing yet; check when ports and
   landings are built (G2).

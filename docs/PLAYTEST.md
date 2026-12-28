@@ -18,7 +18,7 @@ his own war. Result: an Entente win at the armistice, with the Central Powers on
 > 9. **Autumn 1918 · The war is over:** What works very well: the battle board (dice per unit type, hits in red) makes every result clear; the odds sheet explains trenches in plain words; telegrams are now fully readable; the newspapers and the report card (your war against history, city by city, pieces lost beside real deaths) are excellent and historically right.
 
 **Must fix** (it cost the player cities, pieces or the war, and the screen never said so). Built in g5d:
-- [ ] **The count at the end (2), the warning only.** The strip says "need 7 at end". The War sheet always
+- [ ] **The count at the end (2), the warning only** (reworded in G6 for the new rule). The strip says "need 7 at end". The War sheet always
   says the cities are counted once, after Autumn 1918, and that the Entente move last; in 1918 every
   turn report opens with that and the turns left. *Check: a test, and screenshots of Spring 1918.*
 - [ ] **Marching everyone out (3).** The hint over the map, the move sheet and the odds sheet say when a
@@ -29,7 +29,17 @@ his own war. Result: an Entente win at the armistice, with the Central Powers on
   nation buttons on the buy sheet already show each one's PP, so the strip doesn't repeat it.
   *Check: a test, and screenshots with the Ottomans on 4 PP.*
 
-**Waiting for Alex: should the end rule itself change (2)?** Not changed. 800 computer wars (engine, Regular):
+**Alex decided, 28 December 2026:**
+> Rule change for the last-turn problem from Gate D: the war ends at once if a side holds its victory-city
+> target at the end of a full turn (after both sides have moved).
+
+- [ ] Built in G6 for the Central Powers' 7 cities. The Entente's target (Central Powers on 5 or fewer) is
+  met from the first day, so it still counts only at the armistice. Balance: BALANCE-V3.md, "G6".
+
+What Alex was shown before deciding (it guessed too low: the real rule also ends wars early in which the
+Central Powers would later have lost cities, and took them to 55–59%):
+
+**Should the end rule itself change (2)?** 800 computer wars (engine, Regular):
 
 | How the war is decided | Central Powers win | Draw | Entente win |
 |---|---|---|---|

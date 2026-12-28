@@ -297,7 +297,7 @@ year.
     chance of taking it, using the same odds as the battle board.
   - **Events:** chooses with a simple score.
   - **Difficulty** (Recruit, Regular, Veteran, Field Marshal) changes the computer's
-    bonus PP (−2, 0, +2, +4 per turn per major nation) and how carefully it attacks.
+    bonus PP (−2, 0, +2, +4 per turn per major nation; −1, 0, 0, +2 since G6) and how carefully it attacks.
 - **New simulator `tools/gwsim.py`:** reads the same data JSON as the game, plays
   computer against computer, and reports:
   - win, draw and loss per side;
