@@ -935,6 +935,44 @@ test('screen: research orders carry on; the step is skipped when nothing changed
   eq(P.researchLine(s, D, majors[0], pid), `${D.proj[pid].name} 0/${D.proj[pid].turns}`, 'progress words');
 });
 
+// ── Gate D's warnings ──
+test('screen: moving everyone out warns when an enemy could walk in', () => {
+  const s = board({ side: 'cp', step: 'attack' });
+  s.owner.belgium = 'ger';
+  put(s, 'belgium', 'ger', 'inf', 3);
+  put(s, 'picardy', 'fra', 'inf', 2);
+  const all = [{ nation: 'ger', unit: 'inf', count: 3 }];
+  const w = P.emptyWarning(s, D, 'belgium', all, 'attack');
+  check(/Nobody would be left in Belgium \(a victory city\)/.test(w) && w.includes('Picardy'), String(w));
+  eq(P.emptyWarning(s, D, 'belgium', [{ ...all[0], count: 2 }], 'attack'), null, 'one stays: no warning');
+  s.units.picardy = {};
+  eq(P.emptyWarning(s, D, 'belgium', all, 'attack'), null, 'no enemy in reach: no warning');
+  put(s, 'paris', 'fra', 'inf', 1);
+  eq(P.emptyWarning(s, D, 'belgium', all, 'attack'), null, 'infantry two away can\'t reach it');
+  s.side = 'entente'; s.step = 'moves'; s.t = D.turns.length - 1;
+  put(s, 'picardy', 'fra', 'inf', 1); put(s, 'belgium', 'ger', 'inf', 1);
+  eq(P.emptyWarning(s, D, 'picardy', [{ nation: 'fra', unit: 'inf', count: 1 }], 'move'), null, 'nobody moves after the last half-turn');
+});
+
+test('screen: research that leaves too little to buy a piece says so', () => {
+  const s = board({ side: 'cp', step: 'research' });
+  s.atWar.ott = true; s.treasury.ott = 4; s.treasury.ger = 15;
+  check(P.fundWarning(s, D, 'ott', 'gas').startsWith('Leaves 1 PP'), 'before funding');
+  eq(P.fundWarning(s, D, 'ger', 'gas'), '', 'Germany can still buy');
+  check(P.fundWarningAll(s, D, 'ott') && !P.fundWarningAll(s, D, 'ger'), 'said once for the whole nation');
+  let x = E.fundResearch(E.fundResearch(s, D, 'ott', 'gas'), D, 'ger', 'gas');
+  eq(P.starvedByResearch(x, D), ['Ottoman Empire: research took 3 PP. The 1 PP left can\'t buy a piece.'], 'after funding');
+  x = E.endStep(x, D);
+  x = E.buy(x, D, 'ger', 'inf', 4);
+  eq(P.starvedByResearch(x, D).length, 1, 'money spent on pieces is not research\'s fault');
+});
+
+test('screen: the last year warns when the cities are counted and who moves last', () => {
+  eq(P.countWarning(board({ turn: '1917-autumn' }), D), null, 'not before 1918');
+  check(P.countWarning(board({ turn: '1918-spring' }), D).startsWith('3 turns left'), 'spring');
+  eq(P.countWarning(board({ turn: '1918-autumn' }), D), 'This is the last turn. Cities are counted only once, at the armistice after Autumn 1918. The Entente move last.', 'autumn');
+});
+
 test('screen: the end of the war in words, with the report card\'s stamp', () => {
   const s = E.newGame(D, { seed: 1, control: { cp: 'human', entente: 'computer' } });
   s.result = { winner: 'entente', how: 'armistice', cities: 4, turn: 13 };

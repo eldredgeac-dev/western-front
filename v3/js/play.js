@@ -279,6 +279,70 @@ export function placeTargets(s, D, n, u) {
   return D.utype[u].domain === 'sea' ? E.shipSpots(s, D, n) : E.placeSpots(s, D, n);
 }
 
+// ---------------------------------------------------------------- warnings (Gate D)
+
+// Would these picks leave their territory with nothing to hold it, where an enemy could
+// walk in on its next move? The warning in words, or null. "Could walk in" asks the
+// engine's own rule for attack moves, as if it were the enemy's turn.
+export function emptyWarning(s, D, from, picks, mode) {
+  if (!mode || mode === 'withdraw' || isSea(D, from) || E.tside(s, from) !== s.side) return null;
+  if (s.side === 'entente' && s.t === D.turns.length - 1) return null;      // nobody moves after this
+  const ground = (o) => Object.entries(o).reduce((a, [u, k]) => a + (E.GROUND.includes(u) ? k : 0), 0);
+  const going = picks.reduce((a, p) => a + (E.GROUND.includes(p.unit) ? p.count : 0), 0);
+  if (!going || ground(E.land(s, from, s.side)) > going) return null;
+  const name = placeName(D, from) + (D.terr[from].vc ? ' (a victory city)' : '');
+  if (from in s.contested) return `Nobody would be left in ${name}: the enemy fighting there takes it at once.`;
+  const enemy = E.other(s.side);
+  const theirs = { ...s, side: enemy, captured: [] };
+  const near = D.terrIds.filter((t) => E.friendly(s, t, enemy) && !(t in s.contested) &&
+    Object.keys(E.land(s, t, enemy)).some((u) => E.GROUND.includes(u) && E.land(s, t, enemy)[u] > 0 && E.attackTargets(theirs, D, t, u).includes(from)));
+  if (!near.length) return null;
+  const where = near.length > 2 ? `${near.length} territories` : near.map((t) => placeName(D, t)).join(' or ');
+  const fix = s.step === 'attack' ? 'Leave a piece, or move one in after the battles.' : 'Leave a piece behind.';
+  return `Nobody would be left in ${name}. The enemy could walk in from ${where} without a battle. ${fix}`;
+}
+
+// The price of the cheapest piece: with less than this a nation can't buy anything.
+const cheapest = (D) => D.cost.inf;
+
+// The same for a whole nation: true when every project it can afford would do that, so
+// the research sheet says it once and not on every line.
+export function fundWarningAll(s, D, n) {
+  const can = E.researchOptions(s, D, n).filter((pid) => s.treasury[n] >= E.researchCost(D, n, pid));
+  return can.length > 0 && can.every((pid) => fundWarning(s, D, n, pid))
+    ? `Any project leaves too little for a piece this turn (infantry cost ${cheapest(D)} PP).` : '';
+}
+
+// Funding this project would leave the nation too poor to buy a piece: words, or ''.
+export function fundWarning(s, D, n, pid) {
+  const left = s.treasury[n] - E.researchCost(D, n, pid);
+  return left >= 0 && left < cheapest(D) ? `Leaves ${left} PP: not enough for a piece this turn (infantry cost ${cheapest(D)}).` : '';
+}
+
+// The nations whose research this turn left them too poor to buy a piece, in words, for
+// the buy sheet (a standing order is funded again without asking).
+export function starvedByResearch(s, D) {
+  return sideNations(s, D).filter((n) => s.funded[n]).map((n) => {
+    const spent = Object.entries(s.bought[n] || {}).reduce((a, [u, k]) => a + D.cost[u] * k, 0);
+    const left = s.treasury[n] + spent;
+    if (left >= cheapest(D)) return null;
+    return `${D.nat[n].name}: research took ${E.researchCost(D, n, s.funded[n])} PP. The ${left} PP left can't buy a piece.`;
+  }).filter(Boolean);
+}
+
+// When the victory cities are counted, and who moves last (RULES-V3 §11.3).
+export function countRule(D) {
+  const order = D.rules.sideOrder;
+  return `Cities are counted only once, at the armistice after ${D.rules.calendar[D.turns.length - 1].name}. The ${sideName(D, order[order.length - 1])} move last.`;
+}
+
+// The same as a warning on the turn report in the war's last year; null before that.
+export function countWarning(s, D) {
+  const left = D.turns.length - s.t;
+  if (left > 3) return null;
+  return `${left === 1 ? 'This is the last turn.' : `${left} turns left, this one included.`} ${countRule(D)}`;
+}
+
 // ---------------------------------------------------------------- the map's numbers
 
 // The pieces at a place as [[nation, unit, count]], for the map chips (nations in the

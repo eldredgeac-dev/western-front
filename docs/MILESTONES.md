@@ -300,6 +300,7 @@ one milestone at a time (V3-DESIGN.md §12) and stop at every gate.
         the war ends; the report card sets your war beside history (RULES-V3.md §9).
   - [x] **G5c Sound and field notes:** the seven sounds with a speaker button that mutes them,
         and a pencil button for field notes, with Copy for Claude and the bug bundle.
+  - [x] **G5d Warnings** from a first full war, played by Claude (PLAYTEST.md, 28 December 2026).
   - [ ] **Gate D:** Alex plays a whole war against the computer and sends his field notes.
 - [ ] G6 Polish and balance (Gate E) ·
   G7 Switch over (Gate F)
