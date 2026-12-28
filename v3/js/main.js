@@ -439,8 +439,9 @@ function moveTo(to, confirmed = false) {
   if (!confirmed && P.needsOdds(s, D, to, mode)) {
     try {
       const after = P.applyMove(s, D, from, to, picks, mode);
-      pendingAttack = { to, words: P.oddsWords(after, D, to) };
+      pendingAttack = { to, words: { ...P.oddsWords(after, D, to), warning: P.emptyWarning(s, D, from, picks, mode) } };
       openSheet('odds');
+      if (pendingAttack.words.warning) { tall = true; refresh(); }      // room for the warning and the Attack button
     } catch (err) { toast(err.message); }
     return;
   }
@@ -503,9 +504,9 @@ function closeSheet() {
 function sheetHtml() {
   if (!s) return '';
   if (sheet === 'choice' && s.pendingChoice) return S.choiceSheet(s, D);
-  if (sheet === 'report' && report) return S.reportSheet(report.title, report.lines, report.summary);
+  if (sheet === 'report' && report) return S.reportSheet(report.title, report.lines, report.summary, P.countWarning(s, D));
   if (sheet === 'nations') return S.nationsSheet(s, D, settings);
-  if (sheet === 'place' && sel) return S.placeSheet(s, D, sel, P.specials(s, D, sel.loc), targets());
+  if (sheet === 'place' && sel) return S.placeSheet(s, D, { ...sel, warning: P.emptyWarning(s, D, sel.loc, picksList(), sel.mode) }, P.specials(s, D, sel.loc), targets());
   if (sheet === 'odds' && pendingAttack) return S.oddsSheet(P.placeName(D, pendingAttack.to), pendingAttack.words);
   if (sheet === 'battle' && board) return S.battleBoard(s, D, board);
   if (sheet === 'research' && s.step === 'research') return S.researchSheet(s, D, orders);
@@ -540,7 +541,7 @@ function sheetTap(e) {
   else if (a === 'rechange') { changeResearch(); return; }
   else if (a === 'fund') { if (act((x) => E.fundResearch(x, D, b.dataset.n, b.dataset.id))) { orders[b.dataset.n] = b.dataset.id; } }
   else if (a === 'nofund') orders[b.dataset.n] = 'none';
-  else if (a === 'confirmattack') { if (pendingAttack && sel) { const to = pendingAttack.to; sheet = 'place'; moveTo(to, true); } return; }
+  else if (a === 'confirmattack') { if (pendingAttack && sel) { const to = pendingAttack.to; sheet = 'place'; tall = false; moveTo(to, true); } return; }
   else if (a === 'cancelattack') { pendingAttack = null; openSheet('place'); return; }
   else if (a === 'skiproll') { if (board.stage === 'rolling') stopRoll(); return; }
   else if (a.startsWith('loss:')) { const u = a.slice(5); board.pick[u] = Math.max(0, (board.pick[u] || 0) + d); }
@@ -595,7 +596,7 @@ function render() {
   $('undo').disabled = !undo.length || !human;
   // The strip
   const sc = P.scoreShort(s, D);
-  $('score').innerHTML = `Cities: <b>CP ${sc.cp}</b> · need ${sc.need}`;
+  $('score').innerHTML = `Cities: <b>CP ${sc.cp}</b> · need ${sc.need} to win`;
   // Folded, the money above already names the nation, so the line is shorter.
   $('income').innerHTML = n ? `<span class="wide-only">${S.esc(D.nat[n].name)} income ${S.esc(P.incomeText(s, D, n))}</span><span class="narrow-only">Income ${S.esc(P.incomeShort(s, D, n))}</span>` : '';
   // Fronts
@@ -610,7 +611,12 @@ function render() {
   map.render({ s, selected: focus, targets: glow, targetKind: kind, arrows: sheet === 'report' && report?.arrows ? report.arrows : arrows });
   // Hint over the map
   if (!busy) {
-    if (glow.length) hint(sel?.mode === 'withdraw' ? 'Tap a glowing territory to withdraw to' : 'Tap a glowing place');
+    if (glow.length) {
+      // The warning is said here too: on a folded phone its full words are below the pieces.
+      const empty = sel && P.emptyWarning(s, D, sel.loc, picksList(), sel.mode);
+      hint(sel?.mode === 'withdraw' ? 'Tap a glowing territory to withdraw to' :
+        empty ? `This leaves ${P.placeName(D, sel.loc)} empty. Tap a glowing place` : 'Tap a glowing place');
+    }
     else if (P.humanTurn(s) && (s.step === 'attack' || s.step === 'moves') && !sel) hint(P.MAP_HINT[s.step]);
     else hint(null);
   }

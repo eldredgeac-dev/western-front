@@ -124,6 +124,7 @@
   ],
   "cpWinAtLeast": 7,
   "ententeWinAtMost": 5,
+  "atOnce": ["cp"],
   "cpSuddenDeath": {
    "holdAll": [
     "paris"

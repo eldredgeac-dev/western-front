@@ -24,6 +24,7 @@ export const METRICS = [
   ['Draw', (s) => s.result.winner === 'draw'],
   ['CP: Paris and another capital', (s) => s.result.winner === 'cp' && s.result.how === 'capitals'],
   ['CP: France and Russia out', (s) => s.result.winner === 'cp' && s.result.how === 'collapse'],
+  ['CP: cities after a full turn', (s) => s.result.winner === 'cp' && s.result.how === 'cities'],
   ['CP: cities at the armistice', (s) => s.result.winner === 'cp' && s.result.how === 'armistice'],
   ['Entente: Berlin taken', (s) => s.result.winner === 'entente' && s.result.how === 'berlin'],
   ['Entente: Austria-Hungary and the Ottomans out', (s) => s.result.winner === 'entente' && s.result.how === 'collapse'],

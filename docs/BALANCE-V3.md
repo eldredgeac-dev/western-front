@@ -1,4 +1,4 @@
-# BALANCE-V3.md — balance of "The Great War" (V3, milestones G0–G5a)
+# BALANCE-V3.md — balance of "The Great War" (V3, milestones G0–G6)
 
 Results from `tools/gwsim.py`, the simulator of docs/RULES-V3.md. It reads
 `data/v3/` and plays the computer against the computer at Regular, each side picking one
@@ -11,7 +11,108 @@ of its three openings at random. Same seed, same wars.
 
     node tools/gw-generals.mjs 600 1                 # each general switched off in turn
 
-**Newest first: G5a, then G4; the tables after them are from G3a and earlier.**
+**Newest first: G6, then G5a, then G4; the tables after them are from G3a and earlier.**
+
+## G6: the 7-city win and the final balance (28 December 2026)
+**The rule** (RULES-V3.md §11.3): the war ends at once when the Central Powers hold 7 victory
+cities at the end of a full turn. **On its own it broke the balance**, so G6 followed at once.
+
+**Healthy ranges** (`gwsim.py`, 1,000 wars a seed; bold = out of range):
+| Check (seed 1, seed 2) | Range | Before | The new rule alone | After G6 |
+|---|---|---|---|---|
+| Central Powers win | 35–55% | 51%, 54% | **58%**, **59%** | 43%, 44% |
+| Entente win | 35–55% | **29%**, **29%** | **26%**, **27%** | 41%, 40% |
+| Draws | 10–25% | 20%, 18% | 16%, 14% | 16%, 16% |
+| Schlieffen wins | ≤ 60% | 56%, 59% | **73%**, **74%** | 56%, 55% |
+| Straight at France wins | ≤ 60% | **67%**, **66%** | **68%**, **68%** | 49%, 51% |
+| East first wins | ≤ 60% | 31%, 33% | 32%, 33% | 23%, 25% |
+| Offensive in the West wins | ≤ 60% | 34%, 27% | 31%, 26% | 45%, 40% |
+| Russian steamroller wins | ≤ 60% | 30%, 36% | 27%, 34% | 43%, 45% |
+| Knock away the props wins | ≤ 60% | 24%, 24% | 21%, 21% | 35%, 34% |
+| Fronts deciding ≥ 10% of wars | ≥ 3 | 3, 3 | 3, 3 | 3, 3 |
+| Russian revolution | 40–80% | 65%, 66% | 46%, 48% | 57%, 55% |
+| US enters before 1918 | 40–80% | 48%, 51% | **38%**, **38%** | 52%, 50% |
+
+**All checks pass after G6, on both seeds.** In 2,000 wars through the game's own engine: Central
+Powers 42%, Entente 41%, draws 17%; best opening Schlieffen, 54%.
+
+**What changed, and why:**
+1. **The computer Entente fight for the seventh city.** They used to play on calmly one turn
+   from defeat. Now they throw everything at the likeliest city (RULES-V3.md §12). Worth 2–3 points.
+2. **Serbia starts with 4 infantry, not 3; Austria-Hungary has 5 in Bosnia, not 4.** Belgrade fell
+   in 93% of wars and was nearly a free city. One more Serbian took the Entente from 24% to 48%;
+   the extra Austrian brought it back to 40%.
+3. **Romania joins the Central Powers at 6 cities, not 7.** At 7 the war is over, so it could
+   never happen (5–8% of wars before, 0% with the rule alone, 11–12% now).
+4. **The level bonuses are −1, 0, 0, +2 PP** (were −2, 0, +2, +4). Even +1 PP a nation took the
+   Central Powers from 45% to 76%, so Veteran gets no money and only plays bolder.
+
+**Difficulty levels** (`gwsim.py --levels`, 300 wars each, the other side at Regular):
+| Computer plays | Level | Before: wins / draws / loses | After: wins / draws / loses |
+|---|---|---|---|
+| Central Powers | Recruit | 20% / 19% / 61% | 22% / 16% / 61% |
+| Central Powers | Regular | 53% / 20% / 27% | 46% / 18% / 36% |
+| Central Powers | Veteran | 87% / 7% / 7% | 62% / 11% / 27% |
+| Central Powers | Field Marshal | 97% / 1% / 2% | 93% / 4% / 4% |
+| Entente | Recruit | 8% / 14% / 79% | 26% / 18% / 56% |
+| Entente | Regular | 27% / 20% / 53% | 36% / 18% / 46% |
+| Entente | Veteran | 64% / 17% / 19% | 43% / 18% / 39% |
+| Entente | Field Marshal | 91% / 3% / 6% | 71% / 5% / 24% |
+
+**Italy and the Balkans.** "Deciding front" adds up the land each side held over the whole war,
+so small fronts can't win it: Italy and the Balkans are **still 0%** there. The simulator now also
+asks which front the *last city to change hands* was on, in wars settled by counting cities
+(about 78% of them):
+| Front of the tipping city, share of all wars | Old rule and old start (seed 1) | After G6 (seeds 1, 2) |
+|---|---|---|
+| West | 8% | 12%, 15% |
+| East | 20% | 21%, 22% |
+| **Balkans** | **2%** | **25%, 22%** |
+| **Italy** | 8% | 5%, 4% |
+| Middle East | 13% | 15%, 14% |
+
+So the Balkans now matter. Italy is still a side show.
+
+**Engine against simulator** (`gw-par.mjs 4000 1`), before and after. The closer balance showed
+an old difference: the engine placed new pieces in the order bought, the simulator one kind at a
+time, so Austria's guns went to different places. The engine now does what the simulator does, and
+both list pieces in the same order. Before that fix the check failed (5.5 points).
+| Number (engine / gwsim) | Before | The new rule alone | After G6 |
+|---|---|---|---|
+| Central Powers win | 48% / 50% | 55% / 57% | 41% / 43% |
+| Entente win | 33% / 31% | 30% / 28% | 43% / 40% |
+| Draw | 20% / 19% | 15% / 15% | 16% / 17% |
+| CP: Paris and another capital | 8% / 9% | 1% / 1% | 1% / 2% |
+| CP: France and Russia out | 29% / 30% | 13% / 14% | 15% / 16% |
+| CP: cities after a full turn | – | 39% / 40% | 22% / 23% |
+| CP: cities at the armistice | 11% / 11% | 2% / 2% | 2% / 2% |
+| Entente: Berlin taken | 0% / 0% | 0% / 0% | 1% / 1% |
+| Entente: Austria-Hungary and the Ottomans out | 3% / 3% | 3% / 2% | 3% / 3% |
+| Entente: cities at the armistice | 29% / 28% | 27% / 25% | 39% / 36% |
+| Wars that went the distance | 59% / 58% | 44% / 42% | 57% / 55% |
+| Belgium invaded | 33% / 33% | 33% / 33% | 33% / 33% |
+| Austria offers the Trentino | 39% / 40% | 39% / 40% | 43% / 42% |
+| Italy joins | 100% / 100% | 99% / 98% | 100% / 99% |
+| Bulgaria joins | 98% / 98% | 97% / 97% | 98% / 97% |
+| Salonika opens | 98% / 98% | 95% / 93% | 97% / 96% |
+| Gallipoli landing | 61% / 63% | 59% / 59% | 59% / 58% |
+| Romania joins the Entente | 95% / 93% | 94% / 92% | 86% / 85% |
+| Romania joins the Central Powers | 5% / 7% | 0% / 0% | 11% / 12% |
+| Unrestricted U-boats | 96% / 95% | 78% / 75% | 88% / 88% |
+| US enters before 1918 | 50% / 49% | 39% / 38% | 50% / 48% |
+| Russian revolution (February) | 64% / 64% | 49% / 46% | 55% / 54% |
+| Russia leaves the war | 91% / 92% | 68% / 67% | 78% / 78% |
+| The Kaiser's battle | 65% / 65% | 48% / 48% | 51% / 52% |
+| French mutinies | 20% / 20% | 17% / 17% | 18% / 16% |
+| Italy collapses | 17% / 15% | 10% / 9% | 8% / 9% |
+| High Seas Fleet sorties | 85% / 84% | 78% / 76% | 81% / 82% |
+| Austria-Hungary collapses | 5% / 4% | 5% / 4% | 5% / 4% |
+| Ottoman Empire collapses | 42% / 41% | 33% / 32% | 41% / 40% |
+| France collapses | 31% / 33% | 14% / 15% | 17% / 18% |
+| Britain develops tanks | 99% / 99% | 92% / 90% | 96% / 96% |
+| Germany gets stormtroopers | 100% / 100% | 85% / 82% | 93% / 92% |
+| **Largest gap of all** | 2.1 points | 3.1 points | 3.8 points |
+
 
 ## G5a: the generals (23 December 2026)
 The 15 cards of RULES-V3.md §13, in the engine, the simulator and the computer's play.
@@ -392,7 +493,7 @@ the Entente's starting treasuries or Russia's income a little higher, or the arm
 line for an Entente win at 6 cities instead of 5. The final balance pass is G6.
 
 ## What the simulator can't tell us yet
-- **Italy, the Balkans and the Sea almost never decide a war** (0–3% each). The three
+- **Italy, the Balkans and the Sea almost never decide a war** (0–3% each; since G6 the Balkans often tip one, see "G6"). The three
   that do are the big ones. More variety there would come from G5's events and
   generals, or from making U-boats a real way to win.
 - **Two openings are weaker:** East first (27–28%) and Knock away the props (28–31%).

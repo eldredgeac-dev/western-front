@@ -5,11 +5,11 @@ import * as E from '../v3/js/engine/engine.js';
 import { addUnits, count, clone } from '../v3/js/engine/state.js';
 import { profile, lossOrder, estimate } from '../v3/js/engine/dice.js';
 import { fightRound, resolveLand, capture } from '../v3/js/engine/battle.js';
-import { removeNation, heavyLosses, suddenDeath, armistice, checkMorale } from '../v3/js/engine/victory.js';
+import { removeNation, heavyLosses, suddenDeath, cityTarget, armistice, checkMorale } from '../v3/js/engine/victory.js';
 import { runEvents } from '../v3/js/engine/events.js';
 import { collectIncome, repair, baseIncome, raidLoss, blockadeLoss } from '../v3/js/engine/income.js';
 import { beginSide, endStep as endStepRaw } from '../v3/js/engine/turn.js';
-import { chooseEvent, playSide, garrison, buyMix, lastMove, aiAttacks } from '../v3/js/engine/ai.js';
+import { chooseEvent, playSide, garrison, buyMix, lastMove, mustRetake, aiAttacks } from '../v3/js/engine/ai.js';
 import { recordBattle, goToPrint } from '../v3/js/engine/chronicle.js';
 import { battleName, cost, findCable } from '../v3/js/engine/newspaper.js';
 import * as P from '../v3/js/play.js';
@@ -463,8 +463,8 @@ test('income: Russia loses 2 PP while the Central Powers hold the Straits (§9)'
 test('income: the computer\'s bonus PP by difficulty (§12)', () => {
   const s = board({ side: 'cp', step: 'place' });
   s.control.cp = 'computer'; s.levels.cp = 'field-marshal';
-  eq(E.incomeLine(s, D, 'ger').bonus, 4, 'Field Marshal +4');
-  eq(E.incomeLine(s, D, 'aut').bonus, 4, 'each major');
+  eq(E.incomeLine(s, D, 'ger').bonus, 2, 'Field Marshal +2');
+  eq(E.incomeLine(s, D, 'aut').bonus, 2, 'each major');
   s.control.cp = 'human';
   eq(E.incomeLine(s, D, 'ger').bonus, 0, 'none for a player');
 });
@@ -712,6 +712,43 @@ test('armistice: 7 cities CP win, 6 a draw, 5 or fewer Entente (§11.3)', () => 
   eq(E.scoreLine(board(), D).startsWith('Victory cities: Central Powers 2'), true, 'score chip');
 });
 
+test('computer: with the Central Powers on 7 cities the Entente throw everything at one (§12)', () => {
+  const s = board({ turn: '1916-spring', side: 'entente', step: 'attack' });
+  s.levels = { cp: 'regular', entente: 'regular' };
+  s.ai.opening = { cp: 'schlieffen', entente: 'west' };
+  for (const t of ['poland', 'serbia', 'lorraine', 'rome']) { s.owner[t] = 'ger'; put(s, t, 'ger', 'inf', 6); }
+  s.owner.belgium = 'ger'; put(s, 'belgium', 'ger', 'inf', 3);
+  put(s, 'picardy', 'fra', 'inf', 4); put(s, 'picardy', 'fra', 'art', 1);
+  check(mustRetake(s, D, 'entente') && !mustRetake(s, D, 'cp'), 'only the Entente');
+  eq(garrison(s, D, 'picardy', 'entente'), 0, 'nothing kept back outside its cities');
+  aiAttacks(s, D, 'entente');
+  check('belgium' in s.battles, 'attacks Brussels at poor odds');
+  s.owner.rome = 'ita';
+  check(!mustRetake(s, D, 'entente'), 'not at 6');
+});
+
+test('the city target: 7 after a full turn wins at once, not after half a turn (§11.3)', () => {
+  const at = (turn, cities) => {
+    const s = board({ turn, side: 'entente' });                 // Berlin and Vienna = 2
+    for (const t of cities) s.owner[t] = 'ger';
+    return cityTarget(s, D);
+  };
+  const five = ['belgium', 'poland', 'serbia', 'lorraine', 'rome'];
+  eq(at('1916-spring', five).how, 'cities', '7 wins');
+  eq(at('1916-spring', five).winner, 'cp', 'for the Central Powers');
+  eq(at('1916-spring', five.slice(1)), null, '6 is not enough');
+  eq(at('1914-aug', []), null, 'the Entente do not win for holding theirs');
+  // Through the turn order: the war goes on after the Central Powers' half, and ends after the Entente's.
+  let s = board({ turn: '1916-spring', side: 'cp', step: 'place' });
+  for (const t of five) { s.owner[t] = 'ger'; put(s, t, 'ger', 'inf', 3); }
+  s = E.endStep(s, D);
+  eq(s.result, null, 'the Entente still have their half');
+  while (!s.result && s.side === 'entente') s = E.endStep(s, D);
+  eq(s.result?.how, 'cities', 'then it is over');
+  eq(s.step, 'over', 'no more turns');
+  check(P.resultWords(s, D).why.includes('7 victory cities'), 'the report card says why');
+});
+
 // ── the whole engine ──
 test('engine: actions never change the state they are given', () => {
   const s = board({ side: 'cp', step: 'buy' });
@@ -845,7 +882,7 @@ test('screen: the report after the computer\'s turn adds up and says nothing twi
 });
 
 test('screen: where the computer\'s attacks came from is kept for the map', () => {
-  let s = E.startGame(D, { seed: 5, control: { cp: 'computer', entente: 'human' } });
+  let s = E.startGame(D, { seed: 1, control: { cp: 'computer', entente: 'human' } });
   s = E.playComputerSide(s, D);
   check(s.lastAttacks.length > 0, 'some attacks');
   check(s.lastAttacks.every((a) => D.terr[a.from] && D.terr[a.to]), 'from and to');
@@ -933,6 +970,47 @@ test('screen: research orders carry on; the step is skipped when nothing changed
   const done = clone(s); done.tech[majors[0]] = [pid];
   check(!P.researchPlan(done, D, orders, seen).skip || !E.researchOptions(done, D, majors[0]).includes(pid), 'finished: ask');
   eq(P.researchLine(s, D, majors[0], pid), `${D.proj[pid].name} 0/${D.proj[pid].turns}`, 'progress words');
+});
+
+// ── Gate D's warnings ──
+test('screen: moving everyone out warns when an enemy could walk in', () => {
+  const s = board({ side: 'cp', step: 'attack' });
+  s.owner.belgium = 'ger';
+  put(s, 'belgium', 'ger', 'inf', 3);
+  put(s, 'picardy', 'fra', 'inf', 2);
+  const all = [{ nation: 'ger', unit: 'inf', count: 3 }];
+  const w = P.emptyWarning(s, D, 'belgium', all, 'attack');
+  check(/Nobody would be left in Belgium \(a victory city\)/.test(w) && w.includes('Picardy'), String(w));
+  eq(P.emptyWarning(s, D, 'belgium', [{ ...all[0], count: 2 }], 'attack'), null, 'one stays: no warning');
+  s.units.picardy = {};
+  eq(P.emptyWarning(s, D, 'belgium', all, 'attack'), null, 'no enemy in reach: no warning');
+  put(s, 'paris', 'fra', 'inf', 1);
+  eq(P.emptyWarning(s, D, 'belgium', all, 'attack'), null, 'infantry two away can\'t reach it');
+  s.side = 'entente'; s.step = 'moves'; s.t = D.turns.length - 1;
+  put(s, 'picardy', 'fra', 'inf', 1); put(s, 'belgium', 'ger', 'inf', 1);
+  eq(P.emptyWarning(s, D, 'picardy', [{ nation: 'fra', unit: 'inf', count: 1 }], 'move'), null, 'nobody moves after the last half-turn');
+});
+
+test('screen: research that leaves too little to buy a piece says so', () => {
+  const s = board({ side: 'cp', step: 'research' });
+  s.atWar.ott = true; s.treasury.ott = 4; s.treasury.ger = 15;
+  check(P.fundWarning(s, D, 'ott', 'gas').startsWith('Leaves 1 PP'), 'before funding');
+  eq(P.fundWarning(s, D, 'ger', 'gas'), '', 'Germany can still buy');
+  check(P.fundWarningAll(s, D, 'ott') && !P.fundWarningAll(s, D, 'ger'), 'said once for the whole nation');
+  let x = E.fundResearch(E.fundResearch(s, D, 'ott', 'gas'), D, 'ger', 'gas');
+  eq(P.starvedByResearch(x, D), ['Ottoman Empire: research took 3 PP. The 1 PP left can\'t buy a piece.'], 'after funding');
+  x = E.endStep(x, D);
+  x = E.buy(x, D, 'ger', 'inf', 4);
+  eq(P.starvedByResearch(x, D).length, 1, 'money spent on pieces is not research\'s fault');
+});
+
+test('screen: warnings about the city count, in 1918 and whenever the target is held (§11.3)', () => {
+  eq(P.countWarning(board({ turn: '1917-autumn' }), D), null, 'not before 1918');
+  check(P.countWarning(board({ turn: '1918-spring' }), D).startsWith('3 turns left'), 'spring');
+  check(P.countWarning(board({ turn: '1918-autumn' }), D).startsWith('This is the last turn. The Central Powers win at once if they hold 7 cities'), 'autumn');
+  const s = board({ turn: '1916-spring', side: 'entente' });
+  for (const t of ['belgium', 'poland', 'serbia', 'lorraine', 'rome']) s.owner[t] = 'ger';
+  check(P.countWarning(s, D).startsWith('The Central Powers hold 7 cities. Unless the Entente'), 'any year');
 });
 
 test('screen: the end of the war in words, with the report card\'s stamp', () => {

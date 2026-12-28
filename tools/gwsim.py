@@ -189,6 +189,7 @@ class Game:
         self.owner = {k: v['owner'] for k, v in D.terr.items()}
         self.orig = dict(self.owner)
         # phase from which the owner has held it (fortresses: dug in from the start, §6.3)
+        self.last_city = None       # the last victory city to change hands (tipping_front)
         self.held = {k: (-2 if v.get('fortress') else 0) for k, v in D.terr.items()}
         self.units = defaultdict(Counter)              # place → {(nation, unit): count}
         for loc, by_n in D.scenario['units'].items():
@@ -394,6 +395,7 @@ def capture(g, tid, side, given_up=False):
         if not D.nat[new]['major'] and D.nat[new].get('placesAt') != 'ports':
             pass
     g.owner[tid] = new; g.held[tid] = g.phase
+    if g.D.terr[tid]['vc']: g.last_city = tid
     g.contested.pop(tid, None)
     t = D.terr[tid]
     if t['front'] == 'home':     # a capital counts for the front the attack came from
@@ -434,6 +436,7 @@ def remove_nation(g, n, cede=None):
             if m == n: g.units[loc][(m, u)] = 0
     for tid in D.terr:
         if cede and tid in cede and g.owner[tid] == n:
+            if g.D.terr[tid]['vc']: g.last_city = tid
             g.owner[tid] = cede[tid]; g.held[tid] = g.phase; g.contested.pop(tid, None)
             continue
         if g.owner[tid] == n and g.orig[tid] != n and g.active(g.orig[tid]):
@@ -731,9 +734,17 @@ def last_move(g, side):
     return turns_left(g) == 1 and side == g.D.rules['sideOrder'][-1]
 
 
+def must_retake(g, side):
+    """§11.3: the Central Powers hold enough cities to win at the end of this turn, and this
+    is the Entente's only half-turn to take one back."""
+    V = g.D.rules['victory']
+    return side == g.D.rules['sideOrder'][-1] and 'cp' in V['atOnce'] and g.vcs('cp') >= V['cpWinAtLeast']
+
+
 def garrison(g, tid, side):
     """How many pieces the computer keeps at home in a territory."""
     if last_move(g, side): return 0
+    if must_retake(g, side) and not g.D.terr[tid]['vc']: return 0     # only its own cities stay manned
     K = g.D.ai['plan']['garrison']                 # share of the threat kept at home
     th = threat(g, tid, side)
     t = g.D.terr[tid]
@@ -754,12 +765,21 @@ def can_attack(g, n):
     return True
 
 
+def in_order(g, tid):
+    """The pieces in a place as ((nation, unit), count), always in the same order: by nation,
+    then infantry, cavalry, guns, aircraft, tanks. The engine lists them the same way, so
+    the two computers pick the same pieces (tools/gw-par.mjs)."""
+    nats = list(g.D.nat)
+    return sorted(((p, k) for p, k in g.units[tid].items() if k > 0 and p[1] in LAND),
+                  key=lambda x: (nats.index(x[0][0]), LAND.index(x[0][1])))
+
+
 def surplus(g, tid, side, keep=None):
     """Pieces that can leave a territory: everything above the garrison, guns first."""
     need = garrison(g, tid, side) if keep is None else keep
     pieces = []
-    for (n, u), k in g.units[tid].items():
-        if k > 0 and u in LAND and g.sideof(n) == side and can_attack(g, n):
+    for (n, u), k in in_order(g, tid):
+        if g.sideof(n) == side and can_attack(g, n):
             pieces += [(n, u)] * k
     # keep the infantry at home; artillery, tanks and cavalry go first
     pieces.sort(key=lambda p: {'inf': 3, 'cav': 2, 'art': 0, 'tank': 1, 'air': 1}[p[1]])
@@ -995,7 +1015,7 @@ def ai_attacks(g, side):
         p, al, dl, _ = board_odds(g, tid, side, g.land(tid, en), [])
         tired = any(cant_afford(g, n, tid) for n in by_nation(g, tid, side)) \
             and chance_now(g, tid, side) < D.ai['plan']['generals']['failChance']
-        if ((p < 0.12 and dl < al * 0.9) or tired) and not last_move(g, side):
+        if ((p < 0.12 and dl < al * 0.9) or tired) and not last_move(g, side) and not (must_retake(g, side) and D.terr[tid]['vc']):
             back = [m for m in D.terr[tid]['neighbours'] if g.tside(m) == side and m not in g.contested]
             if back:       # to the neighbour that needs the men most
                 back.sort(key=lambda m: g.nland(m, side) - garrison(g, m, side))
@@ -1016,6 +1036,12 @@ def ai_attacks(g, side):
         targets.append((value(g, tid, side, src) * (1 + 0.3 * g.rng.random()), tid))
     for tid in list(battles):   # reinforce running battles too
         targets.append((value(g, tid, side) * 1.2, tid))
+    urgent = must_retake(g, side)
+    if urgent:       # §11.3: a city back this turn or the war is lost: the likeliest city first
+        def likely(tid):
+            cand = [sp for sp in sources_for(g, tid, side, avail) if may_attack(g, sp[1][0], tid)]
+            return board_odds(g, tid, side, g.land(tid, en), cand, turns=1)[0]
+        targets = [(v + (1000 * (1 + likely(tid)) if D.terr[tid]['vc'] else 0), tid) for v, tid in targets]
     targets.sort(reverse=True)
     used = Counter()
     for _, tid in targets:
@@ -1026,7 +1052,7 @@ def ai_attacks(g, side):
             if not cand: continue
             s, p = min(cand, key=lambda sp: cost[sp[1][1]])   # walk in with one piece
             commit(g, tid, side, [(s, p)], used); battles.setdefault(tid, {}); continue
-        cand = [(s, p) for s, p in cand if may_attack(g, p[0], tid) and (not cant_afford(g, p[0], tid) or last_move(g, side))]
+        cand = [(s, p) for s, p in cand if may_attack(g, p[0], tid) and (not cant_afford(g, p[0], tid) or last_move(g, side) or urgent)]
         # add guns first, then tanks, infantry and cavalry, until the odds are good
         order = {'art': 0, 'tank': 1, 'inf': 2, 'air': 3, 'cav': 4}
         cand.sort(key=lambda sp: order[sp[1][1]])
@@ -1035,13 +1061,13 @@ def ai_attacks(g, side):
         for s, pc in cand:
             take.append((s, pc))
             if len(take) % 2 == 0 or len(take) == len(cand):
-                p, al, dl, size = board_odds(g, tid, side, dfn, take)
+                p, al, dl, size = board_odds(g, tid, side, dfn, take, turns=1 if urgent and D.terr[tid]['vc'] else 3)
                 if p >= A['enough']: break
         if not take and tid not in battles: continue
         tf = D.terr[tid]['front']; w = weight(g, side, tf if tf != 'home' else 'west')
         grind = dl > al * 1.1 and w >= 1.5 and size >= sum(dfn.values())
         need_p = lvl['minChance'] + (0.25 if w < 1 else 0)
-        last_chance = last_move(g, side) and p >= A['lastMoveAtLeast']
+        last_chance = (last_move(g, side) or (urgent and D.terr[tid]['vc'])) and p >= A['lastMoveAtLeast']
         if p >= need_p or last_chance or grind or (tid in battles and p >= 0.08) or order_worth_it(g, tid, side, take):
             commit(g, tid, side, take, used); battles.setdefault(tid, {})
     # 3. Amphibious landings (§4 transports; Gallipoli from Spring 1915).
@@ -1141,7 +1167,7 @@ def ai_moves(g, side):
     for t, s in g.contested.items():   # hold the battles we defend
         if g.tside(t) == side and g.nland(t, side): need[t] = g.nland(t, g.other(side)) + 1
     def movable(t):
-        return [(n, u) for (n, u), k in g.units[t].items() if u in LAND and k > 0 and g.sideof(n) == side
+        return [(n, u) for (n, u), k in in_order(g, t) if g.sideof(n) == side
                 and g.active(n) for _ in range(k - g.locked[(t, n, u)])]
     have = {t: g.nland(t, side) for t in need}
     # Rail (§6.2): within own connected land, any distance, 4 pieces per nation.
@@ -1342,6 +1368,14 @@ def end_of_turn(g):
             g.front_pts[s_now][f] += t['pp'] + 3 * t['vc'] + 1
 
 
+def city_target(g):
+    """§11.3: once both sides have moved, holding the city target wins at once. The last
+    turn is left to the armistice."""
+    V = g.D.rules['victory']
+    if g.result or g.t >= len(g.D.turns) - 1 or 'cp' not in V['atOnce']: return
+    if g.vcs('cp') >= V['cpWinAtLeast']: g.result = ('cp', 'cities')
+
+
 def play(data, seed, openings=None, levels=None, log=False):
     g = Game(data, seed, openings, levels, log)
     g.contested_sea = set()
@@ -1352,6 +1386,7 @@ def play(data, seed, openings=None, levels=None, log=False):
         if g.result: break
         end_of_turn(g)
         sudden_death(g, 'entente')   # §11.2: nations that left on heavy losses count at once
+        city_target(g)
         if g.result: break
     if not g.result:
         V = data.rules['victory']; k = g.vcs('cp')
@@ -1377,6 +1412,14 @@ def deciding_front(g):
     return max(fronts, key=lambda f: diff[f])
 
 
+def tipping_front(g):
+    """In a war settled by counting cities (§11.3): the front of the last victory city to
+    change hands, the one that made the count what it was. None for other endings."""
+    if g.result[1] not in ('cities', 'armistice') or not g.last_city: return None
+    f = g.D.terr[g.last_city]['front']
+    return f if f != 'home' else g.capture_front.get(g.last_city, 'west')
+
+
 # ─────────────────────────── 8. Many wars and the report ───────────────────────────
 def run(data, games, seed, levels=None, openings=None):
     return [play(data, seed * 100003 + i, openings, levels) for i in range(games)]
@@ -1398,7 +1441,7 @@ def report(data, gs):
     V = data.rules['victory']; hi, lo = V['cpWinAtLeast'], V['ententeWinAtMost']
     mid = f"{lo + 1}" if hi - lo == 2 else f"{lo + 1}–{hi - 1}"
     names = {('cp', 'capitals'): 'CP: Paris and another capital', ('cp', 'collapse'): 'CP: France and Russia out',
-             ('cp', 'armistice'): f'CP: {hi}+ cities at the armistice', ('entente', 'berlin'): 'Entente: Berlin taken',
+             ('cp', 'cities'): f'CP: {hi}+ cities after a full turn', ('cp', 'armistice'): f'CP: {hi}+ cities at the armistice', ('entente', 'berlin'): 'Entente: Berlin taken',
              ('entente', 'collapse'): 'Entente: Austria-Hungary and the Ottomans out',
              ('entente', 'armistice'): f'Entente: {lo} or fewer cities at the armistice', ('draw', 'armistice'): f'Draw: {mid} cities'}
     for k, v in names.items(): out.append(f"| {v} | {pct(how[k], N)} |")
@@ -1420,6 +1463,12 @@ def report(data, gs):
     dec = Counter(g.decider for g in gs)
     out.append("\n| Deciding front | Share of wars |\n|---|---|")
     for f in data.map['fronts']: out.append(f"| {f['name']} | {pct(dec[f['id']], N)} |")
+    tips = Counter(tipping_front(g) for g in gs)
+    counted = N - tips[None]
+    out.append(f"\nWars settled by counting cities: {pct(counted, N)}. The last city to change hands in them was on:")
+    out.append("\n| Front of the tipping city | Share of all wars |\n|---|---|")
+    for f in data.map['fronts']:
+        if f['id'] != 'sea': out.append(f"| {f['name']} | {pct(tips[f['id']], N)} |")
     k10 = sum(1 for f in data.map['fronts'] if dec[f['id']] >= 0.10 * N)
     out.append(f"\nFronts deciding at least 10% of wars: **{k10}** (healthy: 3 or more).")
     # Events.
@@ -1514,6 +1563,7 @@ PAR_METRICS = [
     ('Draw', lambda g, D: g.result[0] == 'draw'),
     ('CP: Paris and another capital', lambda g, D: g.result == ('cp', 'capitals')),
     ('CP: France and Russia out', lambda g, D: g.result == ('cp', 'collapse')),
+    ('CP: cities after a full turn', lambda g, D: g.result == ('cp', 'cities')),
     ('CP: cities at the armistice', lambda g, D: g.result == ('cp', 'armistice')),
     ('Entente: Berlin taken', lambda g, D: g.result == ('entente', 'berlin')),
     ('Entente: Austria-Hungary and the Ottomans out', lambda g, D: g.result == ('entente', 'collapse')),

@@ -131,9 +131,9 @@
    "from": "1916-summer",
    "to": "1916-summer",
    "nation": "rom",
-   "cpIfVcAtLeast": 7,
+   "cpIfVcAtLeast": 6,
    "text": "Bucharest has decided the war is being won, and wants a share.",
-   "effect": "Romania joins the Central Powers if they hold 7 or more victory cities; otherwise the Entente.",
+   "effect": "Romania joins the Central Powers if they hold 6 or more victory cities; otherwise the Entente.",
    "history": "Romania joined the Entente on 27 August 1916, after the Brusilov Offensive; Bucharest fell on 6 December 1916."
   },
   {

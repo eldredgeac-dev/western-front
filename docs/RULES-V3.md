@@ -81,7 +81,7 @@ for the *why*). **The code must match this file**, and so must the simulator,
 | East Prussia | Germany: 4 infantry, 1 artillery |
 | Silesia | Germany: 1 infantry |
 | Galicia | Austria-Hungary: 6 infantry, 1 artillery, 1 cavalry |
-| Bosnia | Austria-Hungary: 4 infantry, 1 artillery |
+| Bosnia | Austria-Hungary: 5 infantry, 1 artillery [tuned, G6] |
 | Vienna, Hungary, Tyrol | Austria-Hungary: 1 infantry each |
 | Paris | France: 2 infantry, 1 artillery |
 | Picardy | France: 1 infantry, 1 cavalry |
@@ -95,7 +95,7 @@ for the *why*). **The code must match this file**, and so must the simulator,
 | Ukraine | Russia: 3 infantry, 1 artillery |
 | Petrograd, Moscow | Russia: 1 infantry each |
 | The Caucasus | Russia: 2 infantry |
-| Serbia | Serbia: 3 infantry |
+| Serbia | Serbia: 4 infantry [tuned, G6] |
 | Belgium | Belgium: 2 infantry (they wait until Belgium joins) |
 | Constantinople · Anatolia · Syria | Ottoman: 3 infantry and 1 artillery · 2 infantry · 1 infantry (they wait) |
 | Venetia · Rome | Italy: 4 infantry and 1 artillery · 1 infantry (they wait) |
@@ -291,7 +291,7 @@ the Central Powers move.
 | **Salonika** (new) | From Autumn 1915, once Bulgaria is at war | Entente pieces may enter Greece (it stays neutral; its army doesn't fight) and land at Salonika. |
 | **Bulgaria joins** | From Autumn 1915 | Joins the Central Powers if they hold **Bosnia, Hungary and Constantinople**; otherwise it asks again next turn. [design, made exact] |
 | **Gallipoli** | From Spring 1915 | The Entente may land at Constantinople (§5). If it holds Constantinople, the Straits open and Russia's 2 PP come back. [design] |
-| **Romania joins** | Summer 1916 | Joins the Central Powers if they hold **7 or more** victory cities; otherwise the Entente. [tuned] |
+| **Romania joins** | Summer 1916 | Joins the Central Powers if they hold **6 or more** victory cities; otherwise the Entente. [tuned, G6: at 7 the war is already over, §11.3] |
 | **Greece joins** (new) | Summer 1917 | Greece and its 2 infantry join the Entente. |
 | **Unrestricted U-boats** (Germany's choice) | From Spring 1917, every turn until chosen | U-boat raids cost double, and **the US joins 2 turns later**. If never chosen, the US joins in Autumn 1918 anyway. [design] |
 | **The United States joins** | 2 turns after unrestricted U-boats, or Autumn 1918 | 10 PP a turn; pieces arrive at a French or British port. |
@@ -339,8 +339,16 @@ small bar in the fronts bar. [design]
 - **The Entente win** if, at the end of a Central Powers turn, they hold **Berlin**, or if
   **Austria-Hungary and the Ottoman Empire** have both left the war.
 
-### 11.3 The armistice (after Autumn 1918)
-Count the **victory cities the Central Powers hold**. There are 11: London, Paris,
+### 11.3 The victory cities
+**The war ends at once if the Central Powers hold 7 or more victory cities at the end of a
+full turn**, after both sides have moved. (Alex, 28 December 2026.) Reaching 7 in their own
+half isn't enough: the Entente get their half to take one back.
+
+The Entente have no such early win. Their target is the Central Powers on 5 or fewer, which
+is true from the first day of the war, so it counts only at the armistice.
+
+**The armistice, after Autumn 1918:** if nobody has won by then,
+count the **victory cities the Central Powers hold**. There are 11: London, Paris,
 Verdun, Brussels, Berlin, Vienna, Rome, Petrograd, Warsaw, Belgrade, Constantinople. The
 Central Powers start with 2 (3 once the Ottomans join).
 
@@ -356,6 +364,9 @@ Central Powers start with 2 (3 once the Ottomans join).
   because Austria-Hungary and the Ottomans collapsed.
 - The **score chip** reads: "Victory cities: Central Powers 5 · they need 7 to win; 5 or
   fewer is an Entente win."
+- **The warning:** in 1918 every turn report says how many turns are left and how the war can
+  end. In any year, if the Central Powers hold 7 cities when the Entente's half begins, the
+  report says the Entente must win one back this turn. The War sheet always gives the rule.
 
 ## 12. The computer opponent
 Rule-based, like Version 12.5's. Its settings are in `data/v3/ai.json`.
@@ -380,7 +391,9 @@ Rule-based, like Version 12.5's. Its settings are in `data/v3/ai.json`.
 - **Attack:** for each target, best value first, it adds pieces (guns first) until the
   chance of taking it within 3 turns is 95% *(G4; it was 85%)*, then attacks if the chance is at least the
   level's minimum, or if the trade of losses is good on its main front (a battle of
-  attrition). It uses the same odds as the battle board, creeping barrage included, and looks no
+  attrition). **When the Central Powers hold 7 cities** *(G6)*, the Entente's computer must take one
+  back or lose: it keeps men back only in its own victory cities, and attacks the likeliest city at any
+  chance of 3% or more. It uses the same odds as the battle board, creeping barrage included, and looks no
   further ahead than the armistice. On the war's last move it attacks at any chance of 3%
   or more. It withdraws from a contested
   battle when the chance falls below 12% and it is losing more than it kills, to
@@ -398,10 +411,12 @@ Rule-based, like Version 12.5's. Its settings are in `data/v3/ai.json`.
 
 | Level | Computer's bonus PP a turn, per major nation | Attacks when its chance is at least | Caution (times the garrisons) *(G4)* |
 |---|---|---|---|
-| Recruit | −2 | 55% | 2.0 |
+| Recruit | −1 | 55% | 2.0 |
 | Regular | 0 | 45% | 1.75 |
-| Veteran | +2 | 40% | 1.6 |
-| Field Marshal | +4 | 35% | 1.4 |
+| Veteran | 0 | 40% | 1.6 |
+| Field Marshal | +2 | 35% | 1.4 |
+
+The bonus PP were −2, 0, +2 and +4 until G6. Veteran now plays the same money as Regular, only bolder.
 
 ## 13. Generals (G5a)
 *(Alex approved the cards on 23 December 2026. The data is `data/v3/generals.json`; the
