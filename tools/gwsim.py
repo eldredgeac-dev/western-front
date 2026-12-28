@@ -1342,6 +1342,14 @@ def end_of_turn(g):
             g.front_pts[s_now][f] += t['pp'] + 3 * t['vc'] + 1
 
 
+def city_target(g):
+    """§11.3: once both sides have moved, holding the city target wins at once. The last
+    turn is left to the armistice."""
+    V = g.D.rules['victory']
+    if g.result or g.t >= len(g.D.turns) - 1 or 'cp' not in V['atOnce']: return
+    if g.vcs('cp') >= V['cpWinAtLeast']: g.result = ('cp', 'cities')
+
+
 def play(data, seed, openings=None, levels=None, log=False):
     g = Game(data, seed, openings, levels, log)
     g.contested_sea = set()
@@ -1352,6 +1360,7 @@ def play(data, seed, openings=None, levels=None, log=False):
         if g.result: break
         end_of_turn(g)
         sudden_death(g, 'entente')   # §11.2: nations that left on heavy losses count at once
+        city_target(g)
         if g.result: break
     if not g.result:
         V = data.rules['victory']; k = g.vcs('cp')
@@ -1398,7 +1407,7 @@ def report(data, gs):
     V = data.rules['victory']; hi, lo = V['cpWinAtLeast'], V['ententeWinAtMost']
     mid = f"{lo + 1}" if hi - lo == 2 else f"{lo + 1}–{hi - 1}"
     names = {('cp', 'capitals'): 'CP: Paris and another capital', ('cp', 'collapse'): 'CP: France and Russia out',
-             ('cp', 'armistice'): f'CP: {hi}+ cities at the armistice', ('entente', 'berlin'): 'Entente: Berlin taken',
+             ('cp', 'cities'): f'CP: {hi}+ cities after a full turn', ('cp', 'armistice'): f'CP: {hi}+ cities at the armistice', ('entente', 'berlin'): 'Entente: Berlin taken',
              ('entente', 'collapse'): 'Entente: Austria-Hungary and the Ottomans out',
              ('entente', 'armistice'): f'Entente: {lo} or fewer cities at the armistice', ('draw', 'armistice'): f'Draw: {mid} cities'}
     for k, v in names.items(): out.append(f"| {v} | {pct(how[k], N)} |")
@@ -1514,6 +1523,7 @@ PAR_METRICS = [
     ('Draw', lambda g, D: g.result[0] == 'draw'),
     ('CP: Paris and another capital', lambda g, D: g.result == ('cp', 'capitals')),
     ('CP: France and Russia out', lambda g, D: g.result == ('cp', 'collapse')),
+    ('CP: cities after a full turn', lambda g, D: g.result == ('cp', 'cities')),
     ('CP: cities at the armistice', lambda g, D: g.result == ('cp', 'armistice')),
     ('Entente: Berlin taken', lambda g, D: g.result == ('entente', 'berlin')),
     ('Entente: Austria-Hungary and the Ottomans out', lambda g, D: g.result == ('entente', 'collapse')),

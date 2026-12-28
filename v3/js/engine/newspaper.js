@@ -240,6 +240,7 @@ function whyItEnded(s, D) {
   const won = s.result.winner === 'cp' ? V.cpSuddenDeath : V.ententeSuddenDeath;
   const list = (names) => names.join(' and ');
   if (s.result.how === 'collapse') return `${list(won.orNationsOut.map((n) => D.nat[n].name))} are out of the war.`;
+  if (s.result.how === 'cities') return `The ${D.paper.sideNames[s.result.winner]} hold ${s.result.cities} of the great cities.`;
   if (s.result.how === 'armistice') return '';
   return `${list((won.holdAll || won.hold).map((t) => cityName(D, t)))} has fallen.`;
 }

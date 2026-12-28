@@ -596,7 +596,7 @@ function render() {
   $('undo').disabled = !undo.length || !human;
   // The strip
   const sc = P.scoreShort(s, D);
-  $('score').innerHTML = `Cities: <b>CP ${sc.cp}</b> · need ${sc.need} at end`;
+  $('score').innerHTML = `Cities: <b>CP ${sc.cp}</b> · need ${sc.need} to win`;
   // Folded, the money above already names the nation, so the line is shorter.
   $('income').innerHTML = n ? `<span class="wide-only">${S.esc(D.nat[n].name)} income ${S.esc(P.incomeText(s, D, n))}</span><span class="narrow-only">Income ${S.esc(P.incomeShort(s, D, n))}</span>` : '';
   // Fronts

@@ -5,7 +5,7 @@ import * as E from '../v3/js/engine/engine.js';
 import { addUnits, count, clone } from '../v3/js/engine/state.js';
 import { profile, lossOrder, estimate } from '../v3/js/engine/dice.js';
 import { fightRound, resolveLand, capture } from '../v3/js/engine/battle.js';
-import { removeNation, heavyLosses, suddenDeath, armistice, checkMorale } from '../v3/js/engine/victory.js';
+import { removeNation, heavyLosses, suddenDeath, cityTarget, armistice, checkMorale } from '../v3/js/engine/victory.js';
 import { runEvents } from '../v3/js/engine/events.js';
 import { collectIncome, repair, baseIncome, raidLoss, blockadeLoss } from '../v3/js/engine/income.js';
 import { beginSide, endStep as endStepRaw } from '../v3/js/engine/turn.js';
@@ -712,6 +712,28 @@ test('armistice: 7 cities CP win, 6 a draw, 5 or fewer Entente (§11.3)', () => 
   eq(E.scoreLine(board(), D).startsWith('Victory cities: Central Powers 2'), true, 'score chip');
 });
 
+test('the city target: 7 after a full turn wins at once, not after half a turn (§11.3)', () => {
+  const at = (turn, cities) => {
+    const s = board({ turn, side: 'entente' });                 // Berlin and Vienna = 2
+    for (const t of cities) s.owner[t] = 'ger';
+    return cityTarget(s, D);
+  };
+  const five = ['belgium', 'poland', 'serbia', 'lorraine', 'rome'];
+  eq(at('1916-spring', five).how, 'cities', '7 wins');
+  eq(at('1916-spring', five).winner, 'cp', 'for the Central Powers');
+  eq(at('1916-spring', five.slice(1)), null, '6 is not enough');
+  eq(at('1914-aug', []), null, 'the Entente do not win for holding theirs');
+  // Through the turn order: the war goes on after the Central Powers' half, and ends after the Entente's.
+  let s = board({ turn: '1916-spring', side: 'cp', step: 'place' });
+  for (const t of five) { s.owner[t] = 'ger'; put(s, t, 'ger', 'inf', 3); }
+  s = E.endStep(s, D);
+  eq(s.result, null, 'the Entente still have their half');
+  while (!s.result && s.side === 'entente') s = E.endStep(s, D);
+  eq(s.result?.how, 'cities', 'then it is over');
+  eq(s.step, 'over', 'no more turns');
+  check(P.resultWords(s, D).why.includes('7 victory cities'), 'the report card says why');
+});
+
 // ── the whole engine ──
 test('engine: actions never change the state they are given', () => {
   const s = board({ side: 'cp', step: 'buy' });
@@ -967,10 +989,13 @@ test('screen: research that leaves too little to buy a piece says so', () => {
   eq(P.starvedByResearch(x, D).length, 1, 'money spent on pieces is not research\'s fault');
 });
 
-test('screen: the last year warns when the cities are counted and who moves last', () => {
+test('screen: warnings about the city count, in 1918 and whenever the target is held (§11.3)', () => {
   eq(P.countWarning(board({ turn: '1917-autumn' }), D), null, 'not before 1918');
   check(P.countWarning(board({ turn: '1918-spring' }), D).startsWith('3 turns left'), 'spring');
-  eq(P.countWarning(board({ turn: '1918-autumn' }), D), 'This is the last turn. Cities are counted only once, at the armistice after Autumn 1918. The Entente move last.', 'autumn');
+  check(P.countWarning(board({ turn: '1918-autumn' }), D).startsWith('This is the last turn. The Central Powers win at once if they hold 7 cities'), 'autumn');
+  const s = board({ turn: '1916-spring', side: 'entente' });
+  for (const t of ['belgium', 'poland', 'serbia', 'lorraine', 'rome']) s.owner[t] = 'ger';
+  check(P.countWarning(s, D).startsWith('The Central Powers hold 7 cities. Unless the Entente'), 'any year');
 });
 
 test('screen: the end of the war in words, with the report card\'s stamp', () => {

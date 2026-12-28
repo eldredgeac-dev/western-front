@@ -96,6 +96,17 @@ export function suddenDeath(s, D, side) {
   return s.result;
 }
 
+// §11.3 the city target, checked once both sides have moved: a side in 'atOnce' that holds
+// its target wins there and then. The last turn is left to the armistice below. Only the
+// Central Powers are in it: the Entente's target (5 or fewer) is met from the first day.
+export function cityTarget(s, D) {
+  const V = D.rules.victory;
+  if (s.result || s.t >= D.turns.length - 1 || !V.atOnce.includes('cp')) return null;
+  const k = vcs(s, D, 'cp');
+  if (k >= V.cpWinAtLeast) s.result = { winner: 'cp', how: 'cities', cities: k, turn: s.t };
+  return s.result;
+}
+
 // §11.3 the armistice after the last turn: count the Central Powers' victory cities.
 export function armistice(s, D) {
   const V = D.rules.victory;

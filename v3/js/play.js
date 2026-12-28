@@ -332,13 +332,19 @@ export function starvedByResearch(s, D) {
 
 // When the victory cities are counted, and who moves last (RULES-V3 §11.3).
 export function countRule(D) {
-  const order = D.rules.sideOrder;
-  return `Cities are counted only once, at the armistice after ${D.rules.calendar[D.turns.length - 1].name}. The ${sideName(D, order[order.length - 1])} move last.`;
+  const V = D.rules.victory;
+  return `The Central Powers win at once if they hold ${V.cpWinAtLeast} cities at the end of a turn, after the Entente have moved. ` +
+    `If they never do, the cities are counted at the armistice after ${D.rules.calendar[D.turns.length - 1].name}: ${V.ententeWinAtMost} or fewer is an Entente win.`;
 }
 
-// The same as a warning on the turn report in the war's last year; null before that.
+// A warning on the turn report: in any year when the Central Powers hold enough cities
+// to win at the end of this turn, and in the war's last year. Null otherwise.
 export function countWarning(s, D) {
   const left = D.turns.length - s.t;
+  const k = E.vcs(s, D, 'cp');
+  if (!s.result && s.side === 'entente' && k >= D.rules.victory.cpWinAtLeast) {
+    return `The Central Powers hold ${k} cities. Unless the Entente bring them below ${D.rules.victory.cpWinAtLeast} this turn, the Central Powers win the war.`;
+  }
   if (left > 3) return null;
   return `${left === 1 ? 'This is the last turn.' : `${left} turns left, this one included.`} ${countRule(D)}`;
 }
@@ -595,6 +601,7 @@ export function resultWords(s, D) {
     capitals: `The Central Powers took ${names(V.cpSuddenDeath.holdAll)} and one of ${names(V.cpSuddenDeath.plusOneOf)}.`,
     berlin: `The Entente took ${names(V.ententeSuddenDeath.hold)}.`,
     collapse: r.winner === 'cp' ? `${nats(V.cpSuddenDeath.orNationsOut)} are out of the war.` : `${nats(V.ententeSuddenDeath.orNationsOut)} are out of the war.`,
+    cities: `The Central Powers held ${r.cities} victory cities at the end of a full turn (${V.cpWinAtLeast} wins the war at once).`,
     armistice: `At the armistice the Central Powers held ${r.cities} victory cities (${V.cpWinAtLeast} or more is their win; ${V.ententeWinAtMost} or fewer is the Entente's).`,
   }[r.how] || '';
   // The stamp on the report card (STYLE.md §12): a person's own win or loss when one

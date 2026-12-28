@@ -10,7 +10,7 @@ import { refundUnplaced } from './economy.js';
 import { collectIncome, repair } from './income.js';
 import { recordBattle, goToPrint } from './chronicle.js';
 import { startSecondRound } from './generals.js';
-import { heavyLosses, minorsOut, suddenDeath, armistice } from './victory.js';
+import { heavyLosses, minorsOut, suddenDeath, cityTarget, armistice } from './victory.js';
 
 // Start one side's half of the turn. 'decide' answers events for a computer side.
 export function beginSide(s, D, decide) {
@@ -179,7 +179,7 @@ function endSide(s, D, decide) {
     s.side = order[1];
   } else {
     heavyLosses(s, D);                                          // §11.1, once both sides have moved
-    if (suddenDeath(s, D, s.side)) { endWar(s, D); return; }
+    if (suddenDeath(s, D, s.side) || cityTarget(s, D)) { endWar(s, D); return; }
     goToPrint(s, D);                                            // the winter newspaper
     s.t++;
     s.side = order[0];
