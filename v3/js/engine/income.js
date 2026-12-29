@@ -75,6 +75,21 @@ export function incomeLine(s, D, n) {
   return { base: baseIncome(s, D, n), blockade, raids, bonus, total: Math.max(0, inc + bonus) };
 }
 
+// The same income as a list of what it is made of, so the screen can say what changed:
+// { total, parts: { <territory id>: PP, capital, lasting, straits, blockade, raids, bonus } }.
+export function incomeParts(s, D, n) {
+  const nat = D.nat[n];
+  const parts = {};
+  let land = 0;
+  if (nat.placesAt !== 'ports') {
+    for (const t of D.terrIds) if (s.owner[t] === n && !(t in s.contested) && D.terr[t].pp) { parts[t] = D.terr[t].pp; land += D.terr[t].pp; }
+    if (nat.capital && nat.major && s.owner[nat.capital] !== n) parts.capital = Math.trunc(land * D.rules.capitalHeld.incomeFactor) - land;
+  }
+  const L = incomeLine(s, D, n);
+  Object.assign(parts, { lasting: s.ppmod[n] || 0, straits: straitsLoss(s, D, n), blockade: -L.blockade, raids: -L.raids, bonus: L.bonus });
+  return { total: L.total, parts };
+}
+
 // §6.2 phase 8: at the end of its side's turn, each nation in the war collects.
 export function collectIncome(s, D, side) {
   for (const n of D.natIds) {

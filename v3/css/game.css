@@ -180,15 +180,17 @@ button:active { transform: translateY(1px); }
 #sheet h2 { margin-right: 92px; }
 #sheet-grow { position: absolute; top: 2px; right: 46px; width: 44px; height: 44px; font-size: 18px; background: none; border: none; color: var(--brass); }
 
-/* The research strip: one line, the whole of it a button. */
+/* The research strip: a line for each nation, the whole of it a button. */
 .strip-line {
   display: flex; align-items: center; gap: 8px; width: calc(100% - 92px); min-height: 44px; padding: 4px 8px;
   background: var(--leather); border: 1px solid var(--ink-faded); border-radius: 4px; text-align: left; font-size: 14px;
 }
-.strip-line span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--telegram); }
+.strip-line span { flex: 1 1 auto; min-width: 0; line-height: 1.4; color: var(--telegram); }
 .strip-line b { flex: 0 0 auto; color: var(--brass); font-weight: 600; }
 .strip-line .nat { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 6px; border: 1px solid var(--telegram); vertical-align: -1px; }
-.strip-line .nat:first-child { margin-left: 0; }
+.strip-line .nat { margin-left: 0; }
+/* One line for each nation; a long one wraps under its own name. */
+.strip-line .fund { display: block; padding-left: 14px; text-indent: -14px; line-height: 1.3; }
 #sheet .strip-line + h2 { margin-top: 8px; }
 
 /* The telegram: paper, typed, sliding up from the bottom (STYLE.md §7). */

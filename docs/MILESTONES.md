@@ -304,7 +304,8 @@ one milestone at a time (V3-DESIGN.md §12) and stop at every gate.
   - [ ] **Gate D:** Alex plays a whole war against the computer and sends his field notes.
 - [ ] **G6 Polish and balance (Gate E):**
   - [x] **The 7-city win and the final balance** (28 December 2026; BALANCE-V3.md, "G6").
-  - [ ] The three "should fix" notes from the first full war (PLAYTEST.md), and the advisor.
+  - [x] **G6a Clearer screens:** why income changed, attacks with almost no chance, research by nation (PLAYTEST.md, 28 December).
+  - [ ] The advisor.
   - [ ] **Gate E:** Alex scores the fun 4 out of 5 or better.
 - [ ] G7 Switch over (Gate F)
   - *The two notes below are settled by G6:*

@@ -330,6 +330,44 @@ export function starvedByResearch(s, D) {
   }).filter(Boolean);
 }
 
+// Every nation's income now, to compare with at the next turn report.
+export function incomeNow(s, D) {
+  return Object.fromEntries(D.natIds.filter((n) => E.active(s, n)).map((n) => [n, E.incomeParts(s, D, n)]));
+}
+
+// Why each nation's income is not what it was at the last report ('before' is that
+// report's incomeNow): "Germany's income 13 → 8: −5 Rhineland and Ruhr (a battle there)."
+export function incomeChanges(s, D, before = {}) {
+  const out = [];
+  for (const n of sideNations(s, D)) {
+    const was = before[n];
+    const now = E.incomeParts(s, D, n);
+    if (!was || was.total === now.total) continue;
+    const why = [...new Set([...Object.keys(was.parts), ...Object.keys(now.parts)])]
+      .map((key) => ({ key, by: (now.parts[key] || 0) - (was.parts[key] || 0), left: now.parts[key] || 0 }))
+      .filter((x) => x.by).sort((a, b) => Math.abs(b.by) - Math.abs(a.by))
+      .map((x) => `${x.by > 0 ? '+' : '−'}${Math.abs(x.by)} ${incomeReason(s, D, n, x)}`);
+    const name = D.nat[n].name;
+    out.push(`${name}${name.endsWith('s') ? '\'' : '\'s'} income ${was.total} → ${now.total}: ${why.join(', ')}.`);
+  }
+  return out;
+}
+
+// One reason in words. A key that isn't a territory is named in E.incomeParts.
+function incomeReason(s, D, n, { key, by, left }) {
+  if (D.terr[key]) {
+    if (by > 0) return `from ${placeName(D, key)}`;
+    return `${placeName(D, key)} (${s.owner[key] === n ? 'a battle there' : 'lost'})`;
+  }
+  if (key === 'capital') return left ? `the enemy holds ${placeName(D, D.nat[n].capital)}` : `${placeName(D, D.nat[n].capital)} is free`;
+  if (key === 'lasting') {                          // the event that did it (events.json, "incomeWords")
+    const e = D.events.map((x) => (x.nation === n && x.february) || (x.chooser === n && (x.options || []).find((o) => o.ppPerTurn)))
+      .find((x) => x && x.incomeWords);
+    return e ? e.incomeWords : 'lasting changes';
+  }
+  return { straits: 'the Straits', blockade: 'blockade', raids: 'U-boats', bonus: 'level' }[key];
+}
+
 // When the victory cities are counted, and who moves last (RULES-V3 §11.3).
 export function countRule(D) {
   const V = D.rules.victory;
@@ -538,7 +576,17 @@ export function oddsWords(after, D, to) {
     hits: `${o.expectedHits.toFixed(1)} hits expected · they score ${o.expectedHitsAgainst.toFixed(1)}`,
     chance: `Taking it this turn: ${pct(o.thisTurn)} · within 3 turns: ${pct(o.withinThree)}`,
     notes,
+    slim: slimChance(after, D, o),
   };
+}
+
+// An attack that will almost certainly not take the place: a warning in words, or null.
+// On the last turn only this turn's round counts.
+const SLIM = 0.1;
+function slimChance(s, D, o) {
+  const last = s.t === D.turns.length - 1;
+  if ((last ? o.thisTurn : o.withinThree) >= SLIM) return null;
+  return `Under ${100 * SLIM}% to take it${last ? ', and this is the last turn' : ', even in 3 turns'}. Bring more pieces, or attack somewhere else.`;
 }
 
 // The attacking side's pieces in the waiting roll, and how many losses it must take.
@@ -561,9 +609,9 @@ export function rollingFace(i, frame) {
 
 // ---------------------------------------------------------------- research orders (G3b)
 
-// The project a nation is funding, in words: "Poison gas 1/2" or "none".
+// The project a nation is funding, in words: "Poison gas 1/2" or "nothing funded".
 export function researchLine(s, D, n, pid) {
-  if (!pid || pid === 'none' || !D.proj[pid]) return 'none';
+  if (!pid || pid === 'none' || !D.proj[pid]) return 'nothing funded';
   const have = (s.progress[n] || {})[pid] || 0;
   return `${D.proj[pid].name} ${have}/${D.proj[pid].turns}`;
 }

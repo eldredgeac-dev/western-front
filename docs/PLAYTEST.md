@@ -52,10 +52,14 @@ Central Powers, who already win more. Suggestion: keep the rule, and see if the 
 (A Central Powers extra move at the very end wasn't simulated.)
 
 **Should fix** (confusing or misleading, but it doesn't lose the war):
-- [ ] Say in the turn report what changed income, and by how much (5). Likely cause: a contested territory
-  pays nobody. Not confirmed for that turn.
-- [ ] Warn, or grey the Attack button, when the chance is very low (6).
-- [ ] The research strip: "nothing funded" with the nation's name, not "none" (7).
+- [ ] Say in the turn report what changed income, and by how much (5). Built in g6a: "Germany's income
+  18 → 16: −1 Champagne (a battle there), −1 blockade." *Check: a test that the reasons add up to the
+  income in every turn of a whole war, and screenshots.*
+- [ ] Warn when the chance is very low (6). Built in g6a: under 10% within 3 turns (or this turn, on the
+  last turn) the sheet says so and the gold button becomes a plain "Attack anyway". It isn't blocked: an
+  attack can still be worth it to wear the enemy down. *Check: a test, and a screenshot of the 0% attack.*
+- [ ] The research strip: "nothing funded" with the nation's name, not "none" (7). Built in g6a, one line
+  for each nation, so long project names aren't cut off any more. *Check: a test, and screenshots.*
 
 **Later:**
 - [ ] Use the dark bands above and below the whole-Europe map on a folded phone (8).

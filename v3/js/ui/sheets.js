@@ -39,15 +39,15 @@ export function choiceSheet(s, D) {
 }
 
 // ---------------------------------------------------------------- research
-// The one-line strip: each nation's project and its progress, and "change ▸", which
+// The strip: a line for each nation with its project and its progress, and "change ▸", which
 // opens the full sheet. orders: the player's standing orders { nation: project | 'none' }.
 export function researchStrip(s, D, orders = {}, act = 'research') {
   const nations = P.sideNations(s, D).filter((n) => D.nat[n].major);
   const parts = nations.map((n) => {
     const pid = s.funded[n] || orders[n];
     const what = pid ? P.researchLine(s, D, n, pid) : 'choose';
-    return `<i class="nat" style="background:${D.nat[n].color}" title="${esc(D.nat[n].name)}"></i>${esc(what)}`;
-  });
+    return `<i class="nat" style="background:${D.nat[n].color}" title="${esc(D.nat[n].name)}"></i>${esc(D.nat[n].name)}: ${esc(what)}`;
+  }).map((t) => `<span class="fund">${t}</span>`);
   const label = nations.map((n) => `${D.nat[n].name}: ${P.researchLine(s, D, n, s.funded[n] || orders[n])}`).join('; ');
   return `<button class="strip-line" data-act="${act}" aria-label="Research. ${esc(label)}. Change"><span>${parts.join(' ')}</span><b>change ▸</b></button>`;
 }
@@ -179,8 +179,8 @@ export function oddsSheet(name, w) {
     <p><b>Theirs:</b> ${esc(w.them)}.</p>
     ${w.notes.map((t) => `<p class="muted">${esc(t)}</p>`).join('')}
     <p class="odds">${esc(w.hits)}<br>${esc(w.chance)}</p>
-    ${warn(w.warning)}
-    <div class="row end"><button class="secondary" data-act="cancelattack">Cancel</button><button class="primary" data-act="confirmattack">Attack</button></div>`;
+    ${warn(w.slim)}${warn(w.warning)}
+    <div class="row end"><button class="secondary" data-act="cancelattack">Cancel</button><button class="${w.slim ? 'secondary' : 'primary'}" data-act="confirmattack">${w.slim ? 'Attack anyway' : 'Attack'}</button></div>`;
 }
 
 // ---------------------------------------------------------------- the battle board
@@ -299,8 +299,8 @@ export function placeStepSheet(s, D, pick) {
 }
 
 // ---------------------------------------------------------------- reports and nations
-export function reportSheet(title, lines, summary = '', warning = '') {
-  return `<h2>${esc(title)}</h2>${warn(warning)}${summary ? `<p><b>${esc(summary)}</b></p>` : ''}${lines.length ? `<ul class="lines">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p class="muted">Nothing new.</p>'}
+export function reportSheet(title, lines, summary = '', warning = '', income = []) {
+  return `<h2>${esc(title)}</h2>${warn(warning)}${summary ? `<p><b>${esc(summary)}</b></p>` : ''}${income.map((t) => `<p class="muted">${esc(t)}</p>`).join('')}${lines.length ? `<ul class="lines">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '<p class="muted">Nothing new.</p>'}
     <div class="row end stay"><button class="primary" data-act="close">Carry on</button></div>`;
 }
 

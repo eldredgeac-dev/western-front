@@ -1013,6 +1013,47 @@ test('screen: warnings about the city count, in 1918 and whenever the target is 
   check(P.countWarning(s, D).startsWith('The Central Powers hold 7 cities. Unless the Entente'), 'any year');
 });
 
+test('screen: the report says what changed each income, and it adds up', () => {
+  const s = board({ side: 'cp', step: 'research' });
+  const before = P.incomeNow(s, D);
+  eq(P.incomeChanges(s, D, before), [], 'nothing changed: nothing said');
+  eq(P.incomeChanges(s, D, {}), [], 'no earlier report to compare with');
+  const x = clone(s);
+  x.contested.rhineland = 'entente'; x.owner.alsace = 'fra';
+  const was = before.ger.total;
+  eq(P.incomeChanges(x, D, before), [`Germany's income ${was} → ${was - 6}: −5 Rhineland and Ruhr (a battle there), −1 Alsace-Lorraine (lost).`], 'a battle and a loss');
+  eq(P.incomeChanges(s, D, P.incomeNow(x, D)), [`Germany's income ${was - 6} → ${was}: +5 from Rhineland and Ruhr, +1 from Alsace-Lorraine.`], 'and back');
+  const y = clone(s); y.ppmod.aut = -1;
+  check(P.incomeChanges(y, D, before)[0].endsWith('−1 the Trentino given up.'), 'the Trentino');
+  y.ppmod.rus = -3; y.side = 'entente';
+  check(P.incomeChanges(y, D, before)[0].endsWith('−3 the revolution.'), 'the revolution');
+  let w = E.startGame(D, { seed: 9, control: { cp: 'computer', entente: 'computer' } });
+  while (!w.result) {
+    for (const [n, p] of Object.entries(P.incomeNow(w, D))) {
+      const sum = Object.values(p.parts).reduce((a, b) => a + b, D.nat[n].placesAt === 'ports' ? D.nat[n].income : 0);
+      check(Math.max(0, sum) === p.total, `${n} at ${w.t}: ${sum}, not ${p.total}`);
+    }
+    for (const t of P.incomeChanges(w, D, before)) check(!/undefined|NaN/.test(t), t);
+    w = E.playComputerSide(w, D);
+  }
+});
+
+test('screen: an attack with under 10% says so', () => {
+  const s = board({ side: 'cp' });
+  s.battles.picardy = {};
+  put(s, 'picardy', 'ger', 'inf', 1); put(s, 'picardy', 'fra', 'inf', 8);
+  check(/^Under 10% to take it, even in 3 turns/.test(P.oddsWords(s, D, 'picardy').slim), 'hopeless');
+  put(s, 'picardy', 'ger', 'inf', 14); put(s, 'picardy', 'ger', 'art', 6);
+  eq(P.oddsWords(s, D, 'picardy').slim, null, 'a real attack: no warning');
+  s.units.picardy.ger = { inf: 4 };
+  s.t = D.turns.length - 1;
+  check(/last turn/.test(P.oddsWords(s, D, 'picardy').slim), 'four dice can\'t score eight hits');
+});
+
+test('screen: a nation with no project says "nothing funded"', () => {
+  eq(P.researchLine(board(), D, 'aut', 'none'), 'nothing funded', 'words');
+});
+
 test('screen: the end of the war in words, with the report card\'s stamp', () => {
   const s = E.newGame(D, { seed: 1, control: { cp: 'human', entente: 'computer' } });
   s.result = { winner: 'entente', how: 'armistice', cities: 4, turn: 13 };

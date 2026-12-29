@@ -67,6 +67,7 @@
      "name": "Offer the Trentino",
      "effect": "Austria-Hungary loses 1 PP a turn for the rest of the war. Half the time Italy stays out for a year.",
      "ppPerTurn": -1,
+     "incomeWords": "the Trentino given up",
      "delayChance": 0.5,
      "delayTurns": 3
     },
@@ -203,6 +204,7 @@
    },
    "february": {
     "ppPerTurn": -3,
+    "incomeWords": "the revolution",
     "text": "Bread riots in Petrograd. The Tsar has abdicated.",
     "effect": "Russia loses 3 PP a turn."
    },

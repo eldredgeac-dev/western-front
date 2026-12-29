@@ -26,7 +26,7 @@ export { loadData, indexData, T };
 export { STEPS, LAND, SEA, GROUND, newGame, tside, sideOf, active, stack, land, nland, dug, vcs, canAttack, other, free, friendly } from './state.js';
 export { attackTargets, moveTargets, railTargets, seaTargets, railLeft, transportRoom } from './moves.js';
 export { researchOptions, researchCost, buyOptions, placeSpots, shipSpots, unlocked } from './economy.js';
-export { incomeLine, baseIncome } from './income.js';
+export { incomeLine, incomeParts, baseIncome } from './income.js';
 export { generalOf, working, usedUp, orderProblem, fillGenerals } from './generals.js';
 export { fillStory } from './chronicle.js';
 export { frontPage } from './newspaper.js';

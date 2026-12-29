@@ -38,6 +38,7 @@ let board = null;        // the battle board: { stage, frame, pick, last }
 let pendingAttack = null; // an attack waiting for the player to see the odds
 let tall = false;        // the player has made the sheet bigger
 let papersSeen = 0;       // newspapers the player has put down (G5b)
+let incomeSeen = {};      // each nation's income at the player's last report
 let savedRef = null;     // the state last saved
 
 // The browser's storage (it can be missing or blocked: then nothing is saved).
@@ -145,6 +146,7 @@ function resume(g) {
   orders = ui.orders || {}; seenOpts = ui.seenOpts || {}; researchSeen = ui.researchSeen ?? -1;
   $('start').hidden = true; $('cover').hidden = true;
   clearStep(); board = null; pendingAttack = null; sheet = null;
+  incomeSeen = ui.incomeSeen || {};
   papersSeen = Math.min(ui.papersSeen ?? 0, s.story.editions.length);
   belled = Boolean(s.result) && !paperDue();       // that report card has been opened before
   map.setView('sea', false);
@@ -164,7 +166,7 @@ function carryOn() {
 }
 
 function uiState() {
-  return { papersSeen, seenLog, orders, seenOpts, researchSeen };
+  return { incomeSeen, papersSeen, seenLog, orders, seenOpts, researchSeen };
 }
 
 // Keep the war in storage after every change (savedRef: don't save the same twice).
@@ -209,6 +211,7 @@ function begin(play, level) {
   };
   const levels = { cp: level, entente: level };
   s = E.startGame(D, { seed: newSeed(), control, levels });
+  incomeSeen = P.incomeNow(s, D);
   Save.clearSave(store());
   $('start').hidden = true;
   undo = []; arrows = []; sel = null; placePick = null; seenLog = 0;
@@ -235,7 +238,8 @@ function startSide(first = false) {
     const lines = P.logSince(s, seenLog).map((l) => l.text);
     seenLog = s.log.length;
     buyNation = P.sideNations(s, D)[0];
-    if (lines.length) { report = { title: `${P.turnName(s, D)} · ${P.sideName(D, s.side)}`, lines }; openSheet('report'); }
+    const income = incomeNews();
+    if (lines.length || income.length) { report = { title: `${P.turnName(s, D)} · ${P.sideName(D, s.side)}`, lines, income }; openSheet('report'); }
     else stepSheet();
   });
 }
@@ -272,13 +276,21 @@ function computerTurn() {
     if (s.result) { showOver(); return; }
     clearStep();
     buyNation = P.sideNations(s, D)[0];
-    report = { title: P.sideTurn(D, side), ...P.turnReport(s, D, lines) };
+    report = { title: P.sideTurn(D, side), ...P.turnReport(s, D, lines), income: incomeNews() };
     // Show the whole map with their attacks as red arrows, until the player carries on.
     report.arrows = (s.lastAttacks || []).map((a) => ({ ...a, kind: 'attack', ends: 'land' }));
     map.setView('sea', false);
     if (s.pendingChoice && s.control[P.choiceSide(s)] === 'human') { report.then = 'choice'; }
     openSheet('report');
   }, 60);
+}
+
+// What changed the income of the player's nations since their last report, in words.
+function incomeNews() {
+  const news = P.incomeChanges(s, D, incomeSeen);
+  const now = P.incomeNow(s, D);
+  for (const n of P.sideNations(s, D)) incomeSeen[n] = now[n];
+  return news;
 }
 
 function clearStep() {
@@ -441,7 +453,7 @@ function moveTo(to, confirmed = false) {
       const after = P.applyMove(s, D, from, to, picks, mode);
       pendingAttack = { to, words: { ...P.oddsWords(after, D, to), warning: P.emptyWarning(s, D, from, picks, mode) } };
       openSheet('odds');
-      if (pendingAttack.words.warning) { tall = true; refresh(); }      // room for the warning and the Attack button
+      if (pendingAttack.words.warning || pendingAttack.words.slim) { tall = true; refresh(); }      // room for the warning and the Attack button
     } catch (err) { toast(err.message); }
     return;
   }
@@ -504,7 +516,7 @@ function closeSheet() {
 function sheetHtml() {
   if (!s) return '';
   if (sheet === 'choice' && s.pendingChoice) return S.choiceSheet(s, D);
-  if (sheet === 'report' && report) return S.reportSheet(report.title, report.lines, report.summary, P.countWarning(s, D));
+  if (sheet === 'report' && report) return S.reportSheet(report.title, report.lines, report.summary, P.countWarning(s, D), report.income);
   if (sheet === 'nations') return S.nationsSheet(s, D, settings);
   if (sheet === 'place' && sel) return S.placeSheet(s, D, { ...sel, warning: P.emptyWarning(s, D, sel.loc, picksList(), sel.mode) }, P.specials(s, D, sel.loc), targets());
   if (sheet === 'odds' && pendingAttack) return S.oddsSheet(P.placeName(D, pendingAttack.to), pendingAttack.words);
